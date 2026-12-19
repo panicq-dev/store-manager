@@ -113,9 +113,12 @@ public class Order : Entity
         ClosedAt = DateTimeOffset.UtcNow;
     }
 
+    /// <summary>Cancela o pedido. Pedidos já finalizados também podem ser cancelados (estorno),
+    /// e quem chama deve devolver o estoque e desfazer fiado/pontos.</summary>
     public void Cancel(string reason, Guid? userId)
     {
-        EnsureOpen();
+        if (Status == OrderStatus.Cancelado)
+            throw new DomainException($"O pedido #{Number} já está cancelado.");
         if (string.IsNullOrWhiteSpace(reason))
             throw new DomainException("Informe o motivo do cancelamento.");
         Status = OrderStatus.Cancelado;

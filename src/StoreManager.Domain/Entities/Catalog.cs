@@ -47,10 +47,13 @@ public class ProductSize : Entity
     public int SortOrder { get; set; }
 }
 
-/// <summary>Ficha técnica: quanto de cada insumo um produto consome.</summary>
+/// <summary>Ficha técnica: quanto de cada insumo um produto consome.
+/// Sem tamanho, vale para todos e é multiplicada pelo fator do tamanho (ex.: polpa de açaí).
+/// Com tamanho, vale só para ele e não é multiplicada (ex.: copo de 500 ml).</summary>
 public class RecipeItem : Entity
 {
     public Guid ProductId { get; set; }
+    public Guid? ProductSizeId { get; set; }
     public Guid StockItemId { get; set; }
     public StockItem? StockItem { get; set; }
     public decimal Quantity { get; set; }
