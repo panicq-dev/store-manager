@@ -110,6 +110,13 @@ public sealed partial class SettingsViewModel : PageViewModel
     }, "Dados da loja salvos.");
 
     [RelayCommand]
+    private async Task SeedDemoAsync()
+    {
+        if (!Dialogs.Confirm("Criar um cardápio de exemplo de açaiteria e pastelaria (produtos, complementos e insumos)? Só funciona com o cardápio vazio.")) return;
+        await RunAsync(() => _api.PostAsync<object>("/api/setup/demo"), "Cardápio de exemplo criado. Veja em Cardápio e Estoque.");
+    }
+
+    [RelayCommand]
     private void SaveLocal()
     {
         var s = _local.Current;

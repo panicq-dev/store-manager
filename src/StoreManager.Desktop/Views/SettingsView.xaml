@@ -82,7 +82,10 @@
                   <ui:TextBox Text="{Binding LoyaltyPointsPerReal, UpdateSourceTrigger=PropertyChanged}" />
                 </StackPanel>
               </Grid>
-              <ui:Button Content="Salvar dados da loja" Icon="{ui:SymbolIcon Save24}" Appearance="Primary" Command="{Binding SaveStoreCommand}" Margin="0,12,0,0" />
+              <StackPanel Orientation="Horizontal" Margin="0,12,0,0">
+                <ui:Button Content="Salvar dados da loja" Icon="{ui:SymbolIcon Save24}" Appearance="Primary" Command="{Binding SaveStoreCommand}" Margin="0,0,8,0" />
+                <ui:Button Content="Criar cardápio de exemplo" Command="{Binding SeedDemoCommand}" />
+              </StackPanel>
             </StackPanel>
           </StackPanel>
         </ui:Card>

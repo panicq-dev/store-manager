@@ -45,6 +45,13 @@ public static class SettingsEndpoints
             return s.ToDto();
         }).RequireAuthorization(Policies.Management);
 
+        // Cardápio de exemplo (açaiteria + pastelaria) para testar com o cardápio vazio.
+        app.MapPost("/api/setup/demo", async (HttpContext http, StoreManager.Api.Services.DemoDataService demo, CancellationToken ct) =>
+        {
+            await demo.SeedAsync(http.User.UserId(), ct);
+            return Results.NoContent();
+        }).WithTags("Configurações").RequireAuthorization(Policies.Management);
+
         // Pix "copia e cola" com valor, para exibir QR Code no PDV.
         app.MapGet("/api/pix", async (decimal? amount, string? txid, AppDbContext db, CancellationToken ct) =>
         {

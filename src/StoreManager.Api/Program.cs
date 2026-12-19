@@ -87,6 +87,7 @@ builder.Services.AddScoped<IPasswordHasher<User>, PasswordHasher<User>>();
 builder.Services.AddScoped<StockService>();
 builder.Services.AddScoped<OrderService>();
 builder.Services.AddScoped<ReportService>();
+builder.Services.AddScoped<DemoDataService>();
 
 var app = builder.Build();
 
