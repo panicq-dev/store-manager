@@ -6,7 +6,4 @@
   <ItemGroup>
     <ProjectReference Include="..\StoreManager.Contracts\StoreManager.Contracts.csproj" />
   </ItemGroup>
-  <ItemGroup>
-    <PackageReference Include="System.Text.Encoding.CodePages" />
-  </ItemGroup>
 </Project>

@@ -1,0 +1,40 @@
+<Application
+    x:Class="StoreManager.Desktop.App"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
+    xmlns:vm="clr-namespace:StoreManager.Desktop.ViewModels"
+    xmlns:views="clr-namespace:StoreManager.Desktop.Views"
+    xmlns:conv="clr-namespace:StoreManager.Desktop.Converters"
+    ShutdownMode="OnExplicitShutdown">
+  <Application.Resources>
+    <ResourceDictionary>
+      <ResourceDictionary.MergedDictionaries>
+        <ui:ThemesDictionary Theme="Light" />
+        <ui:ControlsDictionary />
+        <ResourceDictionary Source="Themes/Styles.xaml" />
+      </ResourceDictionary.MergedDictionaries>
+
+      <conv:BoolToVisibilityConverter x:Key="BoolToVisibility" />
+      <conv:BoolToVisibilityConverter x:Key="InverseBoolToVisibility" Invert="True" />
+      <conv:NullToVisibilityConverter x:Key="NullToVisibility" />
+      <conv:NullToVisibilityConverter x:Key="NotNullToVisibility" Invert="True" />
+      <conv:EnumLabelConverter x:Key="EnumLabel" />
+      <conv:PercentChangeConverter x:Key="PercentChange" />
+      <conv:InverseBoolConverter x:Key="InverseBool" />
+
+      <!-- Cada ViewModel de página é exibido pela sua View (navegação MVVM). -->
+      <DataTemplate DataType="{x:Type vm:DashboardViewModel}"><views:DashboardView /></DataTemplate>
+      <DataTemplate DataType="{x:Type vm:PosViewModel}"><views:PosView /></DataTemplate>
+      <DataTemplate DataType="{x:Type vm:KitchenViewModel}"><views:KitchenView /></DataTemplate>
+      <DataTemplate DataType="{x:Type vm:CashViewModel}"><views:CashView /></DataTemplate>
+      <DataTemplate DataType="{x:Type vm:ProductsViewModel}"><views:ProductsView /></DataTemplate>
+      <DataTemplate DataType="{x:Type vm:StockViewModel}"><views:StockView /></DataTemplate>
+      <DataTemplate DataType="{x:Type vm:CustomersViewModel}"><views:CustomersView /></DataTemplate>
+      <DataTemplate DataType="{x:Type vm:FinancialViewModel}"><views:FinancialView /></DataTemplate>
+      <DataTemplate DataType="{x:Type vm:ReportsViewModel}"><views:ReportsView /></DataTemplate>
+      <DataTemplate DataType="{x:Type vm:UsersViewModel}"><views:UsersView /></DataTemplate>
+      <DataTemplate DataType="{x:Type vm:SettingsViewModel}"><views:SettingsView /></DataTemplate>
+    </ResourceDictionary>
+  </Application.Resources>
+</Application>

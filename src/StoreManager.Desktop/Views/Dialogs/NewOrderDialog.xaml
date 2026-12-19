@@ -1,0 +1,71 @@
+<ui:FluentWindow
+    x:Class="StoreManager.Desktop.Views.Dialogs.NewOrderDialog"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
+    Title="Novo pedido" Width="560" SizeToContent="Height" MaxHeight="820"
+    WindowStartupLocation="CenterOwner" ResizeMode="NoResize" ExtendsContentIntoTitleBar="True" WindowBackdropType="Mica">
+  <StackPanel>
+    <ui:TitleBar Title="Novo pedido" ShowMaximize="False" ShowMinimize="False" />
+    <StackPanel Margin="24,0,24,20">
+      <TextBlock Text="Tipo" Style="{StaticResource FieldLabel}" />
+      <ListBox ItemsSource="{Binding Types}" SelectedItem="{Binding SelectedType}" BorderThickness="0">
+        <ListBox.ItemsPanel>
+          <ItemsPanelTemplate><UniformGrid Columns="4" /></ItemsPanelTemplate>
+        </ListBox.ItemsPanel>
+        <ListBox.ItemTemplate>
+          <DataTemplate><TextBlock Text="{Binding Label}" FontSize="15" Padding="6,8" TextAlignment="Center" /></DataTemplate>
+        </ListBox.ItemTemplate>
+      </ListBox>
+
+      <TextBlock Text="{Binding IdentifierLabel}" Style="{StaticResource FieldLabel}" />
+      <ui:TextBox Text="{Binding Identifier, UpdateSourceTrigger=PropertyChanged}" />
+
+      <TextBlock Text="Cliente (busque por nome ou telefone)" Style="{StaticResource FieldLabel}" />
+      <DockPanel>
+        <ui:Button DockPanel.Dock="Right" Content="Buscar" Command="{Binding SearchCustomersCommand}" Margin="6,0,0,0" />
+        <ui:TextBox Text="{Binding Search, UpdateSourceTrigger=PropertyChanged}" PlaceholderText="Ex.: Maria ou 11999990000" />
+      </DockPanel>
+      <ListBox ItemsSource="{Binding Results}" SelectedItem="{Binding SelectedCustomer}" MaxHeight="140" Margin="0,6,0,0"
+               Visibility="{Binding Results.Count, Converter={StaticResource BoolToVisibility}}">
+        <ListBox.ItemTemplate>
+          <DataTemplate>
+            <TextBlock><Run Text="{Binding Name}" FontWeight="SemiBold" /> <Run Text="{Binding Phone}" /></TextBlock>
+          </DataTemplate>
+        </ListBox.ItemTemplate>
+      </ListBox>
+
+      <Grid Margin="0,4,0,0">
+        <Grid.ColumnDefinitions>
+          <ColumnDefinition Width="*" />
+          <ColumnDefinition Width="12" />
+          <ColumnDefinition Width="*" />
+        </Grid.ColumnDefinitions>
+        <StackPanel>
+          <TextBlock Text="Nome" Style="{StaticResource FieldLabel}" />
+          <ui:TextBox Text="{Binding CustomerName, UpdateSourceTrigger=PropertyChanged}" />
+        </StackPanel>
+        <StackPanel Grid.Column="2">
+          <TextBlock Text="Telefone" Style="{StaticResource FieldLabel}" />
+          <ui:TextBox Text="{Binding CustomerPhone, UpdateSourceTrigger=PropertyChanged}" />
+        </StackPanel>
+      </Grid>
+
+      <StackPanel Visibility="{Binding IsDelivery, Converter={StaticResource BoolToVisibility}}">
+        <TextBlock Text="Endereço de entrega" Style="{StaticResource FieldLabel}" />
+        <ui:TextBox Text="{Binding DeliveryAddress, UpdateSourceTrigger=PropertyChanged}" AcceptsReturn="True" MinHeight="50" />
+        <TextBlock Text="Taxa de entrega" Style="{StaticResource FieldLabel}" />
+        <ui:TextBox Text="{Binding DeliveryFee, UpdateSourceTrigger=PropertyChanged}" Width="150" HorizontalAlignment="Left" />
+      </StackPanel>
+
+      <TextBlock Text="Observação do pedido" Style="{StaticResource FieldLabel}" />
+      <ui:TextBox Text="{Binding Notes, UpdateSourceTrigger=PropertyChanged}" />
+
+      <TextBlock Text="{Binding Error}" Foreground="#C42B1C" TextWrapping="Wrap" Margin="0,8,0,0" />
+      <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,16,0,0">
+        <ui:Button Content="Cancelar" IsCancel="True" Margin="0,0,8,0" />
+        <ui:Button Content="Abrir pedido" Appearance="Primary" IsDefault="True" Click="OnConfirm" />
+      </StackPanel>
+    </StackPanel>
+  </StackPanel>
+</ui:FluentWindow>

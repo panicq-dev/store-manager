@@ -1,0 +1,129 @@
+<UserControl
+    x:Class="StoreManager.Desktop.Views.CashView"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
+    x:Name="Root">
+  <ScrollViewer VerticalScrollBarVisibility="Auto">
+    <StackPanel>
+      <DockPanel>
+        <ui:Button DockPanel.Dock="Right" Content="Atualizar" Icon="{ui:SymbolIcon ArrowSync24}" Command="{Binding RefreshCommand}" VerticalAlignment="Top" />
+        <TextBlock Text="Caixa" Style="{StaticResource PageTitle}" />
+      </DockPanel>
+      <TextBlock Text="{Binding StatusMessage}" Foreground="#0F7B0F" Margin="0,0,0,8"
+                 Visibility="{Binding StatusMessage, Converter={StaticResource NullToVisibility}}" />
+
+      <!-- Caixa fechado: abertura -->
+      <ui:Card Visibility="{Binding IsOpen, Converter={StaticResource InverseBoolToVisibility}}" MaxWidth="520" HorizontalAlignment="Left">
+        <StackPanel>
+          <TextBlock Text="Caixa fechado" Style="{StaticResource SectionTitle}" />
+          <TextBlock Text="Informe o fundo de troco (dinheiro que fica na gaveta para começar o dia)." Style="{StaticResource Muted}" />
+          <TextBlock Text="Fundo de troco (R$)" Style="{StaticResource FieldLabel}" />
+          <ui:TextBox Text="{Binding OpeningAmount, UpdateSourceTrigger=PropertyChanged}" Width="200" HorizontalAlignment="Left" FontSize="18" />
+          <ui:Button Content="Abrir caixa" Appearance="Primary" Command="{Binding OpenCommand}" Margin="0,12,0,0" />
+        </StackPanel>
+      </ui:Card>
+
+      <!-- Caixa aberto -->
+      <Grid Visibility="{Binding IsOpen, Converter={StaticResource BoolToVisibility}}">
+        <Grid.ColumnDefinitions>
+          <ColumnDefinition Width="*" />
+          <ColumnDefinition Width="16" />
+          <ColumnDefinition Width="*" />
+        </Grid.ColumnDefinitions>
+
+        <StackPanel>
+          <ui:Card Margin="0,0,0,12">
+            <StackPanel>
+              <TextBlock Text="Resumo do turno" Style="{StaticResource SectionTitle}" />
+              <TextBlock><Run Text="Aberto por" /> <Run Text="{Binding Current.OpenedByName, Mode=OneWay}" FontWeight="SemiBold" /> <Run Text="em" /> <Run Text="{Binding Current.OpenedAt, StringFormat=dd/MM HH:mm, Mode=OneWay}" /></TextBlock>
+              <UniformGrid Columns="3" Margin="0,10,0,0">
+                <StackPanel>
+                  <TextBlock Text="Vendido" Style="{StaticResource KpiLabel}" />
+                  <TextBlock Text="{Binding Current.TotalSales, StringFormat=C}" Style="{StaticResource KpiValue}" />
+                </StackPanel>
+                <StackPanel>
+                  <TextBlock Text="Pedidos" Style="{StaticResource KpiLabel}" />
+                  <TextBlock Text="{Binding Current.OrdersCount}" Style="{StaticResource KpiValue}" />
+                </StackPanel>
+                <StackPanel>
+                  <TextBlock Text="Dinheiro esperado" Style="{StaticResource KpiLabel}" />
+                  <TextBlock Text="{Binding Current.ExpectedAmount, StringFormat=C}" Style="{StaticResource KpiValue}" />
+                </StackPanel>
+              </UniformGrid>
+              <TextBlock Text="Por forma de pagamento" Style="{StaticResource SectionTitle}" />
+              <DataGrid ItemsSource="{Binding Current.Payments}">
+                <DataGrid.Columns>
+                  <DataGridTextColumn Header="Forma" Binding="{Binding Method, Converter={StaticResource EnumLabel}}" Width="*" />
+                  <DataGridTextColumn Header="Qtd." Binding="{Binding Count}" Width="60" />
+                  <DataGridTextColumn Header="Valor" Binding="{Binding Amount, StringFormat=C}" Width="110" />
+                </DataGrid.Columns>
+              </DataGrid>
+              <TextBlock Text="Sangrias e suprimentos" Style="{StaticResource SectionTitle}" />
+              <DataGrid ItemsSource="{Binding Current.Movements}">
+                <DataGrid.Columns>
+                  <DataGridTextColumn Header="Hora" Binding="{Binding CreatedAt, StringFormat=HH:mm}" Width="60" />
+                  <DataGridTextColumn Header="Tipo" Binding="{Binding Type, Converter={StaticResource EnumLabel}}" Width="100" />
+                  <DataGridTextColumn Header="Motivo" Binding="{Binding Reason}" Width="*" />
+                  <DataGridTextColumn Header="Valor" Binding="{Binding Amount, StringFormat=C}" Width="100" />
+                </DataGrid.Columns>
+              </DataGrid>
+              <ui:Button Content="Imprimir parcial" Command="{Binding PrintPartialCommand}" Margin="0,10,0,0" />
+            </StackPanel>
+          </ui:Card>
+        </StackPanel>
+
+        <StackPanel Grid.Column="2">
+          <ui:Card Margin="0,0,0,12">
+            <StackPanel>
+              <TextBlock Text="Sangria / suprimento" Style="{StaticResource SectionTitle}" />
+              <TextBlock Text="Sangria retira dinheiro da gaveta (depósito, pagamento). Suprimento coloca troco." Style="{StaticResource Muted}" />
+              <TextBlock Text="Valor" Style="{StaticResource FieldLabel}" />
+              <ui:TextBox Text="{Binding MovementAmount, UpdateSourceTrigger=PropertyChanged}" Width="200" HorizontalAlignment="Left" />
+              <TextBlock Text="Motivo" Style="{StaticResource FieldLabel}" />
+              <ui:TextBox Text="{Binding MovementReason, UpdateSourceTrigger=PropertyChanged}" />
+              <StackPanel Orientation="Horizontal" Margin="0,10,0,0">
+                <ui:Button Content="Sangria" Command="{Binding SangriaCommand}" Margin="0,0,8,0" />
+                <ui:Button Content="Suprimento" Command="{Binding SuprimentoCommand}" />
+              </StackPanel>
+            </StackPanel>
+          </ui:Card>
+          <ui:Card>
+            <StackPanel>
+              <TextBlock Text="Fechar caixa" Style="{StaticResource SectionTitle}" />
+              <TextBlock Text="Conte o dinheiro da gaveta e informe o total. O sistema mostra a diferença." Style="{StaticResource Muted}" />
+              <TextBlock Text="Dinheiro contado" Style="{StaticResource FieldLabel}" />
+              <ui:TextBox Text="{Binding CountedAmount, UpdateSourceTrigger=PropertyChanged}" Width="200" HorizontalAlignment="Left" FontSize="18" />
+              <TextBlock Text="Observações" Style="{StaticResource FieldLabel}" />
+              <ui:TextBox Text="{Binding ClosingNotes, UpdateSourceTrigger=PropertyChanged}" />
+              <ui:Button Content="Fechar caixa" Appearance="Primary" Command="{Binding CloseCommand}" Margin="0,12,0,0" />
+            </StackPanel>
+          </ui:Card>
+        </StackPanel>
+      </Grid>
+
+      <!-- Histórico (gerência) -->
+      <StackPanel Visibility="{Binding IsManager, Converter={StaticResource BoolToVisibility}}" Margin="0,16,0,0">
+        <TextBlock Text="Fechamentos dos últimos 30 dias" Style="{StaticResource SectionTitle}" />
+        <DataGrid ItemsSource="{Binding History}">
+          <DataGrid.Columns>
+            <DataGridTextColumn Header="Abertura" Binding="{Binding OpenedAt, StringFormat=dd/MM HH:mm}" Width="110" />
+            <DataGridTextColumn Header="Fechamento" Binding="{Binding ClosedAt, StringFormat=dd/MM HH:mm}" Width="110" />
+            <DataGridTextColumn Header="Operador" Binding="{Binding OpenedByName}" Width="*" />
+            <DataGridTextColumn Header="Vendido" Binding="{Binding TotalSales, StringFormat=C}" Width="110" />
+            <DataGridTextColumn Header="Esperado" Binding="{Binding ExpectedAmount, StringFormat=C}" Width="110" />
+            <DataGridTextColumn Header="Contado" Binding="{Binding CountedAmount, StringFormat=C}" Width="110" />
+            <DataGridTextColumn Header="Diferença" Binding="{Binding Difference, StringFormat=C}" Width="100" />
+            <DataGridTemplateColumn Width="100">
+              <DataGridTemplateColumn.CellTemplate>
+                <DataTemplate>
+                  <ui:Button Content="Imprimir" Command="{Binding DataContext.ReprintCommand, ElementName=Root}" CommandParameter="{Binding}" Padding="8,2" />
+                </DataTemplate>
+              </DataGridTemplateColumn.CellTemplate>
+            </DataGridTemplateColumn>
+          </DataGrid.Columns>
+        </DataGrid>
+      </StackPanel>
+    </StackPanel>
+  </ScrollViewer>
+</UserControl>

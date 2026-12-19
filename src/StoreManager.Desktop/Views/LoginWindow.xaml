@@ -1,0 +1,49 @@
+<ui:FluentWindow
+    x:Class="StoreManager.Desktop.Views.LoginWindow"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
+    Title="Store Manager - Entrar"
+    Width="440" SizeToContent="Height"
+    WindowStartupLocation="CenterScreen"
+    ResizeMode="NoResize"
+    ExtendsContentIntoTitleBar="True"
+    WindowBackdropType="Mica">
+  <StackPanel>
+    <ui:TitleBar Title="Store Manager" ShowMaximize="False" ShowMinimize="False" />
+    <StackPanel Margin="32,8,32,28">
+      <TextBlock Text="{Binding StoreName}" FontSize="26" FontWeight="Bold" TextWrapping="Wrap" />
+      <TextBlock Text="{Binding ServerStatus}" Style="{StaticResource Muted}" Margin="0,4,0,16" />
+
+      <!-- Primeiro acesso -->
+      <StackPanel Visibility="{Binding NeedsSetup, Converter={StaticResource BoolToVisibility}}">
+        <ui:InfoBar Title="Primeiro acesso" IsOpen="True" IsClosable="False" Severity="Informational"
+                    Message="Cadastre sua loja e o usuário administrador." Margin="0,0,0,8" />
+        <TextBlock Text="Nome da loja" Style="{StaticResource FieldLabel}" />
+        <ui:TextBox Text="{Binding SetupStoreName, UpdateSourceTrigger=PropertyChanged}" PlaceholderText="Ex.: Açaí da Praça" />
+        <TextBlock Text="Seu nome" Style="{StaticResource FieldLabel}" />
+        <ui:TextBox Text="{Binding SetupAdminName, UpdateSourceTrigger=PropertyChanged}" />
+      </StackPanel>
+
+      <TextBlock Text="Usuário" Style="{StaticResource FieldLabel}" />
+      <ui:TextBox x:Name="UserBox" Text="{Binding Username, UpdateSourceTrigger=PropertyChanged}" Icon="{ui:SymbolIcon Person24}" />
+      <TextBlock Text="Senha" Style="{StaticResource FieldLabel}" />
+      <ui:PasswordBox x:Name="PasswordBox" Icon="{ui:SymbolIcon Password24}" KeyDown="OnPasswordKeyDown" />
+
+      <TextBlock Text="{Binding Error}" Foreground="#C42B1C" TextWrapping="Wrap" Margin="0,10,0,0"
+                 Visibility="{Binding Error, Converter={StaticResource NullToVisibility}}" />
+
+      <ui:Button Content="Entrar" Appearance="Primary" HorizontalAlignment="Stretch" Height="40" Margin="0,18,0,0"
+                 Click="OnLoginClick" IsEnabled="{Binding IsBusy, Converter={StaticResource InverseBool}}" />
+      <ui:ProgressRing IsIndeterminate="True" Height="24" Width="24" Margin="0,10,0,0"
+                       Visibility="{Binding IsBusy, Converter={StaticResource BoolToVisibility}}" />
+
+      <ui:HyperlinkButton Content="Configurar servidor" Margin="0,12,0,0" HorizontalAlignment="Center" Click="OnToggleServer" />
+      <StackPanel Visibility="{Binding ShowServer, Converter={StaticResource BoolToVisibility}}">
+        <TextBlock Text="Endereço da API" Style="{StaticResource FieldLabel}" />
+        <ui:TextBox Text="{Binding ApiBaseUrl, UpdateSourceTrigger=PropertyChanged}" PlaceholderText="https://sua-api.exemplo.com" />
+        <ui:Button Content="Salvar e testar" Command="{Binding SaveServerCommand}" Margin="0,8,0,0" />
+      </StackPanel>
+    </StackPanel>
+  </StackPanel>
+</ui:FluentWindow>
