@@ -1,5 +1,245 @@
-<UserControl x:Class="StoreManager.Desktop.Views.StockView"
+<UserControl
+    x:Class="StoreManager.Desktop.Views.StockView"
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
-    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
-  <TextBlock Text="{Binding Title}" />
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
+    x:Name="Root">
+  <DockPanel>
+    <DockPanel DockPanel.Dock="Top">
+      <ui:Button DockPanel.Dock="Right" Content="Atualizar" Icon="{ui:SymbolIcon ArrowSync24}" Command="{Binding RefreshCommand}" VerticalAlignment="Top" />
+      <TextBlock Text="Estoque" Style="{StaticResource PageTitle}" />
+    </DockPanel>
+    <TextBlock DockPanel.Dock="Top" Text="{Binding StatusMessage}" Foreground="#0F7B0F" Margin="0,0,0,6"
+               Visibility="{Binding StatusMessage, Converter={StaticResource NullToVisibility}}" />
+
+    <TabControl>
+      <!-- ITENS -->
+      <TabItem Header="Insumos e mercadorias">
+        <Grid Margin="0,8,0,0">
+          <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="*" />
+            <ColumnDefinition Width="16" />
+            <ColumnDefinition Width="420" />
+          </Grid.ColumnDefinitions>
+          <DockPanel>
+            <DockPanel DockPanel.Dock="Top" Margin="0,0,0,8">
+              <ui:Button DockPanel.Dock="Right" Content="Novo item" Icon="{ui:SymbolIcon Add24}" Appearance="Primary" Command="{Binding NewItemCommand}" />
+              <CheckBox Content="Só abaixo do mínimo" IsChecked="{Binding OnlyBelowMinimum}" VerticalAlignment="Center" />
+              <TextBlock Margin="16,0,0,0" VerticalAlignment="Center"><Run Text="Valor em estoque:" /> <Run Text="{Binding TotalStockValue, StringFormat=C, Mode=OneWay}" FontWeight="SemiBold" /></TextBlock>
+            </DockPanel>
+            <DataGrid ItemsSource="{Binding Items}" SelectedItem="{Binding SelectedItem}">
+              <DataGrid.RowStyle>
+                <Style TargetType="DataGridRow" BasedOn="{StaticResource {x:Type DataGridRow}}">
+                  <Style.Triggers>
+                    <DataTrigger Binding="{Binding BelowMinimum}" Value="True">
+                      <Setter Property="Foreground" Value="#C42B1C" />
+                    </DataTrigger>
+                  </Style.Triggers>
+                </Style>
+              </DataGrid.RowStyle>
+              <DataGrid.Columns>
+                <DataGridTextColumn Header="Item" Binding="{Binding Name}" Width="*" />
+                <DataGridTextColumn Header="Saldo" Binding="{Binding CurrentQuantity, StringFormat=0.###}" Width="90" />
+                <DataGridTextColumn Header="Un." Binding="{Binding Unit, Converter={StaticResource EnumLabel}}" Width="50" />
+                <DataGridTextColumn Header="Mínimo" Binding="{Binding MinimumQuantity, StringFormat=0.###}" Width="80" />
+                <DataGridTextColumn Header="Custo médio" Binding="{Binding AverageCost, StringFormat=C4}" Width="110" />
+                <DataGridTextColumn Header="Valor" Binding="{Binding StockValue, StringFormat=C}" Width="100" />
+                <DataGridCheckBoxColumn Header="Ativo" Binding="{Binding Active}" Width="55" />
+              </DataGrid.Columns>
+            </DataGrid>
+          </DockPanel>
+
+          <ScrollViewer Grid.Column="2" VerticalScrollBarVisibility="Auto" Visibility="{Binding EditingItem, Converter={StaticResource BoolToVisibility}}">
+            <StackPanel>
+              <ui:Card Margin="0,0,0,12">
+                <StackPanel>
+                  <TextBlock Text="Cadastro" Style="{StaticResource SectionTitle}" />
+                  <TextBlock Text="Nome" Style="{StaticResource FieldLabel}" />
+                  <ui:TextBox Text="{Binding ItemName, UpdateSourceTrigger=PropertyChanged}" PlaceholderText="Ex.: Polpa de açaí, Massa de pastel, Coca lata" />
+                  <Grid>
+                    <Grid.ColumnDefinitions><ColumnDefinition /><ColumnDefinition Width="10" /><ColumnDefinition /></Grid.ColumnDefinitions>
+                    <StackPanel>
+                      <TextBlock Text="Unidade" Style="{StaticResource FieldLabel}" />
+                      <ComboBox ItemsSource="{Binding Units}" SelectedItem="{Binding ItemUnit}" DisplayMemberPath="Label" />
+                    </StackPanel>
+                    <StackPanel Grid.Column="2">
+                      <TextBlock Text="Estoque mínimo" Style="{StaticResource FieldLabel}" />
+                      <ui:TextBox Text="{Binding ItemMinimum, UpdateSourceTrigger=PropertyChanged}" />
+                    </StackPanel>
+                  </Grid>
+                  <Grid>
+                    <Grid.ColumnDefinitions><ColumnDefinition /><ColumnDefinition Width="10" /><ColumnDefinition /></Grid.ColumnDefinitions>
+                    <StackPanel>
+                      <TextBlock Text="Custo por unidade" Style="{StaticResource FieldLabel}" />
+                      <ui:TextBox Text="{Binding ItemCost, UpdateSourceTrigger=PropertyChanged}" />
+                    </StackPanel>
+                    <StackPanel Grid.Column="2" Visibility="{Binding SelectedItem, Converter={StaticResource NotNullToVisibility}}">
+                      <TextBlock Text="Saldo inicial" Style="{StaticResource FieldLabel}" />
+                      <ui:TextBox Text="{Binding ItemInitialQuantity, UpdateSourceTrigger=PropertyChanged}" />
+                    </StackPanel>
+                  </Grid>
+                  <TextBlock Text="Fornecedor padrão" Style="{StaticResource FieldLabel}" />
+                  <ComboBox ItemsSource="{Binding Suppliers}" SelectedItem="{Binding ItemSupplier}" DisplayMemberPath="Name" />
+                  <CheckBox Content="Ativo" IsChecked="{Binding ItemActive}" Margin="0,8,0,0" />
+                  <ui:Button Content="Salvar item" Icon="{ui:SymbolIcon Save24}" Appearance="Primary" Command="{Binding SaveItemCommand}" Margin="0,10,0,0" />
+                </StackPanel>
+              </ui:Card>
+              <ui:Card Visibility="{Binding SelectedItem, Converter={StaticResource NullToVisibility}}">
+                <StackPanel>
+                  <TextBlock Text="Movimentar" Style="{StaticResource SectionTitle}" />
+                  <TextBlock Style="{StaticResource Muted}" Text="Entrada soma ao saldo. Perda tira (vencido, quebra). Inventário define o saldo contado. Produção soma itens feitos na casa." />
+                  <Grid>
+                    <Grid.ColumnDefinitions><ColumnDefinition /><ColumnDefinition Width="10" /><ColumnDefinition /></Grid.ColumnDefinitions>
+                    <StackPanel>
+                      <TextBlock Text="Quantidade" Style="{StaticResource FieldLabel}" />
+                      <ui:TextBox Text="{Binding AdjustQuantity, UpdateSourceTrigger=PropertyChanged}" />
+                    </StackPanel>
+                    <StackPanel Grid.Column="2">
+                      <TextBlock Text="Custo unit. (entrada)" Style="{StaticResource FieldLabel}" />
+                      <ui:TextBox Text="{Binding AdjustCost, UpdateSourceTrigger=PropertyChanged}" />
+                    </StackPanel>
+                  </Grid>
+                  <TextBlock Text="Motivo" Style="{StaticResource FieldLabel}" />
+                  <ui:TextBox Text="{Binding AdjustReason, UpdateSourceTrigger=PropertyChanged}" />
+                  <UniformGrid Columns="4" Margin="0,10,0,0">
+                    <ui:Button Content="Entrada" Command="{Binding EntryCommand}" Margin="0,0,4,0" HorizontalAlignment="Stretch" />
+                    <ui:Button Content="Perda" Command="{Binding LossCommand}" Margin="0,0,4,0" HorizontalAlignment="Stretch" />
+                    <ui:Button Content="Inventário" Command="{Binding CountCommand}" Margin="0,0,4,0" HorizontalAlignment="Stretch" />
+                    <ui:Button Content="Produção" Command="{Binding ProductionCommand}" HorizontalAlignment="Stretch" />
+                  </UniformGrid>
+                </StackPanel>
+              </ui:Card>
+            </StackPanel>
+          </ScrollViewer>
+        </Grid>
+      </TabItem>
+
+      <!-- MOVIMENTAÇÕES -->
+      <TabItem Header="Movimentações">
+        <DockPanel Margin="0,8,0,0">
+          <StackPanel DockPanel.Dock="Top" Style="{StaticResource Toolbar}">
+            <TextBlock Text="De" VerticalAlignment="Center" Margin="0,0,6,0" />
+            <DatePicker SelectedDate="{Binding MovementsFrom}" Margin="0,0,12,0" />
+            <TextBlock Text="até" VerticalAlignment="Center" Margin="0,0,6,0" />
+            <DatePicker SelectedDate="{Binding MovementsTo}" Margin="0,0,12,0" />
+            <ui:Button Content="Filtrar" Command="{Binding LoadMovementsCommand}" />
+          </StackPanel>
+          <DataGrid ItemsSource="{Binding Movements}">
+            <DataGrid.Columns>
+              <DataGridTextColumn Header="Data" Binding="{Binding CreatedAt, StringFormat=dd/MM HH:mm}" Width="110" />
+              <DataGridTextColumn Header="Item" Binding="{Binding StockItemName}" Width="*" />
+              <DataGridTextColumn Header="Tipo" Binding="{Binding Type, Converter={StaticResource EnumLabel}}" Width="100" />
+              <DataGridTextColumn Header="Qtd." Binding="{Binding Quantity, StringFormat=0.###}" Width="90" />
+              <DataGridTextColumn Header="Custo" Binding="{Binding UnitCost, StringFormat=C4}" Width="100" />
+              <DataGridTextColumn Header="Saldo após" Binding="{Binding BalanceAfter, StringFormat=0.###}" Width="100" />
+              <DataGridTextColumn Header="Motivo" Binding="{Binding Reason}" Width="220" />
+            </DataGrid.Columns>
+          </DataGrid>
+        </DockPanel>
+      </TabItem>
+
+      <!-- COMPRAS -->
+      <TabItem Header="Compras (entrada de mercadoria)">
+        <Grid Margin="0,8,0,0">
+          <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="*" />
+            <ColumnDefinition Width="16" />
+            <ColumnDefinition Width="560" />
+          </Grid.ColumnDefinitions>
+          <DataGrid ItemsSource="{Binding Purchases}">
+            <DataGrid.Columns>
+              <DataGridTextColumn Header="Data" Binding="{Binding Date, StringFormat=dd/MM/yyyy}" Width="100" />
+              <DataGridTextColumn Header="Fornecedor" Binding="{Binding SupplierName}" Width="*" />
+              <DataGridTextColumn Header="NF" Binding="{Binding InvoiceNumber}" Width="90" />
+              <DataGridTextColumn Header="Itens" Binding="{Binding Items.Count}" Width="60" />
+              <DataGridTextColumn Header="Total" Binding="{Binding Total, StringFormat=C}" Width="110" />
+            </DataGrid.Columns>
+          </DataGrid>
+          <ScrollViewer Grid.Column="2" VerticalScrollBarVisibility="Auto">
+            <StackPanel>
+              <TextBlock Text="Nova compra" Style="{StaticResource SectionTitle}" />
+              <Grid>
+                <Grid.ColumnDefinitions><ColumnDefinition /><ColumnDefinition Width="10" /><ColumnDefinition /></Grid.ColumnDefinitions>
+                <StackPanel>
+                  <TextBlock Text="Fornecedor" Style="{StaticResource FieldLabel}" />
+                  <ComboBox ItemsSource="{Binding Suppliers}" SelectedItem="{Binding PurchaseSupplier}" DisplayMemberPath="Name" />
+                </StackPanel>
+                <StackPanel Grid.Column="2">
+                  <TextBlock Text="Nota fiscal" Style="{StaticResource FieldLabel}" />
+                  <ui:TextBox Text="{Binding PurchaseInvoice, UpdateSourceTrigger=PropertyChanged}" />
+                </StackPanel>
+              </Grid>
+              <TextBlock Text="Data da compra" Style="{StaticResource FieldLabel}" />
+              <DatePicker SelectedDate="{Binding PurchaseDate}" HorizontalAlignment="Left" />
+
+              <DockPanel Margin="0,12,0,4">
+                <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+                  <ui:Button Content="+ Item" Command="{Binding AddPurchaseRowCommand}" Margin="0,0,6,0" />
+                  <ui:Button Content="Remover" Command="{Binding RemovePurchaseRowCommand}" />
+                </StackPanel>
+                <TextBlock Text="Itens" Style="{StaticResource SectionTitle}" />
+              </DockPanel>
+              <DataGrid ItemsSource="{Binding PurchaseRows}" SelectedItem="{Binding SelectedPurchaseRow}" IsReadOnly="False" MinHeight="80">
+                <DataGrid.Columns>
+                  <DataGridTemplateColumn Header="Item" Width="*">
+                    <DataGridTemplateColumn.CellTemplate>
+                      <DataTemplate>
+                        <ComboBox ItemsSource="{Binding DataContext.Items, ElementName=Root}" SelectedItem="{Binding StockItem, UpdateSourceTrigger=PropertyChanged}" DisplayMemberPath="Name" />
+                      </DataTemplate>
+                    </DataGridTemplateColumn.CellTemplate>
+                  </DataGridTemplateColumn>
+                  <DataGridTextColumn Header="Qtd." Binding="{Binding Quantity, UpdateSourceTrigger=PropertyChanged}" Width="80" />
+                  <DataGridTextColumn Header="Un." Binding="{Binding StockItem.Unit, Converter={StaticResource EnumLabel}}" Width="45" IsReadOnly="True" />
+                  <DataGridTextColumn Header="Custo unit." Binding="{Binding UnitCost, UpdateSourceTrigger=PropertyChanged}" Width="100" />
+                </DataGrid.Columns>
+              </DataGrid>
+              <TextBlock Text="{Binding PurchaseTotal, StringFormat=Total: {0:C}}" FontSize="18" FontWeight="SemiBold" Margin="0,8,0,0" />
+
+              <CheckBox Content="Lançar conta a pagar no financeiro" IsChecked="{Binding PurchaseRegisterExpense}" Margin="0,10,0,0" />
+              <StackPanel Visibility="{Binding PurchaseRegisterExpense, Converter={StaticResource BoolToVisibility}}">
+                <TextBlock Text="Vencimento" Style="{StaticResource FieldLabel}" />
+                <DatePicker SelectedDate="{Binding PurchaseDueDate}" HorizontalAlignment="Left" />
+                <CheckBox Content="Já está pago" IsChecked="{Binding PurchasePaid}" Margin="0,8,0,0" />
+                <ComboBox ItemsSource="{Binding PaymentMethods}" SelectedItem="{Binding PurchaseMethod}" DisplayMemberPath="Label" Width="200" HorizontalAlignment="Left" Margin="0,6,0,0"
+                          Visibility="{Binding PurchasePaid, Converter={StaticResource BoolToVisibility}}" />
+              </StackPanel>
+              <ui:Button Content="Lançar compra" Icon="{ui:SymbolIcon Save24}" Appearance="Primary" Command="{Binding SavePurchaseCommand}" Margin="0,12,0,12" />
+            </StackPanel>
+          </ScrollViewer>
+        </Grid>
+      </TabItem>
+
+      <!-- FORNECEDORES -->
+      <TabItem Header="Fornecedores">
+        <Grid Margin="0,8,0,0">
+          <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="*" />
+            <ColumnDefinition Width="16" />
+            <ColumnDefinition Width="400" />
+          </Grid.ColumnDefinitions>
+          <DataGrid ItemsSource="{Binding Suppliers}" SelectedItem="{Binding SelectedSupplier}">
+            <DataGrid.Columns>
+              <DataGridTextColumn Header="Fornecedor" Binding="{Binding Name}" Width="*" />
+              <DataGridTextColumn Header="CNPJ/CPF" Binding="{Binding Document}" Width="150" />
+              <DataGridTextColumn Header="Telefone" Binding="{Binding Phone}" Width="130" />
+            </DataGrid.Columns>
+          </DataGrid>
+          <StackPanel Grid.Column="2">
+            <ui:Button Content="Novo fornecedor" Icon="{ui:SymbolIcon Add24}" Command="{Binding NewSupplierCommand}" Margin="0,0,0,8" />
+            <TextBlock Text="Nome" Style="{StaticResource FieldLabel}" />
+            <ui:TextBox Text="{Binding SupplierName, UpdateSourceTrigger=PropertyChanged}" />
+            <TextBlock Text="CNPJ/CPF" Style="{StaticResource FieldLabel}" />
+            <ui:TextBox Text="{Binding SupplierDocument, UpdateSourceTrigger=PropertyChanged}" />
+            <TextBlock Text="Telefone / WhatsApp" Style="{StaticResource FieldLabel}" />
+            <ui:TextBox Text="{Binding SupplierPhone, UpdateSourceTrigger=PropertyChanged}" />
+            <TextBlock Text="E-mail" Style="{StaticResource FieldLabel}" />
+            <ui:TextBox Text="{Binding SupplierEmail, UpdateSourceTrigger=PropertyChanged}" />
+            <TextBlock Text="Observações" Style="{StaticResource FieldLabel}" />
+            <ui:TextBox Text="{Binding SupplierNotes, UpdateSourceTrigger=PropertyChanged}" AcceptsReturn="True" MinHeight="60" />
+            <ui:Button Content="Salvar" Appearance="Primary" Command="{Binding SaveSupplierCommand}" Margin="0,12,0,0" />
+          </StackPanel>
+        </Grid>
+      </TabItem>
+    </TabControl>
+  </DockPanel>
 </UserControl>
