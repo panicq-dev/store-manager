@@ -7,7 +7,7 @@ $ErrorActionPreference = "Stop"
 $root = Split-Path -Parent $PSScriptRoot
 Set-Location $root
 
-dotnet publish src/StoreManager.Desktop -c Release -r win-x64 --self-contained -p:Version=$Version -o publish
+dotnet publish src/StoreManager.Desktop -c Release -r win-x64 --self-contained -p:PublishReadyToRun=true -p:Version=$Version -o publish
 dotnet tool update -g vpk
 vpk pack -u StoreManager -v $Version -p publish -e StoreManager.exe --packTitle "Store Manager" --packAuthors "Store Manager" -o releases
 
