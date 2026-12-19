@@ -1,0 +1,36 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+env:
+  DOTNET_CLI_TELEMETRY_OPTOUT: "1"
+  DOTNET_NOLOGO: "1"
+
+jobs:
+  build-test:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: postgres
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s --health-timeout 5s --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "10.0.x"
+      - name: Restaurar
+        run: dotnet restore StoreManager.slnx
+      - name: Compilar (inclui o app WPF com EnableWindowsTargeting)
+        run: dotnet build StoreManager.slnx -c Release --no-restore
+      - name: Testes
+        env:
+          STOREMANAGER_TEST_DB: "Host=localhost;Username=postgres;Password=postgres"
+        run: dotnet test --project tests/StoreManager.Tests -c Release --no-build
