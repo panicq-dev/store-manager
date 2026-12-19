@@ -1,0 +1,13 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/StoreManager.Api/StoreManager.Api.csproj" />
+    <Project Path="src/StoreManager.Contracts/StoreManager.Contracts.csproj" />
+    <Project Path="src/StoreManager.Desktop/StoreManager.Desktop.csproj" />
+    <Project Path="src/StoreManager.Domain/StoreManager.Domain.csproj" />
+    <Project Path="src/StoreManager.Infrastructure/StoreManager.Infrastructure.csproj" />
+    <Project Path="src/StoreManager.Printing/StoreManager.Printing.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/StoreManager.Tests/StoreManager.Tests.csproj" />
+  </Folder>
+</Solution>
