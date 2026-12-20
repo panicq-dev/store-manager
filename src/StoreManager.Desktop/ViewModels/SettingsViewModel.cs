@@ -1,0 +1,100 @@
+using System.Collections.ObjectModel;
+using System.Diagnostics;
+using System.IO;
+using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
+using Microsoft.Win32;
+using StoreManager.Core.Data;
+using StoreManager.Core.Services;
+using StoreManager.Desktop.Services;
+
+namespace StoreManager.Desktop.ViewModels;
+
+public sealed partial class SettingsViewModel(StoreService store, Session session, ThemeService theme, MainViewModel main)
+    : ObservableObject, IPage
+{
+    public ThemeService Theme => theme;
+    public bool IsAdmin => session.IsAdmin;
+    public string DataFolder => AppPaths.Folder;
+
+    public ObservableCollection<User> Users { get; } = [];
+
+    [ObservableProperty] private string _storeName = string.Empty;
+
+    // Formulário de usuário
+    [ObservableProperty] private User? _selectedUser;
+    [ObservableProperty] private string _userName = string.Empty;
+    [ObservableProperty] private string _userLogin = string.Empty;
+    [ObservableProperty] private string _userPassword = string.Empty;
+    [ObservableProperty] private bool _userIsAdmin;
+    [ObservableProperty] private bool _userActive = true;
+    [ObservableProperty] private string _userFormTitle = "Novo usuário";
+
+    public void Load()
+    {
+        StoreName = store.StoreName;
+        Users.Clear();
+        if (IsAdmin) foreach (var u in store.GetUsers()) Users.Add(u);
+        NewUser();
+    }
+
+    partial void OnSelectedUserChanged(User? value)
+    {
+        if (value is null) return;
+        UserFormTitle = $"Editar {value.Name}";
+        UserName = value.Name;
+        UserLogin = value.Username;
+        UserPassword = string.Empty;
+        UserIsAdmin = value.IsAdmin;
+        UserActive = value.Active;
+    }
+
+    [RelayCommand]
+    private void SaveStore()
+    {
+        if (string.IsNullOrWhiteSpace(StoreName)) { Dialogs.Error("Digite o nome da loja."); return; }
+        store.StoreName = StoreName;
+        main.StoreName = store.StoreName;
+        Dialogs.Info("Pronto!", "O nome da loja foi salvo.");
+    }
+
+    [RelayCommand]
+    private void NewUser()
+    {
+        SelectedUser = null;
+        UserFormTitle = "Novo usuário";
+        UserName = UserLogin = UserPassword = string.Empty;
+        UserIsAdmin = false;
+        UserActive = true;
+    }
+
+    [RelayCommand]
+    private void SaveUser()
+    {
+        try
+        {
+            store.SaveUser(SelectedUser?.Id, UserName, UserLogin, UserPassword, UserIsAdmin, UserActive);
+            Dialogs.Info("Pronto!", $"Usuário {UserName} salvo.");
+            Load();
+        }
+        catch (StoreException ex) { Dialogs.Error(ex.Message); }
+    }
+
+    [RelayCommand]
+    private void OpenDataFolder() => Process.Start(new ProcessStartInfo(AppPaths.Folder) { UseShellExecute = true });
+
+    [RelayCommand]
+    private void Backup()
+    {
+        var dialog = new SaveFileDialog
+        {
+            Title = "Onde salvar a cópia de segurança?",
+            FileName = $"loja-backup-{DateTime.Now:yyyy-MM-dd}.db",
+            Filter = "Cópia da loja (*.db)|*.db"
+        };
+        if (dialog.ShowDialog() != true) return;
+        Microsoft.Data.Sqlite.SqliteConnection.ClearAllPools();
+        File.Copy(AppPaths.Database, dialog.FileName, overwrite: true);
+        Dialogs.Info("Cópia salva!", $"Guarde este arquivo em um pendrive ou na nuvem:\n{dialog.FileName}");
+    }
+}

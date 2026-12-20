@@ -1,0 +1,85 @@
+using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
+using StoreManager.Core.Services;
+using StoreManager.Desktop.Services;
+
+namespace StoreManager.Desktop.ViewModels;
+
+/// <summary>Telas do app.</summary>
+public enum Page { Vender, Pedidos, Produtos, Resumo, Ajustes }
+
+/// <summary>Toda tela sabe se recarregar quando é aberta.</summary>
+public interface IPage
+{
+    void Load();
+}
+
+/// <summary>Janela principal: menu lateral e tela atual.</summary>
+public sealed partial class MainViewModel : ObservableObject
+{
+    private readonly StoreService _store;
+
+    public MainViewModel(StoreService store, Session session, ThemeService theme)
+    {
+        _store = store;
+        Session = session;
+        Theme = theme;
+        Sell = new SellViewModel(store, session, this);
+        Orders = new OrdersViewModel(store, session, this);
+        Products = new ProductsViewModel(store);
+        Summary = new SummaryViewModel(store);
+        Settings = new SettingsViewModel(store, session, theme, this);
+        StoreName = store.StoreName;
+        Go(Page.Vender);
+    }
+
+    public Session Session { get; }
+    public ThemeService Theme { get; }
+    public SellViewModel Sell { get; }
+    public OrdersViewModel Orders { get; }
+    public ProductsViewModel Products { get; }
+    public SummaryViewModel Summary { get; }
+    public SettingsViewModel Settings { get; }
+
+    public bool IsAdmin => Session.IsAdmin;
+    public string UserName => Session.User?.Name ?? string.Empty;
+    public string UserInitial => string.IsNullOrWhiteSpace(UserName) ? "?" : UserName.Trim()[..1].ToUpperInvariant();
+
+    [ObservableProperty] private string _storeName = string.Empty;
+    [ObservableProperty] private object? _currentPage;
+    [ObservableProperty] private Page _page;
+    [ObservableProperty] private int _openOrders;
+
+    /// <summary>Usado pelo menu (RadioButton ligado à página atual).</summary>
+    partial void OnPageChanged(Page value) => Go(value);
+
+    [RelayCommand]
+    public void Go(Page page)
+    {
+        if (!IsAdmin && page is Page.Produtos or Page.Resumo) page = Page.Vender;
+        if (Page != page) { Page = page; return; }
+        IPage target = page switch
+        {
+            Page.Pedidos => Orders,
+            Page.Produtos => Products,
+            Page.Resumo => Summary,
+            Page.Ajustes => Settings,
+            _ => Sell
+        };
+        target.Load();
+        CurrentPage = target;
+        RefreshOpenOrders();
+    }
+
+    public void RefreshOpenOrders() => OpenOrders = _store.GetOpenSales().Count;
+
+    public event Action? LogoutRequested;
+
+    [RelayCommand]
+    private void Logout()
+    {
+        if (Sell.Lines.Count > 0 && !Dialogs.Confirm("Sair do sistema?", "O pedido que está na tela de vendas ainda não foi salvo e será perdido.", "Sair mesmo assim", danger: true))
+            return;
+        LogoutRequested?.Invoke();
+    }
+}

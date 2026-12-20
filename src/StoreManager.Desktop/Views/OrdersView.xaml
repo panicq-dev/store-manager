@@ -1,0 +1,122 @@
+<UserControl
+    x:Class="StoreManager.Desktop.Views.OrdersView"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
+    x:Name="Root">
+  <DockPanel>
+      <DockPanel DockPanel.Dock="Top" Margin="0,0,0,22">
+        <Button DockPanel.Dock="Right" Style="{StaticResource PrimaryButton}" VerticalAlignment="Bottom" Command="{Binding NewOrderCommand}">
+          <StackPanel Orientation="Horizontal"><ui:SymbolIcon Symbol="Add24" FontSize="18" Margin="0,0,8,0" /><TextBlock Text="Nova venda" VerticalAlignment="Center" /></StackPanel>
+        </Button>
+        <StackPanel>
+          <StackPanel Orientation="Horizontal">
+            <Border Style="{StaticResource OverlineDash}" />
+            <TextBlock Text="PEDIDOS" Style="{StaticResource Overline}" />
+          </StackPanel>
+          <TextBlock Text="Pedidos" Style="{StaticResource H1}" Margin="0,4,0,2" />
+          <TextBlock Text="Continue um pedido guardado ou veja as vendas de hoje." Style="{StaticResource Subtle}" FontSize="15" />
+        </StackPanel>
+      </DockPanel>
+      <ScrollViewer VerticalScrollBarVisibility="Auto" Focusable="False">
+        <StackPanel>
+          <!-- Em aberto -->
+          <StackPanel Orientation="Horizontal" Margin="0,0,0,12">
+            <TextBlock Text="Em aberto" Style="{StaticResource H2}" VerticalAlignment="Center" />
+            <Border Style="{StaticResource Pill}" Margin="10,0,0,0">
+              <TextBlock Text="{Binding Open.Count}" FontSize="12" FontWeight="Bold" Foreground="{DynamicResource PrimaryText}" />
+            </Border>
+          </StackPanel>
+          <Border Style="{StaticResource Card}" Visibility="{Binding Open.Count, Converter={StaticResource Hide}}" Margin="0,0,0,24">
+            <StackPanel Orientation="Horizontal">
+              <ui:SymbolIcon Symbol="CheckmarkCircle24" FontSize="24" Foreground="{DynamicResource Success}" Margin="0,0,12,0" />
+              <TextBlock Style="{StaticResource Subtle}" VerticalAlignment="Center"
+                         Text="Nenhum pedido em aberto. Na tela de vendas, use &quot;Salvar para depois&quot; para guardar um pedido (ex.: mesa que ainda vai pedir mais)." />
+            </StackPanel>
+          </Border>
+          <ItemsControl ItemsSource="{Binding Open}" Margin="0,0,0,12" Focusable="False">
+            <ItemsControl.ItemsPanel>
+              <ItemsPanelTemplate><WrapPanel /></ItemsPanelTemplate>
+            </ItemsControl.ItemsPanel>
+            <ItemsControl.ItemTemplate>
+              <DataTemplate>
+                <Border Style="{StaticResource Card}" Width="300" Margin="0,0,14,14">
+                  <StackPanel>
+                    <DockPanel>
+                      <TextBlock DockPanel.Dock="Right" Text="{Binding Time}" Style="{StaticResource Subtle}" />
+                      <TextBlock Text="{Binding Number}" FontSize="20" FontWeight="Bold" Foreground="{DynamicResource Ink}" />
+                    </DockPanel>
+                    <StackPanel Orientation="Horizontal" Margin="0,6,0,0">
+                      <Border Style="{StaticResource Pill}">
+                        <TextBlock Text="{Binding Type}" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource PrimaryText}" />
+                      </Border>
+                      <TextBlock Text="{Binding Customer}" Style="{StaticResource Body}" FontWeight="SemiBold" Margin="8,0,0,0" VerticalAlignment="Center"
+                                 TextTrimming="CharacterEllipsis" TextWrapping="NoWrap" MaxWidth="170" />
+                    </StackPanel>
+                    <TextBlock Text="{Binding Items}" Style="{StaticResource Subtle}" Margin="0,10,0,0" MaxHeight="40" TextTrimming="CharacterEllipsis" />
+                    <TextBlock Text="{Binding Total, StringFormat=C}" FontSize="22" FontWeight="Bold" Foreground="{DynamicResource Ink}" Margin="0,10,0,12" />
+                    <DockPanel>
+                      <Button DockPanel.Dock="Right" Style="{StaticResource IconButton}" Foreground="{DynamicResource Danger}" Margin="8,0,0,0"
+                              Command="{Binding DataContext.CancelCommand, ElementName=Root}" CommandParameter="{Binding}" ToolTip="Cancelar pedido">
+                        <ui:SymbolIcon Symbol="Delete24" FontSize="16" />
+                      </Button>
+                      <Button Style="{StaticResource PrimaryButton}" Height="40" Command="{Binding DataContext.ContinueCommand, ElementName=Root}" CommandParameter="{Binding}">
+                        <StackPanel Orientation="Horizontal"><TextBlock Text="Continuar pedido" VerticalAlignment="Center" /><ui:SymbolIcon Symbol="ArrowRight24" FontSize="16" Margin="8,0,0,0" /></StackPanel>
+                      </Button>
+                    </DockPanel>
+                  </StackPanel>
+                </Border>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+
+          <!-- Hoje -->
+          <DockPanel Margin="0,0,0,12">
+            <TextBlock DockPanel.Dock="Right" VerticalAlignment="Center" FontSize="15" Foreground="{DynamicResource Ink}">
+              <Run Text="Total de hoje:" /> <Run Text="{Binding TodayTotal, StringFormat=C, Mode=OneWay}" FontWeight="Bold" />
+            </TextBlock>
+            <TextBlock Text="Vendas de hoje" Style="{StaticResource H2}" />
+          </DockPanel>
+          <Border Style="{StaticResource Card}" Padding="0">
+            <StackPanel>
+              <TextBlock Text="Nenhuma venda hoje ainda." Style="{StaticResource Subtle}" Margin="20"
+                         Visibility="{Binding Today.Count, Converter={StaticResource Hide}}" />
+              <ItemsControl ItemsSource="{Binding Today}" Focusable="False">
+                <ItemsControl.ItemTemplate>
+                  <DataTemplate>
+                    <Border BorderBrush="{DynamicResource Line}" BorderThickness="0,0,0,1" Padding="20,12">
+                      <Border.Style>
+                        <Style TargetType="Border">
+                          <Style.Triggers>
+                            <DataTrigger Binding="{Binding Cancelled}" Value="True"><Setter Property="Opacity" Value="0.45" /></DataTrigger>
+                          </Style.Triggers>
+                        </Style>
+                      </Border.Style>
+                      <Grid>
+                        <Grid.ColumnDefinitions>
+                          <ColumnDefinition Width="70" /><ColumnDefinition Width="60" /><ColumnDefinition Width="110" />
+                          <ColumnDefinition Width="*" /><ColumnDefinition Width="110" /><ColumnDefinition Width="110" /><ColumnDefinition Width="50" />
+                        </Grid.ColumnDefinitions>
+                        <TextBlock Text="{Binding Number}" FontWeight="Bold" Foreground="{DynamicResource Ink}" VerticalAlignment="Center" />
+                        <TextBlock Grid.Column="1" Text="{Binding Time}" Style="{StaticResource Subtle}" VerticalAlignment="Center" />
+                        <TextBlock Grid.Column="2" Text="{Binding Type}" Style="{StaticResource Body}" VerticalAlignment="Center" />
+                        <TextBlock Grid.Column="3" Text="{Binding Items}" Style="{StaticResource Subtle}" TextTrimming="CharacterEllipsis" TextWrapping="NoWrap"
+                                   VerticalAlignment="Center" Margin="0,0,12,0" />
+                        <TextBlock Grid.Column="4" Text="{Binding Method}" Style="{StaticResource Body}" VerticalAlignment="Center" />
+                        <TextBlock Grid.Column="5" Text="{Binding Total, StringFormat=C}" Style="{StaticResource Money}" FontSize="15" TextAlignment="Right" VerticalAlignment="Center" />
+                        <Button Grid.Column="6" Style="{StaticResource IconButton}" Width="34" Height="34" HorizontalAlignment="Right" Foreground="{DynamicResource Danger}"
+                                Command="{Binding DataContext.CancelCommand, ElementName=Root}" CommandParameter="{Binding}" ToolTip="Cancelar esta venda"
+                                Visibility="{Binding DataContext.IsAdmin, ElementName=Root, Converter={StaticResource Show}}">
+                          <ui:SymbolIcon Symbol="Dismiss24" FontSize="14" />
+                        </Button>
+                      </Grid>
+                    </Border>
+                  </DataTemplate>
+                </ItemsControl.ItemTemplate>
+              </ItemsControl>
+            </StackPanel>
+          </Border>
+        </StackPanel>
+      </ScrollViewer>
+  </DockPanel>
+</UserControl>

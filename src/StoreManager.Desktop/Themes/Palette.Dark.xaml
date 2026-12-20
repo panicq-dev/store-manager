@@ -1,0 +1,21 @@
+<!-- Cores do tema Dark. As telas usam DynamicResource, então trocar este arquivo troca o tema na hora. -->
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+  <SolidColorBrush x:Key="Page" Color="#131116" />
+  <SolidColorBrush x:Key="Surface" Color="#1D1A21" />
+  <SolidColorBrush x:Key="SurfaceAlt" Color="#242029" />
+  <SolidColorBrush x:Key="Line" Color="#332E3A" />
+  <SolidColorBrush x:Key="Ink" Color="#F3F0F6" />
+  <SolidColorBrush x:Key="Muted" Color="#A8A1AE" />
+  <SolidColorBrush x:Key="Primary" Color="#C9A2EA" />
+  <SolidColorBrush x:Key="PrimaryHover" Color="#D6B6F2" />
+  <SolidColorBrush x:Key="OnPrimary" Color="#1A0F22" />
+  <SolidColorBrush x:Key="PrimarySoft" Color="#33283D" />
+  <SolidColorBrush x:Key="PrimaryText" Color="#D9BDF2" />
+  <SolidColorBrush x:Key="Success" Color="#5DD39A" />
+  <SolidColorBrush x:Key="SuccessSoft" Color="#1C3328" />
+  <SolidColorBrush x:Key="Danger" Color="#FF8A7A" />
+  <SolidColorBrush x:Key="DangerSoft" Color="#3D2320" />
+  <SolidColorBrush x:Key="Warning" Color="#FFB95A" />
+  <SolidColorBrush x:Key="WarningSoft" Color="#3A2C17" />
+  <SolidColorBrush x:Key="PhotoBack" Color="#2A2530" />
+</ResourceDictionary>

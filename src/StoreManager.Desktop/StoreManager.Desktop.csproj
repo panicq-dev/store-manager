@@ -12,15 +12,12 @@
     <RuntimeIdentifier Condition="'$(RuntimeIdentifier)' == ''">win-x64</RuntimeIdentifier>
   </PropertyGroup>
   <ItemGroup>
-    <ProjectReference Include="..\StoreManager.Contracts\StoreManager.Contracts.csproj" />
-    <ProjectReference Include="..\StoreManager.Printing\StoreManager.Printing.csproj" />
+    <ProjectReference Include="..\StoreManager.Core\StoreManager.Core.csproj" />
   </ItemGroup>
   <ItemGroup>
     <PackageReference Include="CommunityToolkit.Mvvm" />
     <PackageReference Include="WPF-UI" />
     <PackageReference Include="Velopack" />
-    <PackageReference Include="Microsoft.Data.Sqlite" />
-    <PackageReference Include="Microsoft.Extensions.Hosting" />
-    <PackageReference Include="QRCoder" />
+    <PackageReference Include="Microsoft.Extensions.DependencyInjection" />
   </ItemGroup>
 </Project>

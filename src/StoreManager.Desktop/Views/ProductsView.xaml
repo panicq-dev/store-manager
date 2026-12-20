@@ -1,0 +1,108 @@
+<UserControl
+    x:Class="StoreManager.Desktop.Views.ProductsView"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
+    x:Name="Root">
+  <DockPanel>
+      <DockPanel DockPanel.Dock="Top" Margin="0,0,0,22">
+        <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Bottom">
+          <Button Style="{StaticResource BaseButton}" Margin="0,0,10,0" Command="{Binding ManageCategoriesCommand}">
+            <StackPanel Orientation="Horizontal"><ui:SymbolIcon Symbol="Tag24" FontSize="18" Margin="0,0,8,0" /><TextBlock Text="Categorias" VerticalAlignment="Center" /></StackPanel>
+          </Button>
+          <Button Style="{StaticResource PrimaryButton}" Command="{Binding NewCommand}">
+            <StackPanel Orientation="Horizontal"><ui:SymbolIcon Symbol="Add24" FontSize="18" Margin="0,0,8,0" /><TextBlock Text="Novo produto" VerticalAlignment="Center" /></StackPanel>
+          </Button>
+        </StackPanel>
+        <StackPanel>
+          <StackPanel Orientation="Horizontal">
+            <Border Style="{StaticResource OverlineDash}" />
+            <TextBlock Text="CARDÁPIO" Style="{StaticResource Overline}" />
+          </StackPanel>
+          <TextBlock Text="Produtos" Style="{StaticResource H1}" Margin="0,4,0,2" />
+          <TextBlock Text="Cadastre o que você vende, com foto, preço e categoria." Style="{StaticResource Subtle}" FontSize="15" />
+        </StackPanel>
+      </DockPanel>
+      <Grid DockPanel.Dock="Top" Margin="0,0,0,12" MaxWidth="520" HorizontalAlignment="Left">
+        <TextBox Style="{StaticResource Field}" Padding="42,0,12,0" Tag="Buscar produto pelo nome" Width="520"
+                 Text="{Binding Search, UpdateSourceTrigger=PropertyChanged}" />
+        <ui:SymbolIcon Symbol="Search24" FontSize="18" Foreground="{DynamicResource Muted}" HorizontalAlignment="Left" Margin="14,0,0,0" IsHitTestVisible="False" />
+      </Grid>
+      <ListBox DockPanel.Dock="Top" Style="{StaticResource ChipList}" ItemsSource="{Binding Categories}" SelectedItem="{Binding Category}" Margin="0,0,0,10">
+        <ListBox.ItemTemplate>
+          <DataTemplate><TextBlock Text="{Binding Name}" /></DataTemplate>
+        </ListBox.ItemTemplate>
+      </ListBox>
+
+      <Grid>
+        <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center" Visibility="{Binding Total, Converter={StaticResource Hide}}">
+          <Border Width="80" Height="80" CornerRadius="40" Background="{DynamicResource PrimarySoft}" HorizontalAlignment="Center">
+            <ui:SymbolIcon Symbol="Food24" FontSize="36" Foreground="{DynamicResource PrimaryText}" />
+          </Border>
+          <TextBlock Text="Nenhum produto ainda" Style="{StaticResource H2}" FontSize="22" HorizontalAlignment="Center" Margin="0,14,0,4" />
+          <TextBlock Text="Clique em &quot;Novo produto&quot; para cadastrar o primeiro, ou comece com um exemplo." Style="{StaticResource Subtle}" HorizontalAlignment="Center" />
+          <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Margin="0,18,0,0">
+            <Button Style="{StaticResource PrimaryButton}" Margin="0,0,10,0" Command="{Binding NewCommand}" Content="Novo produto" />
+            <Button Style="{StaticResource BaseButton}" Command="{Binding SeedDemoCommand}" Content="Usar cardápio de exemplo" />
+          </StackPanel>
+        </StackPanel>
+
+        <ScrollViewer VerticalScrollBarVisibility="Auto" Focusable="False">
+          <ItemsControl ItemsSource="{Binding Visible}" Focusable="False">
+            <ItemsControl.ItemsPanel>
+              <ItemsPanelTemplate><WrapPanel /></ItemsPanelTemplate>
+            </ItemsControl.ItemsPanel>
+            <ItemsControl.ItemTemplate>
+              <DataTemplate>
+                <Button Style="{StaticResource ProductCard}" Command="{Binding DataContext.EditCommand, ElementName=Root}" CommandParameter="{Binding}"
+                        ToolTip="Clique para editar">
+                  <StackPanel>
+                    <StackPanel.Style>
+                      <Style TargetType="StackPanel">
+                        <Style.Triggers>
+                          <DataTrigger Binding="{Binding Active}" Value="False"><Setter Property="Opacity" Value="0.5" /></DataTrigger>
+                        </Style.Triggers>
+                      </Style>
+                    </StackPanel.Style>
+                    <Grid Height="132">
+                      <Border CornerRadius="12" Background="{DynamicResource PhotoBack}">
+                        <StackPanel VerticalAlignment="Center">
+                          <ui:SymbolIcon Symbol="ImageAdd24" FontSize="34" Foreground="{DynamicResource Muted}" Opacity="0.7" HorizontalAlignment="Center" />
+                          <TextBlock Text="Sem foto" Style="{StaticResource Subtle}" FontSize="12" HorizontalAlignment="Center" />
+                        </StackPanel>
+                      </Border>
+                      <Border CornerRadius="12">
+                        <Border.Background>
+                          <ImageBrush ImageSource="{Binding Photo, Converter={StaticResource Photo}}" Stretch="UniformToFill" />
+                        </Border.Background>
+                      </Border>
+                      <Border Background="{DynamicResource Surface}" CornerRadius="10" Padding="8,3" Margin="8"
+                              HorizontalAlignment="Left" VerticalAlignment="Top" Visibility="{Binding Popular, Converter={StaticResource Show}}">
+                        <StackPanel Orientation="Horizontal">
+                          <ui:SymbolIcon Symbol="Star24" FontSize="12" Margin="0,0,4,0" Foreground="{DynamicResource Ink}" />
+                          <TextBlock Text="Popular" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource Ink}" />
+                        </StackPanel>
+                      </Border>
+                      <Border Background="{DynamicResource Danger}" CornerRadius="10" Padding="8,3" Margin="8"
+                              HorizontalAlignment="Right" VerticalAlignment="Top" Visibility="{Binding Active, Converter={StaticResource Hide}}">
+                        <TextBlock Text="Fora de venda" FontSize="12" FontWeight="SemiBold" Foreground="White" />
+                      </Border>
+                    </Grid>
+                    <TextBlock Text="{Binding CategoryName}" Style="{StaticResource Overline}" FontSize="11" Margin="4,12,4,0" />
+                    <TextBlock Text="{Binding Name}" FontSize="15" FontWeight="Bold" Foreground="{DynamicResource Ink}" Margin="4,2,4,0" TextTrimming="CharacterEllipsis" />
+                    <TextBlock Text="{Binding Description}" Style="{StaticResource Subtle}" FontSize="13" Margin="4,2,4,0" TextTrimming="CharacterEllipsis" TextWrapping="NoWrap" />
+                    <DockPanel Margin="4,10,0,2">
+                      <Border DockPanel.Dock="Right" Width="36" Height="36" CornerRadius="10" Background="{DynamicResource SurfaceAlt}" BorderBrush="{DynamicResource Line}" BorderThickness="1">
+                        <ui:SymbolIcon Symbol="Edit24" FontSize="16" Foreground="{DynamicResource Ink}" />
+                      </Border>
+                      <TextBlock Text="{Binding Price, StringFormat=C}" Style="{StaticResource Money}" FontSize="17" VerticalAlignment="Center" />
+                    </DockPanel>
+                  </StackPanel>
+                </Button>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+        </ScrollViewer>
+      </Grid>
+  </DockPanel>
+</UserControl>
