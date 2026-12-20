@@ -15,6 +15,7 @@ public abstract partial class PageViewModel(IDialogService dialogs) : Observable
     [ObservableProperty] private bool _statusIsError;
 
     private int _statusVersion;
+    private readonly AsyncLocal<bool> _inside = new();
 
     /// <summary>Mostra um aviso grande no topo da tela. Avisos de sucesso somem sozinhos depois de alguns segundos.</summary>
     protected void ShowStatus(string? message, bool error = false)
@@ -51,8 +52,17 @@ public abstract partial class PageViewModel(IDialogService dialogs) : Observable
     /// <summary>Executa uma ação mostrando erros de forma amigável. Retorna false se falhou.</summary>
     protected async Task<bool> RunAsync(Func<Task> action, string? successMessage = null)
     {
+        // Chamado de dentro de outro RunAsync (ex.: salvar e depois recarregar a lista):
+        // executa direto e deixa o de fora cuidar dos erros e do indicador de ocupado.
+        if (_inside.Value)
+        {
+            await action();
+            if (successMessage is not null) ShowStatus(successMessage);
+            return true;
+        }
         if (IsBusy) return false;
         IsBusy = true;
+        _inside.Value = true;
         try
         {
             await action();
@@ -73,6 +83,7 @@ public abstract partial class PageViewModel(IDialogService dialogs) : Observable
         }
         finally
         {
+            _inside.Value = false;
             IsBusy = false;
         }
         return false;

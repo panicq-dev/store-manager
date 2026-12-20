@@ -40,7 +40,18 @@ public sealed class ApiClient
     {
         var o = new JsonSerializerOptions(JsonSerializerDefaults.Web);
         o.Converters.Add(new JsonStringEnumConverter());
+        o.Converters.Add(new LocalDateTimeOffsetConverter());
         return o;
+    }
+
+    /// <summary>A API manda horários em UTC; a tela mostra no horário deste computador.</summary>
+    private sealed class LocalDateTimeOffsetConverter : JsonConverter<DateTimeOffset>
+    {
+        public override DateTimeOffset Read(ref Utf8JsonReader reader, Type typeToConvert, JsonSerializerOptions options) =>
+            reader.GetDateTimeOffset().ToLocalTime();
+
+        public override void Write(Utf8JsonWriter writer, DateTimeOffset value, JsonSerializerOptions options) =>
+            writer.WriteStringValue(value);
     }
 
     public Task<T> GetAsync<T>(string path, CancellationToken ct = default) => SendAsync<T>(HttpMethod.Get, path, null, ct);

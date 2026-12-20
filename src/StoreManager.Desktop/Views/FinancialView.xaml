@@ -32,6 +32,8 @@
         <DataGrid ItemsSource="{Binding Entries}" SelectedItem="{Binding Selected}">
           <DataGrid.RowStyle>
             <Style TargetType="DataGridRow" BasedOn="{StaticResource {x:Type DataGridRow}}">
+                  <Setter Property="Background" Value="Transparent" />
+                  <Setter Property="Foreground" Value="{DynamicResource TextFillColorPrimaryBrush}" />
               <Style.Triggers>
                 <DataTrigger Binding="{Binding Overdue}" Value="True"><Setter Property="Foreground" Value="{DynamicResource SM.DangerBrush}" /></DataTrigger>
                 <DataTrigger Binding="{Binding Status}" Value="{x:Static enums:FinancialEntryStatus.Cancelado}"><Setter Property="Opacity" Value="0.45" /></DataTrigger>

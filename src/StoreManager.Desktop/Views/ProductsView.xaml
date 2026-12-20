@@ -14,9 +14,9 @@
       <TabItem Header="Produtos">
         <Grid Margin="0,8,0,0">
           <Grid.ColumnDefinitions>
-            <ColumnDefinition Width="*" />
+            <ColumnDefinition Width="*" MinWidth="380" />
             <ColumnDefinition Width="16" />
-            <ColumnDefinition Width="560" />
+            <ColumnDefinition Width="0.9*" MinWidth="440" />
           </Grid.ColumnDefinitions>
           <DockPanel>
             <DockPanel DockPanel.Dock="Top" Margin="0,0,0,8">
@@ -25,12 +25,11 @@
             </DockPanel>
             <DataGrid ItemsSource="{Binding Products}" SelectedItem="{Binding SelectedProduct}">
               <DataGrid.Columns>
-                <DataGridTextColumn Header="Produto" Binding="{Binding Name}" Width="*" />
-                <DataGridTextColumn Header="Categoria" Binding="{Binding CategoryName}" Width="140" />
-                <DataGridTextColumn Header="Preço" Binding="{Binding Price, StringFormat=C}" Width="90" />
-                <DataGridTextColumn Header="Tamanhos" Binding="{Binding Sizes.Count}" Width="80" />
-                <DataGridTextColumn Header="Custo" Binding="{Binding EstimatedCost, StringFormat=C}" Width="90" />
-                <DataGridCheckBoxColumn Header="Ativo" Binding="{Binding Active}" Width="60" />
+                <DataGridTextColumn Header="Produto" Binding="{Binding Name}" Width="*" MinWidth="150" />
+                <DataGridTextColumn Header="Categoria" Binding="{Binding CategoryName}" Width="110" />
+                <DataGridTextColumn Header="Preço" Binding="{Binding Price, StringFormat=C}" Width="85" />
+                <DataGridTextColumn Header="Custo" Binding="{Binding EstimatedCost, StringFormat=C}" Width="85" />
+                <DataGridCheckBoxColumn Header="Ativo" Binding="{Binding Active}" Width="55" />
               </DataGrid.Columns>
             </DataGrid>
           </DockPanel>
