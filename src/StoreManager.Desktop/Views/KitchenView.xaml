@@ -8,22 +8,30 @@
   <DockPanel>
     <DockPanel DockPanel.Dock="Top" Margin="0,0,0,8">
       <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+        <TextBlock Text="Mostrar:" VerticalAlignment="Center" Margin="0,0,6,0" Foreground="{DynamicResource SM.TextBrush}" />
         <ComboBox ItemsSource="{Binding Sectors}" SelectedItem="{Binding SelectedSector}" DisplayMemberPath="Label" Width="180" Margin="0,0,8,0" />
         <ui:Button Content="Atualizar" Icon="{ui:SymbolIcon ArrowSync24}" Command="{Binding RefreshCommand}" />
       </StackPanel>
-      <StackPanel>
-        <TextBlock Text="Cozinha" Style="{StaticResource PageTitle}" Margin="0" />
-        <TextBlock Style="{StaticResource Muted}">
-          <Run Text="Atualiza sozinho a cada 10 segundos. Última atualização:" /> <Run Text="{Binding LastUpdate, StringFormat=HH:mm:ss, Mode=OneWay}" />
+      <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+        <Border CornerRadius="16" Padding="12,6" Background="{DynamicResource SM.WarningSoftBrush}" Margin="0,0,12,0">
+          <TextBlock FontWeight="Bold" FontSize="15" Foreground="{DynamicResource SM.TextBrush}">
+            <Run Text="{Binding Tickets.Count, Mode=OneWay}" /><Run Text=" pedido(s) na fila" />
+          </TextBlock>
+        </Border>
+        <TextBlock Style="{StaticResource Muted}" VerticalAlignment="Center">
+          <Run Text="Atualiza sozinho a cada 10 segundos. Última vez:" /> <Run Text="{Binding LastUpdate, StringFormat=HH:mm:ss, Mode=OneWay}" />
         </TextBlock>
       </StackPanel>
     </DockPanel>
-    <TextBlock DockPanel.Dock="Top" Text="{Binding StatusMessage}" Foreground="#C42B1C"
-               Visibility="{Binding StatusMessage, Converter={StaticResource NullToVisibility}}" />
 
     <Grid>
-      <TextBlock Text="Nenhum pedido na fila." FontSize="18" Style="{StaticResource Muted}" HorizontalAlignment="Center" VerticalAlignment="Center"
-                 Visibility="{Binding Tickets.Count, Converter={StaticResource InverseBoolToVisibility}}" />
+      <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center"
+                  Visibility="{Binding Tickets.Count, Converter={StaticResource InverseBoolToVisibility}}">
+        <ui:SymbolIcon Symbol="CheckmarkCircle24" FontSize="64" Foreground="{DynamicResource SM.SuccessBrush}" HorizontalAlignment="Center" />
+        <TextBlock Text="Tudo em dia! Nenhum pedido para preparar." FontSize="20" FontWeight="SemiBold" HorizontalAlignment="Center"
+                   Foreground="{DynamicResource SM.TextBrush}" Margin="0,8,0,0" />
+        <TextBlock Text="Quando o caixa mandar um pedido, ele aparece aqui sozinho." Style="{StaticResource Muted}" HorizontalAlignment="Center" />
+      </StackPanel>
       <ScrollViewer VerticalScrollBarVisibility="Auto">
         <ItemsControl ItemsSource="{Binding Tickets}">
           <ItemsControl.ItemsPanel>
@@ -31,7 +39,8 @@
           </ItemsControl.ItemsPanel>
           <ItemsControl.ItemTemplate>
             <DataTemplate>
-              <ui:Card Width="300" Margin="0,0,12,12" VerticalAlignment="Top">
+              <Border Width="310" Margin="0,0,12,12" VerticalAlignment="Top" CornerRadius="14" BorderThickness="0,6,0,0"
+                      BorderBrush="#E8710A" Background="{DynamicResource SM.SurfaceBrush}" Padding="14">
                 <StackPanel>
                   <DockPanel>
                     <TextBlock DockPanel.Dock="Right" Text="{Binding CreatedAt, StringFormat=HH:mm}" FontSize="16" />
@@ -56,23 +65,23 @@
                               </DataTemplate>
                             </ItemsControl.ItemTemplate>
                           </ItemsControl>
-                          <TextBlock Text="{Binding Notes, StringFormat=⚠ {0}}" FontWeight="Bold" Foreground="#C42B1C" TextWrapping="Wrap"
+                          <TextBlock Text="{Binding Notes, StringFormat=⚠ ATENÇÃO: {0}}" FontWeight="Bold" Style="{StaticResource DangerText}"
                                      Visibility="{Binding Notes, Converter={StaticResource NullToVisibility}}" />
                           <StackPanel Orientation="Horizontal" Margin="0,4,0,0">
                             <TextBlock Text="{Binding Status, Converter={StaticResource EnumLabel}}" VerticalAlignment="Center" Width="80" Style="{StaticResource Muted}" />
-                            <ui:Button Content="Preparar" Margin="0,0,6,0"
+                            <ui:Button Content="Começar" Icon="{ui:SymbolIcon Timer24}" Margin="0,0,6,0" ToolTip="Avisa que você começou a preparar"
                                        Command="{Binding DataContext.StartItemCommand, ElementName=Root}" CommandParameter="{Binding}" />
-                            <ui:Button Content="Pronto" Appearance="Success"
+                            <ui:Button Content="Pronto" Icon="{ui:SymbolIcon Checkmark24}" Appearance="Success"
                                        Command="{Binding DataContext.ReadyItemCommand, ElementName=Root}" CommandParameter="{Binding}" />
                           </StackPanel>
                         </StackPanel>
                       </DataTemplate>
                     </ItemsControl.ItemTemplate>
                   </ItemsControl>
-                  <ui:Button Content="Pedido todo pronto" Appearance="Primary" HorizontalAlignment="Stretch" Margin="0,8,0,0"
+                  <ui:Button Content="PEDIDO TODO PRONTO" Icon="{ui:SymbolIcon CheckmarkCircle24}" Appearance="Success" HorizontalAlignment="Stretch" Margin="0,10,0,0" Height="46" FontWeight="Bold"
                              Command="{Binding DataContext.ReadyTicketCommand, ElementName=Root}" CommandParameter="{Binding}" />
                 </StackPanel>
-              </ui:Card>
+              </Border>
             </DataTemplate>
           </ItemsControl.ItemTemplate>
         </ItemsControl>

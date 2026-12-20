@@ -6,21 +6,72 @@
     x:Name="Root">
   <ScrollViewer VerticalScrollBarVisibility="Auto">
     <StackPanel>
-      <DockPanel>
-        <ui:Button DockPanel.Dock="Right" Content="Atualizar" Icon="{ui:SymbolIcon ArrowSync24}" Command="{Binding RefreshCommand}" VerticalAlignment="Top" />
-        <TextBlock Text="Caixa" Style="{StaticResource PageTitle}" />
+      <DockPanel Margin="0,0,0,10">
+        <ui:Button DockPanel.Dock="Right" Content="Atualizar" Icon="{ui:SymbolIcon ArrowSync24}" Command="{Binding RefreshCommand}" VerticalAlignment="Center" />
+        <!-- Situação: aberto / fechado -->
+        <Border HorizontalAlignment="Left" CornerRadius="20" Padding="14,6">
+          <Border.Style>
+            <Style TargetType="Border">
+              <Setter Property="Background" Value="{DynamicResource SM.DangerSoftBrush}" />
+              <Style.Triggers>
+                <DataTrigger Binding="{Binding IsOpen}" Value="True">
+                  <Setter Property="Background" Value="{DynamicResource SM.SuccessSoftBrush}" />
+                </DataTrigger>
+              </Style.Triggers>
+            </Style>
+          </Border.Style>
+          <StackPanel Orientation="Horizontal">
+            <Ellipse Width="12" Height="12" Margin="0,0,8,0" VerticalAlignment="Center">
+              <Ellipse.Style>
+                <Style TargetType="Ellipse">
+                  <Setter Property="Fill" Value="{DynamicResource SM.DangerBrush}" />
+                  <Style.Triggers>
+                    <DataTrigger Binding="{Binding IsOpen}" Value="True">
+                      <Setter Property="Fill" Value="{DynamicResource SM.SuccessBrush}" />
+                    </DataTrigger>
+                  </Style.Triggers>
+                </Style>
+              </Ellipse.Style>
+            </Ellipse>
+            <TextBlock FontWeight="Bold" FontSize="15" Foreground="{DynamicResource SM.TextBrush}">
+              <TextBlock.Style>
+                <Style TargetType="TextBlock">
+                  <Setter Property="Text" Value="CAIXA FECHADO" />
+                  <Style.Triggers>
+                    <DataTrigger Binding="{Binding IsOpen}" Value="True">
+                      <Setter Property="Text" Value="CAIXA ABERTO" />
+                    </DataTrigger>
+                  </Style.Triggers>
+                </Style>
+              </TextBlock.Style>
+            </TextBlock>
+          </StackPanel>
+        </Border>
       </DockPanel>
-      <TextBlock Text="{Binding StatusMessage}" Foreground="#0F7B0F" Margin="0,0,0,8"
-                 Visibility="{Binding StatusMessage, Converter={StaticResource NullToVisibility}}" />
 
       <!-- Caixa fechado: abertura -->
-      <ui:Card Visibility="{Binding IsOpen, Converter={StaticResource InverseBoolToVisibility}}" MaxWidth="520" HorizontalAlignment="Left">
+      <ui:Card Visibility="{Binding IsOpen, Converter={StaticResource InverseBoolToVisibility}}" MaxWidth="560" HorizontalAlignment="Left">
         <StackPanel>
-          <TextBlock Text="Caixa fechado" Style="{StaticResource SectionTitle}" />
-          <TextBlock Text="Informe o fundo de troco (dinheiro que fica na gaveta para começar o dia)." Style="{StaticResource Muted}" />
-          <TextBlock Text="Fundo de troco (R$)" Style="{StaticResource FieldLabel}" />
-          <ui:TextBox Text="{Binding OpeningAmount, UpdateSourceTrigger=PropertyChanged}" Width="200" HorizontalAlignment="Left" FontSize="18" />
-          <ui:Button Content="Abrir caixa" Appearance="Primary" Command="{Binding OpenCommand}" Margin="0,12,0,0" />
+          <StackPanel Orientation="Horizontal" Margin="0,0,0,8">
+            <Border Style="{StaticResource IconTile}" Background="#00796B"><ui:SymbolIcon Symbol="LockOpen24" FontSize="22" Foreground="White" /></Border>
+            <TextBlock Text="Vamos abrir o caixa" Style="{StaticResource SectionTitle}" Margin="12,0,0,0" VerticalAlignment="Center" />
+          </StackPanel>
+          <StackPanel Orientation="Horizontal" Margin="0,4">
+            <Border Style="{StaticResource StepBadge}"><TextBlock Text="1" Style="{StaticResource StepBadgeText}" /></Border>
+            <TextBlock Text="Conte o dinheiro que está na gaveta para dar troco." TextWrapping="Wrap" MaxWidth="400" VerticalAlignment="Center" Foreground="{DynamicResource SM.TextBrush}" />
+          </StackPanel>
+          <StackPanel Orientation="Horizontal" Margin="0,4">
+            <Border Style="{StaticResource StepBadge}"><TextBlock Text="2" Style="{StaticResource StepBadgeText}" /></Border>
+            <TextBlock Text="Digite o valor abaixo (se não tiver nada, deixe 0)." TextWrapping="Wrap" MaxWidth="400" VerticalAlignment="Center" Foreground="{DynamicResource SM.TextBrush}" />
+          </StackPanel>
+          <StackPanel Orientation="Horizontal" Margin="0,4">
+            <Border Style="{StaticResource StepBadge}"><TextBlock Text="3" Style="{StaticResource StepBadgeText}" /></Border>
+            <TextBlock Text="Clique no botão verde ABRIR CAIXA." TextWrapping="Wrap" MaxWidth="400" VerticalAlignment="Center" Foreground="{DynamicResource SM.TextBrush}" />
+          </StackPanel>
+          <TextBlock Text="Dinheiro de troco na gaveta (R$)" Style="{StaticResource FieldLabel}" Margin="0,12,0,4" />
+          <ui:TextBox Text="{Binding OpeningAmount, UpdateSourceTrigger=PropertyChanged}" Width="220" HorizontalAlignment="Left" FontSize="20" Icon="{ui:SymbolIcon Money24}" />
+          <ui:Button Content="ABRIR CAIXA" Icon="{ui:SymbolIcon LockOpen24}" Appearance="Success" Command="{Binding OpenCommand}"
+                     Margin="0,14,0,0" Height="50" FontSize="16" FontWeight="Bold" HorizontalAlignment="Stretch" />
         </StackPanel>
       </ui:Card>
 
@@ -47,7 +98,7 @@
                   <TextBlock Text="{Binding Current.OrdersCount}" Style="{StaticResource KpiValue}" />
                 </StackPanel>
                 <StackPanel>
-                  <TextBlock Text="Dinheiro esperado" Style="{StaticResource KpiLabel}" />
+                  <TextBlock Text="Deve ter na gaveta" Style="{StaticResource KpiLabel}" />
                   <TextBlock Text="{Binding Current.ExpectedAmount, StringFormat=C}" Style="{StaticResource KpiValue}" />
                 </StackPanel>
               </UniformGrid>
@@ -68,7 +119,7 @@
                   <DataGridTextColumn Header="Valor" Binding="{Binding Amount, StringFormat=C}" Width="100" />
                 </DataGrid.Columns>
               </DataGrid>
-              <ui:Button Content="Imprimir parcial" Command="{Binding PrintPartialCommand}" Margin="0,10,0,0" />
+              <ui:Button Content="Imprimir resumo parcial" Icon="{ui:SymbolIcon Print24}" Command="{Binding PrintPartialCommand}" Margin="0,10,0,0" />
             </StackPanel>
           </ui:Card>
         </StackPanel>
@@ -76,27 +127,28 @@
         <StackPanel Grid.Column="2">
           <ui:Card Margin="0,0,0,12">
             <StackPanel>
-              <TextBlock Text="Sangria / suprimento" Style="{StaticResource SectionTitle}" />
-              <TextBlock Text="Sangria retira dinheiro da gaveta (depósito, pagamento). Suprimento coloca troco." Style="{StaticResource Muted}" />
+              <TextBlock Text="Tirar ou colocar dinheiro na gaveta" Style="{StaticResource SectionTitle}" />
+              <TextBlock Style="{StaticResource Muted}" Text="Use quando tirar dinheiro do caixa (pagar um fornecedor, levar ao banco) ou colocar mais troco. Assim o fechamento bate." />
               <TextBlock Text="Valor" Style="{StaticResource FieldLabel}" />
               <ui:TextBox Text="{Binding MovementAmount, UpdateSourceTrigger=PropertyChanged}" Width="200" HorizontalAlignment="Left" />
               <TextBlock Text="Motivo" Style="{StaticResource FieldLabel}" />
-              <ui:TextBox Text="{Binding MovementReason, UpdateSourceTrigger=PropertyChanged}" />
+              <ui:TextBox Text="{Binding MovementReason, UpdateSourceTrigger=PropertyChanged}" PlaceholderText="Ex.: paguei o gelo, depósito no banco" />
               <StackPanel Orientation="Horizontal" Margin="0,10,0,0">
-                <ui:Button Content="Sangria" Command="{Binding SangriaCommand}" Margin="0,0,8,0" />
-                <ui:Button Content="Suprimento" Command="{Binding SuprimentoCommand}" />
+                <ui:Button Content="Tirei dinheiro (sangria)" Icon="{ui:SymbolIcon ArrowCircleUp24}" Appearance="Caution" Command="{Binding SangriaCommand}" Margin="0,0,8,0" Height="42" />
+                <ui:Button Content="Coloquei dinheiro (suprimento)" Icon="{ui:SymbolIcon ArrowCircleDown24}" Appearance="Info" Command="{Binding SuprimentoCommand}" Height="42" />
               </StackPanel>
             </StackPanel>
           </ui:Card>
           <ui:Card>
             <StackPanel>
-              <TextBlock Text="Fechar caixa" Style="{StaticResource SectionTitle}" />
-              <TextBlock Text="Conte o dinheiro da gaveta e informe o total. O sistema mostra a diferença." Style="{StaticResource Muted}" />
-              <TextBlock Text="Dinheiro contado" Style="{StaticResource FieldLabel}" />
+              <TextBlock Text="Fechar o caixa (fim do dia)" Style="{StaticResource SectionTitle}" />
+              <TextBlock Style="{StaticResource Muted}" Text="Conte todo o dinheiro da gaveta e digite o total. O sistema compara com o que deveria ter e mostra se sobrou ou faltou." />
+              <TextBlock Text="Quanto dinheiro tem na gaveta agora (R$)" Style="{StaticResource FieldLabel}" />
               <ui:TextBox Text="{Binding CountedAmount, UpdateSourceTrigger=PropertyChanged}" Width="200" HorizontalAlignment="Left" FontSize="18" />
               <TextBlock Text="Observações" Style="{StaticResource FieldLabel}" />
               <ui:TextBox Text="{Binding ClosingNotes, UpdateSourceTrigger=PropertyChanged}" />
-              <ui:Button Content="Fechar caixa" Appearance="Primary" Command="{Binding CloseCommand}" Margin="0,12,0,0" />
+              <ui:Button Content="FECHAR CAIXA" Icon="{ui:SymbolIcon LockClosed24}" Appearance="Danger" Command="{Binding CloseCommand}"
+                         Margin="0,12,0,0" Height="46" FontWeight="Bold" HorizontalAlignment="Stretch" />
             </StackPanel>
           </ui:Card>
         </StackPanel>
@@ -117,7 +169,7 @@
             <DataGridTemplateColumn Width="100">
               <DataGridTemplateColumn.CellTemplate>
                 <DataTemplate>
-                  <ui:Button Content="Imprimir" Command="{Binding DataContext.ReprintCommand, ElementName=Root}" CommandParameter="{Binding}" Padding="8,2" />
+                  <ui:Button Content="Imprimir" Icon="{ui:SymbolIcon Print24}" Command="{Binding DataContext.ReprintCommand, ElementName=Root}" CommandParameter="{Binding}" Padding="8,2" />
                 </DataTemplate>
               </DataGridTemplateColumn.CellTemplate>
             </DataGridTemplateColumn>
