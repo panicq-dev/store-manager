@@ -1,0 +1,307 @@
+using Microsoft.EntityFrameworkCore;
+using StoreManager.Core.Data;
+
+namespace StoreManager.Core.Services;
+
+/// <summary>Erro de regra com mensagem para mostrar ao usuário.</summary>
+public sealed class StoreException(string message) : Exception(message);
+
+/// <summary>
+/// Tudo o que o app faz no banco local: produtos, vendas, despesas, usuários e resumo.
+/// Cada método abre e fecha seu próprio contexto (simples e sem estado preso).
+/// </summary>
+public sealed class StoreService(string dbPath, string photosFolder)
+{
+    public string DbPath { get; } = dbPath;
+    public string PhotosFolder { get; } = photosFolder;
+
+    private StoreDb Db() => StoreDb.Open(DbPath);
+
+    public void Initialize()
+    {
+        Directory.CreateDirectory(Path.GetDirectoryName(Path.GetFullPath(DbPath))!);
+        Directory.CreateDirectory(PhotosFolder);
+        using var db = Db();
+        db.Database.Migrate();
+    }
+
+    // ---------- Configurações ----------
+
+    public string GetSetting(string key, string fallback = "")
+    {
+        using var db = Db();
+        return db.Settings.Find(key)?.Value ?? fallback;
+    }
+
+    public void SetSetting(string key, string value)
+    {
+        using var db = Db();
+        var s = db.Settings.Find(key);
+        if (s is null) db.Settings.Add(new Setting { Key = key, Value = value });
+        else s.Value = value;
+        db.SaveChanges();
+    }
+
+    public string StoreName
+    {
+        get => GetSetting("store.name", "Minha Loja");
+        set => SetSetting("store.name", value.Trim());
+    }
+
+    // ---------- Usuários ----------
+
+    public bool HasUsers()
+    {
+        using var db = Db();
+        return db.Users.Any();
+    }
+
+    public User? Login(string username, string password)
+    {
+        using var db = Db();
+        var user = db.Users.FirstOrDefault(u => u.Username == username.Trim().ToLower() && u.Active);
+        return user is not null && Passwords.Verify(password, user.PasswordHash) ? user : null;
+    }
+
+    public List<User> GetUsers()
+    {
+        using var db = Db();
+        return db.Users.OrderBy(u => u.Name).ToList();
+    }
+
+    public User SaveUser(int? id, string name, string username, string? password, bool isAdmin, bool active)
+    {
+        name = name.Trim();
+        username = username.Trim().ToLower();
+        if (name.Length < 2) throw new StoreException("Digite o nome da pessoa.");
+        if (username.Length < 3 || username.Contains(' ')) throw new StoreException("O usuário precisa ter pelo menos 3 letras e nenhum espaço.");
+        using var db = Db();
+        if (db.Users.Any(u => u.Username == username && u.Id != id)) throw new StoreException("Já existe alguém com esse usuário.");
+        var user = id is null ? new User() : db.Users.Find(id) ?? throw new StoreException("Usuário não encontrado.");
+        if (id is null)
+        {
+            if (string.IsNullOrEmpty(password)) throw new StoreException("Crie uma senha.");
+            db.Users.Add(user);
+        }
+        if (!string.IsNullOrEmpty(password))
+        {
+            if (password.Length < 4) throw new StoreException("A senha precisa ter pelo menos 4 caracteres.");
+            user.PasswordHash = Passwords.Hash(password);
+        }
+        user.Name = name;
+        user.Username = username;
+        user.IsAdmin = isAdmin;
+        user.Active = active;
+        if (!db.Users.Any(u => u.IsAdmin && u.Active && u.Id != user.Id) && (!isAdmin || !active))
+            throw new StoreException("Precisa ficar pelo menos um administrador ativo.");
+        db.SaveChanges();
+        return user;
+    }
+
+    // ---------- Cardápio ----------
+
+    public List<Category> GetCategories()
+    {
+        using var db = Db();
+        return db.Categories.OrderBy(c => c.SortOrder).ThenBy(c => c.Name).ToList();
+    }
+
+    public Category SaveCategory(int? id, string name)
+    {
+        name = name.Trim();
+        if (name.Length == 0) throw new StoreException("Digite o nome da categoria.");
+        using var db = Db();
+        var c = id is null ? new Category { SortOrder = db.Categories.Count() } : db.Categories.Find(id)!;
+        if (id is null) db.Categories.Add(c);
+        c.Name = name;
+        db.SaveChanges();
+        return c;
+    }
+
+    public void DeleteCategory(int id)
+    {
+        using var db = Db();
+        if (db.Categories.Find(id) is { } c)
+        {
+            db.Categories.Remove(c);
+            db.SaveChanges();
+        }
+    }
+
+    public List<Product> GetProducts(bool includeInactive = false)
+    {
+        using var db = Db();
+        return db.Products.Include(p => p.Category)
+            .Where(p => includeInactive || p.Active)
+            .AsEnumerable()
+            .OrderByDescending(p => p.Popular).ThenBy(p => p.Category?.SortOrder).ThenBy(p => p.Name)
+            .ToList();
+    }
+
+    /// <summary>Salva o produto. <paramref name="newPhotoPath"/> é uma imagem escolhida pelo usuário (copiada para a pasta do app).</summary>
+    public Product SaveProduct(int? id, string name, string? description, decimal price, int? categoryId,
+        bool popular, bool active, string? newPhotoPath, bool removePhoto = false)
+    {
+        name = name.Trim();
+        if (name.Length == 0) throw new StoreException("Digite o nome do produto.");
+        if (price < 0) throw new StoreException("O preço não pode ser negativo.");
+        using var db = Db();
+        var p = id is null ? new Product() : db.Products.Find(id) ?? throw new StoreException("Produto não encontrado.");
+        if (id is null) db.Products.Add(p);
+        p.Name = name;
+        p.Description = string.IsNullOrWhiteSpace(description) ? null : description.Trim();
+        p.Price = Math.Round(price, 2);
+        p.CategoryId = categoryId;
+        p.Popular = popular;
+        p.Active = active;
+        if (removePhoto) p.PhotoFile = null;
+        if (!string.IsNullOrEmpty(newPhotoPath))
+        {
+            if (!File.Exists(newPhotoPath)) throw new StoreException("Não achei a imagem escolhida.");
+            var file = $"{Guid.NewGuid():N}{Path.GetExtension(newPhotoPath).ToLowerInvariant()}";
+            File.Copy(newPhotoPath, Path.Combine(PhotosFolder, file));
+            p.PhotoFile = file;
+        }
+        db.SaveChanges();
+        return p;
+    }
+
+    public string? PhotoPath(Product p) =>
+        p.PhotoFile is null ? null : Path.Combine(PhotosFolder, p.PhotoFile) is var path && File.Exists(path) ? path : null;
+
+    // ---------- Vendas ----------
+
+    /// <summary>Salva a venda (nova ou já aberta). Se <paramref name="payment"/> vier, ela fica paga.</summary>
+    public Sale SaveSale(int? id, OrderType type, string? customerName, IEnumerable<(int? ProductId, string Name, decimal UnitPrice, int Quantity)> items,
+        decimal discount, string? userName, PaymentMethod? payment = null, decimal amountReceived = 0)
+    {
+        var lines = items.Where(i => i.Quantity > 0).ToList();
+        if (lines.Count == 0) throw new StoreException("O pedido está vazio. Toque em um produto para adicionar.");
+        using var db = Db();
+        Sale sale;
+        if (id is null)
+        {
+            var today = DateOnly.FromDateTime(DateTime.Now);
+            var number = (db.Sales.Where(s => s.BusinessDate == today).Max(s => (int?)s.Number) ?? 0) + 1;
+            sale = new Sale { BusinessDate = today, Number = number, UserName = userName };
+            db.Sales.Add(sale);
+        }
+        else
+        {
+            sale = db.Sales.Include(s => s.Items).FirstOrDefault(s => s.Id == id) ?? throw new StoreException("Pedido não encontrado.");
+            if (sale.Status != SaleStatus.Aberta) throw new StoreException("Este pedido já foi fechado.");
+            db.SaleItems.RemoveRange(sale.Items);
+            sale.Items.Clear();
+        }
+        sale.Type = type;
+        sale.CustomerName = string.IsNullOrWhiteSpace(customerName) ? null : customerName.Trim();
+        foreach (var l in lines)
+            sale.Items.Add(new SaleItem { ProductId = l.ProductId, ProductName = l.Name, UnitPrice = l.UnitPrice, Quantity = l.Quantity });
+        sale.Discount = Math.Max(0, Math.Round(discount, 2));
+        sale.Recalculate();
+
+        if (payment is { } method)
+        {
+            if (method == PaymentMethod.Dinheiro && amountReceived < sale.Total)
+                throw new StoreException($"O valor recebido é menor que o total ({sale.Total:C}).");
+            sale.PaymentMethod = method;
+            sale.AmountReceived = method == PaymentMethod.Dinheiro ? amountReceived : sale.Total;
+            sale.Change = sale.AmountReceived - sale.Total;
+            sale.Status = SaleStatus.Paga;
+            sale.PaidAt = DateTime.Now;
+        }
+        db.SaveChanges();
+        return sale;
+    }
+
+    public List<Sale> GetOpenSales()
+    {
+        using var db = Db();
+        return db.Sales.Include(s => s.Items).Where(s => s.Status == SaleStatus.Aberta)
+            .OrderBy(s => s.CreatedAt).ToList();
+    }
+
+    public List<Sale> GetSales(DateOnly from, DateOnly to)
+    {
+        using var db = Db();
+        return db.Sales.Include(s => s.Items)
+            .Where(s => s.BusinessDate >= from && s.BusinessDate <= to && s.Status != SaleStatus.Aberta)
+            .OrderByDescending(s => s.CreatedAt).ToList();
+    }
+
+    public void CancelSale(int id)
+    {
+        using var db = Db();
+        var sale = db.Sales.Find(id) ?? throw new StoreException("Pedido não encontrado.");
+        sale.Status = SaleStatus.Cancelada;
+        db.SaveChanges();
+    }
+
+    // ---------- Despesas ----------
+
+    public static readonly string[] ExpenseCategories = ["Compras", "Aluguel", "Luz e água", "Salários", "Embalagens", "Outros"];
+
+    public List<Expense> GetExpenses(DateOnly from, DateOnly to)
+    {
+        using var db = Db();
+        return db.Expenses.Where(e => e.Date >= from && e.Date <= to).OrderByDescending(e => e.Date).ThenByDescending(e => e.Id).ToList();
+    }
+
+    public Expense AddExpense(DateOnly date, string description, string category, decimal amount)
+    {
+        if (string.IsNullOrWhiteSpace(description)) throw new StoreException("Escreva o que foi pago.");
+        if (amount <= 0) throw new StoreException("Digite um valor maior que zero.");
+        using var db = Db();
+        var e = new Expense { Date = date, Description = description.Trim(), Category = category, Amount = Math.Round(amount, 2) };
+        db.Expenses.Add(e);
+        db.SaveChanges();
+        return e;
+    }
+
+    public void DeleteExpense(int id)
+    {
+        using var db = Db();
+        if (db.Expenses.Find(id) is { } e)
+        {
+            db.Expenses.Remove(e);
+            db.SaveChanges();
+        }
+    }
+
+    // ---------- Resumo ----------
+
+    public PeriodSummary Summarize(DateOnly from, DateOnly to)
+    {
+        var sales = GetSales(from, to).Where(s => s.Status == SaleStatus.Paga).ToList();
+        var expenses = GetExpenses(from, to);
+        var revenue = sales.Sum(s => s.Total);
+        var spent = expenses.Sum(e => e.Amount);
+        return new PeriodSummary(
+            from, to, revenue, sales.Count, sales.Count == 0 ? 0 : Math.Round(revenue / sales.Count, 2), spent, revenue - spent,
+            sales.SelectMany(s => s.Items)
+                .GroupBy(i => i.ProductName)
+                .Select(g => new ProductTotal(g.Key, g.Sum(i => i.Quantity), g.Sum(i => i.Total)))
+                .OrderByDescending(p => p.Quantity).ThenByDescending(p => p.Revenue).Take(10).ToList(),
+            Enum.GetValues<PaymentMethod>()
+                .Select(m => new MethodTotal(m, sales.Where(s => s.PaymentMethod == m).Sum(s => s.Total), sales.Count(s => s.PaymentMethod == m)))
+                .ToList());
+    }
+
+    /// <summary>Período anterior do mesmo tamanho (ex.: hoje → ontem; estes 7 dias → os 7 antes).</summary>
+    public static (DateOnly From, DateOnly To) PreviousPeriod(DateOnly from, DateOnly to)
+    {
+        var days = to.DayNumber - from.DayNumber + 1;
+        return (from.AddDays(-days), from.AddDays(-1));
+    }
+
+    /// <summary>Variação em %: null quando não há base para comparar.</summary>
+    public static decimal? PercentChange(decimal current, decimal previous) =>
+        previous == 0 ? null : Math.Round((current - previous) / previous * 100, 1);
+}
+
+public sealed record ProductTotal(string Name, int Quantity, decimal Revenue);
+public sealed record MethodTotal(PaymentMethod Method, decimal Amount, int Count);
+
+public sealed record PeriodSummary(
+    DateOnly From, DateOnly To, decimal Revenue, int SalesCount, decimal AverageTicket,
+    decimal Expenses, decimal Profit, List<ProductTotal> TopProducts, List<MethodTotal> ByMethod);

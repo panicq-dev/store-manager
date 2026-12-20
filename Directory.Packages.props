@@ -4,27 +4,17 @@
     <CentralPackageTransitivePinningEnabled>true</CentralPackageTransitivePinningEnabled>
   </PropertyGroup>
   <ItemGroup>
-    <!-- Back-end -->
-    <PackageVersion Include="Microsoft.EntityFrameworkCore" Version="10.0.16" />
+    <!-- Banco local -->
+    <PackageVersion Include="Microsoft.EntityFrameworkCore.Sqlite" Version="10.0.16" />
     <PackageVersion Include="Microsoft.EntityFrameworkCore.Design" Version="10.0.16" />
-    <PackageVersion Include="Microsoft.EntityFrameworkCore.Relational" Version="10.0.16" />
-    <PackageVersion Include="Npgsql.EntityFrameworkCore.PostgreSQL" Version="10.0.4" />
-    <PackageVersion Include="Microsoft.AspNetCore.Authentication.JwtBearer" Version="10.0.16" />
-    <PackageVersion Include="Microsoft.AspNetCore.OpenApi" Version="10.0.16" />
-    <PackageVersion Include="Scalar.AspNetCore" Version="3.6.0" />
-    <!-- Pino de dependência transitiva com correção de segurança -->
-    <PackageVersion Include="Microsoft.Bcl.Cryptography" Version="10.0.16" />
     <!-- Desktop -->
     <PackageVersion Include="CommunityToolkit.Mvvm" Version="8.4.2" />
     <PackageVersion Include="WPF-UI" Version="4.3.0" />
     <PackageVersion Include="Velopack" Version="1.2.161" />
-    <PackageVersion Include="Microsoft.Data.Sqlite" Version="10.0.16" />
-    <PackageVersion Include="Microsoft.Extensions.Hosting" Version="10.0.16" />
-    <PackageVersion Include="QRCoder" Version="1.10.0" />
+    <PackageVersion Include="Microsoft.Extensions.DependencyInjection" Version="10.0.16" />
     <!-- Testes -->
     <PackageVersion Include="Microsoft.NET.Test.Sdk" Version="18.13.0" />
     <PackageVersion Include="xunit.v3" Version="4.0.4" />
     <PackageVersion Include="xunit.runner.visualstudio" Version="4.0.2" />
-    <PackageVersion Include="Microsoft.AspNetCore.Mvc.Testing" Version="10.0.16" />
   </ItemGroup>
 </Project>

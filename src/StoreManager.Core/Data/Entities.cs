@@ -1,0 +1,99 @@
+namespace StoreManager.Core.Data;
+
+/// <summary>Categoria do cardápio (ex.: Açaí, Pastéis, Bebidas).</summary>
+public sealed class Category
+{
+    public int Id { get; set; }
+    public string Name { get; set; } = string.Empty;
+    public int SortOrder { get; set; }
+    public List<Product> Products { get; set; } = [];
+}
+
+public sealed class Product
+{
+    public int Id { get; set; }
+    public string Name { get; set; } = string.Empty;
+    /// <summary>Linha curta embaixo do nome (ex.: "Copo de 300 ml").</summary>
+    public string? Description { get; set; }
+    public decimal Price { get; set; }
+    public int? CategoryId { get; set; }
+    public Category? Category { get; set; }
+    /// <summary>Nome do arquivo da foto dentro da pasta de fotos do app.</summary>
+    public string? PhotoFile { get; set; }
+    /// <summary>Mostra o selo "Popular" e aparece primeiro.</summary>
+    public bool Popular { get; set; }
+    public bool Active { get; set; } = true;
+    public DateTime CreatedAt { get; set; } = DateTime.Now;
+}
+
+public enum OrderType { Balcao, Mesa, Delivery, Retirada }
+
+public enum SaleStatus { Aberta, Paga, Cancelada }
+
+public enum PaymentMethod { Dinheiro, Cartao, Pix }
+
+/// <summary>Uma venda (pedido). Fica "Aberta" quando salva para depois e "Paga" ao receber.</summary>
+public sealed class Sale
+{
+    public int Id { get; set; }
+    /// <summary>Número do pedido no dia (#001, #002...).</summary>
+    public int Number { get; set; }
+    public DateOnly BusinessDate { get; set; }
+    public OrderType Type { get; set; }
+    /// <summary>Mesa, nome do cliente ou endereço, conforme o tipo.</summary>
+    public string? CustomerName { get; set; }
+    public SaleStatus Status { get; set; } = SaleStatus.Aberta;
+    public DateTime CreatedAt { get; set; } = DateTime.Now;
+    public DateTime? PaidAt { get; set; }
+    public decimal Discount { get; set; }
+    public decimal Total { get; set; }
+    public PaymentMethod? PaymentMethod { get; set; }
+    public decimal AmountReceived { get; set; }
+    public decimal Change { get; set; }
+    public string? UserName { get; set; }
+    public List<SaleItem> Items { get; set; } = [];
+
+    public decimal Subtotal => Items.Sum(i => i.Total);
+
+    public void Recalculate() => Total = Math.Max(0, Items.Sum(i => i.Total) - Discount);
+}
+
+public sealed class SaleItem
+{
+    public int Id { get; set; }
+    public int SaleId { get; set; }
+    public int? ProductId { get; set; }
+    public string ProductName { get; set; } = string.Empty;
+    public decimal UnitPrice { get; set; }
+    public int Quantity { get; set; }
+    public string? Notes { get; set; }
+    public decimal Total => UnitPrice * Quantity;
+}
+
+/// <summary>Saída de dinheiro: compras, contas, salário...</summary>
+public sealed class Expense
+{
+    public int Id { get; set; }
+    public DateOnly Date { get; set; }
+    public string Description { get; set; } = string.Empty;
+    public string Category { get; set; } = "Outros";
+    public decimal Amount { get; set; }
+    public DateTime CreatedAt { get; set; } = DateTime.Now;
+}
+
+public sealed class User
+{
+    public int Id { get; set; }
+    public string Name { get; set; } = string.Empty;
+    public string Username { get; set; } = string.Empty;
+    public string PasswordHash { get; set; } = string.Empty;
+    public bool IsAdmin { get; set; }
+    public bool Active { get; set; } = true;
+}
+
+/// <summary>Configurações simples em chave/valor (nome da loja etc.).</summary>
+public sealed class Setting
+{
+    public string Key { get; set; } = string.Empty;
+    public string Value { get; set; } = string.Empty;
+}

@@ -1,0 +1,56 @@
+using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Design;
+
+namespace StoreManager.Core.Data;
+
+/// <summary>Banco local (um arquivo SQLite neste computador).</summary>
+public sealed class StoreDb(DbContextOptions<StoreDb> options) : DbContext(options)
+{
+    public DbSet<Category> Categories => Set<Category>();
+    public DbSet<Product> Products => Set<Product>();
+    public DbSet<Sale> Sales => Set<Sale>();
+    public DbSet<SaleItem> SaleItems => Set<SaleItem>();
+    public DbSet<Expense> Expenses => Set<Expense>();
+    public DbSet<User> Users => Set<User>();
+    public DbSet<Setting> Settings => Set<Setting>();
+
+    public static StoreDb Open(string dbPath) =>
+        new(new DbContextOptionsBuilder<StoreDb>().UseSqlite($"Data Source={dbPath}").Options);
+
+    protected override void OnModelCreating(ModelBuilder b)
+    {
+        // SQLite não soma/ordena decimal: valores guardados como double (sobra precisão para valores de loja).
+        b.Entity<Category>().Property(c => c.Name).HasMaxLength(80);
+        b.Entity<Product>(e =>
+        {
+            e.Property(p => p.Name).HasMaxLength(120);
+            e.Property(p => p.Price).HasConversion<double>();
+            e.HasOne(p => p.Category).WithMany(c => c.Products).OnDelete(DeleteBehavior.SetNull);
+        });
+        b.Entity<Sale>(e =>
+        {
+            e.HasIndex(s => new { s.BusinessDate, s.Number }).IsUnique();
+            e.HasIndex(s => s.Status);
+            e.Property(s => s.Discount).HasConversion<double>();
+            e.Property(s => s.Total).HasConversion<double>();
+            e.Property(s => s.AmountReceived).HasConversion<double>();
+            e.Property(s => s.Change).HasConversion<double>();
+            e.Ignore(s => s.Subtotal);
+            e.HasMany(s => s.Items).WithOne().HasForeignKey(i => i.SaleId).OnDelete(DeleteBehavior.Cascade);
+        });
+        b.Entity<SaleItem>(e =>
+        {
+            e.Property(i => i.UnitPrice).HasConversion<double>();
+            e.Ignore(i => i.Total);
+        });
+        b.Entity<Expense>().Property(x => x.Amount).HasConversion<double>();
+        b.Entity<User>().HasIndex(u => u.Username).IsUnique();
+        b.Entity<Setting>().HasKey(s => s.Key);
+    }
+}
+
+/// <summary>Usado só pelo "dotnet ef" para gerar migrações.</summary>
+public sealed class StoreDbDesignFactory : IDesignTimeDbContextFactory<StoreDb>
+{
+    public StoreDb CreateDbContext(string[] args) => StoreDb.Open("design.db");
+}
