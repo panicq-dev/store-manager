@@ -27,9 +27,9 @@
               <ui:SymbolIcon Symbol="BuildingShop24" FontSize="28" Foreground="White" />
             </Border>
             <StackPanel Margin="12,0,0,0" VerticalAlignment="Center">
-              <TextBlock Text="{Binding StoreName}" FontSize="22" FontWeight="Bold" TextWrapping="Wrap" MaxWidth="230"
+              <TextBlock Text="{Binding StoreName}" FontSize="22" FontWeight="Bold" TextWrapping="Wrap" MaxWidth="175"
                          Foreground="{DynamicResource SM.TextBrush}" />
-              <TextBlock Text="Bem-vindo! Entre para começar." Style="{StaticResource Muted}" MaxWidth="230" />
+              <TextBlock Text="Bem-vindo! Entre para começar." Style="{StaticResource Muted}" MaxWidth="175" />
             </StackPanel>
           </StackPanel>
         </DockPanel>
