@@ -21,22 +21,52 @@
 
     <Grid Grid.Row="1">
       <Grid.ColumnDefinitions>
-        <ColumnDefinition Width="250" />
+        <ColumnDefinition Width="270" />
         <ColumnDefinition Width="*" />
-        <ColumnDefinition Width="400" />
+        <ColumnDefinition Width="420" />
       </Grid.ColumnDefinitions>
 
       <!-- Pedidos abertos -->
       <DockPanel Grid.Column="0" Margin="0,0,12,0">
         <StackPanel DockPanel.Dock="Top">
-          <TextBlock Text="Pedidos abertos" Style="{StaticResource SectionTitle}" Margin="0,0,0,8" />
-          <UniformGrid Columns="2" Margin="0,0,0,8">
-            <ui:Button Content="Balcão" Command="{Binding NewOrderCommand}" CommandParameter="{x:Static enums:OrderType.Balcao}" Margin="0,0,4,4" HorizontalAlignment="Stretch" />
-            <ui:Button Content="Mesa" Command="{Binding NewOrderCommand}" CommandParameter="{x:Static enums:OrderType.Mesa}" Margin="0,0,0,4" HorizontalAlignment="Stretch" />
-            <ui:Button Content="Delivery" Command="{Binding NewOrderCommand}" CommandParameter="{x:Static enums:OrderType.Delivery}" Margin="0,0,4,0" HorizontalAlignment="Stretch" />
-            <ui:Button Content="Retirada" Command="{Binding NewOrderCommand}" CommandParameter="{x:Static enums:OrderType.Retirada}" HorizontalAlignment="Stretch" />
+          <StackPanel Orientation="Horizontal" Margin="0,0,0,8">
+            <Border Style="{StaticResource StepBadge}"><TextBlock Text="1" Style="{StaticResource StepBadgeText}" /></Border>
+            <TextBlock Text="Comece um pedido" Style="{StaticResource SectionTitle}" Margin="0" VerticalAlignment="Center" />
+          </StackPanel>
+          <Button Style="{StaticResource ActionTile}" Background="#1E8E3E" MinHeight="56" Margin="0,0,0,8" Padding="12,8"
+                  HorizontalAlignment="Stretch" Command="{Binding QuickSaleCommand}"
+                  ToolTip="Venda direta no balcão, sem nome nem mesa. O jeito mais rápido.">
+            <StackPanel Orientation="Horizontal">
+              <ui:SymbolIcon Symbol="Flash24" FontSize="24" Foreground="White" />
+              <StackPanel Margin="10,0,0,0">
+                <TextBlock Text="Venda rápida" FontSize="16" FontWeight="Bold" Foreground="White" />
+                <TextBlock Text="Cliente pagando agora" FontSize="12" Foreground="White" Opacity="0.9" />
+              </StackPanel>
+            </StackPanel>
+          </Button>
+          <UniformGrid Columns="2" Margin="0,0,0,12">
+            <ui:Button Command="{Binding NewOrderCommand}" CommandParameter="{x:Static enums:OrderType.Balcao}" Margin="0,0,4,4" Height="64"
+                       HorizontalAlignment="Stretch" ToolTip="Pedido com nome do cliente, para chamar no balcão">
+              <StackPanel><ui:SymbolIcon Symbol="BuildingShop24" FontSize="22" /><TextBlock Text="Balcão" FontWeight="SemiBold" HorizontalAlignment="Center" /></StackPanel>
+            </ui:Button>
+            <ui:Button Command="{Binding NewOrderCommand}" CommandParameter="{x:Static enums:OrderType.Mesa}" Margin="0,0,0,4" Height="64"
+                       HorizontalAlignment="Stretch" ToolTip="Comanda de mesa: vai somando e paga no final">
+              <StackPanel><ui:SymbolIcon Symbol="TableSimple24" FontSize="22" /><TextBlock Text="Mesa" FontWeight="SemiBold" HorizontalAlignment="Center" /></StackPanel>
+            </ui:Button>
+            <ui:Button Command="{Binding NewOrderCommand}" CommandParameter="{x:Static enums:OrderType.Delivery}" Margin="0,0,4,0" Height="64"
+                       HorizontalAlignment="Stretch" ToolTip="Entrega no endereço do cliente (cobra taxa de entrega)">
+              <StackPanel><ui:SymbolIcon Symbol="VehicleTruckProfile24" FontSize="22" /><TextBlock Text="Delivery" FontWeight="SemiBold" HorizontalAlignment="Center" /></StackPanel>
+            </ui:Button>
+            <ui:Button Command="{Binding NewOrderCommand}" CommandParameter="{x:Static enums:OrderType.Retirada}" Height="64"
+                       HorizontalAlignment="Stretch" ToolTip="Cliente pediu e vem buscar">
+              <StackPanel><ui:SymbolIcon Symbol="ShoppingBag24" FontSize="22" /><TextBlock Text="Retirada" FontWeight="SemiBold" HorizontalAlignment="Center" /></StackPanel>
+            </ui:Button>
           </UniformGrid>
-          <ui:Button Content="Venda rápida" Appearance="Secondary" Command="{Binding QuickSaleCommand}" HorizontalAlignment="Stretch" Margin="0,0,0,8" />
+          <TextBlock Text="Pedidos em andamento" FontWeight="SemiBold" Foreground="{DynamicResource SM.TextBrush}" Margin="0,0,0,2" />
+          <TextBlock Text="Clique em um pedido para ver ou continuar." Style="{StaticResource Muted}" FontSize="12" Margin="0,0,0,6" />
+          <Border Style="{StaticResource HintBox}" Visibility="{Binding OpenOrders.Count, Converter={StaticResource InverseBoolToVisibility}}">
+            <TextBlock Text="Nenhum pedido aberto agora. Use os botões acima para começar." TextWrapping="Wrap" Foreground="{DynamicResource SM.TextBrush}" />
+          </Border>
         </StackPanel>
         <ListBox ItemsSource="{Binding OpenOrders}" SelectedItem="{Binding SelectedOrder}">
           <ListBox.ItemTemplate>
@@ -57,8 +87,12 @@
 
       <!-- Cardápio -->
       <DockPanel Grid.Column="1" Margin="0,0,12,0">
-        <ui:TextBox DockPanel.Dock="Top" Text="{Binding SearchText, UpdateSourceTrigger=PropertyChanged}"
-                    PlaceholderText="Buscar produto, código ou código de barras (Enter adiciona)" Margin="0,0,0,8">
+        <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="0,0,0,8">
+          <Border Style="{StaticResource StepBadge}"><TextBlock Text="2" Style="{StaticResource StepBadgeText}" /></Border>
+          <TextBlock Text="Toque nos produtos para adicionar" Style="{StaticResource SectionTitle}" Margin="0" VerticalAlignment="Center" />
+        </StackPanel>
+        <ui:TextBox DockPanel.Dock="Top" Text="{Binding SearchText, UpdateSourceTrigger=PropertyChanged}" Icon="{ui:SymbolIcon Search24}"
+                    PlaceholderText="Procurar: digite o nome ou passe o leitor de código de barras" Margin="0,0,0,8">
           <ui:TextBox.InputBindings>
             <KeyBinding Key="Enter" Command="{Binding SearchEnterCommand}" />
           </ui:TextBox.InputBindings>
@@ -68,7 +102,7 @@
             <ItemsPanelTemplate><WrapPanel /></ItemsPanelTemplate>
           </ListBox.ItemsPanel>
           <ListBox.ItemTemplate>
-            <DataTemplate><TextBlock Text="{Binding Name}" FontSize="14" Padding="10,6" /></DataTemplate>
+            <DataTemplate><TextBlock Text="{Binding Name}" FontSize="15" FontWeight="SemiBold" Padding="12,8" /></DataTemplate>
           </ListBox.ItemTemplate>
         </ListBox>
         <ScrollViewer VerticalScrollBarVisibility="Auto">
@@ -82,9 +116,9 @@
                            Command="{Binding DataContext.AddProductCommand, ElementName=Root}" CommandParameter="{Binding}">
                   <StackPanel>
                     <TextBlock Text="{Binding Name}" FontWeight="SemiBold" FontSize="14" TextWrapping="Wrap" MaxHeight="40" />
-                    <TextBlock Text="{Binding Price, StringFormat=C}" Margin="0,4,0,0"
+                    <TextBlock Text="{Binding Price, StringFormat=C}" Margin="0,6,0,0" FontSize="16" FontWeight="Bold" Foreground="{DynamicResource SM.SuccessBrush}"
                                Visibility="{Binding Sizes.Count, Converter={StaticResource InverseBoolToVisibility}}" />
-                    <TextBlock Text="escolher tamanho" Style="{StaticResource Muted}" Margin="0,4,0,0"
+                    <TextBlock Text="▸ escolher tamanho" Style="{StaticResource Muted}" Margin="0,6,0,0"
                                Visibility="{Binding Sizes.Count, Converter={StaticResource BoolToVisibility}}" />
                   </StackPanel>
                 </ui:Button>
@@ -97,11 +131,15 @@
       <!-- Pedido atual -->
       <ui:Card Grid.Column="2" VerticalAlignment="Stretch" VerticalContentAlignment="Stretch">
         <DockPanel>
-          <TextBlock DockPanel.Dock="Top" Text="{Binding OrderHeader}" FontSize="16" FontWeight="Bold" TextWrapping="Wrap" Margin="0,0,0,8" />
+          <StackPanel DockPanel.Dock="Top" Margin="0,0,0,8">
+            <StackPanel Orientation="Horizontal" Margin="0,0,0,6">
+              <Border Style="{StaticResource StepBadge}"><TextBlock Text="3" Style="{StaticResource StepBadgeText}" /></Border>
+              <TextBlock Text="Confira e receba" Style="{StaticResource SectionTitle}" Margin="0" VerticalAlignment="Center" />
+            </StackPanel>
+            <TextBlock Text="{Binding OrderHeader}" FontSize="16" FontWeight="Bold" TextWrapping="Wrap" Foreground="{DynamicResource SM.AccentBrush}" />
+          </StackPanel>
 
           <StackPanel DockPanel.Dock="Bottom">
-            <TextBlock Text="{Binding StatusMessage}" Foreground="#0F7B0F" TextWrapping="Wrap" Margin="0,0,0,6"
-                       Visibility="{Binding StatusMessage, Converter={StaticResource NullToVisibility}}" />
             <Grid Margin="0,0,0,8">
               <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="*" />
@@ -118,30 +156,50 @@
               <TextBlock Grid.Row="2" Grid.Column="1" Text="{Binding ServiceFee, StringFormat=C}" />
               <TextBlock Grid.Row="3" Text="Entrega" />
               <TextBlock Grid.Row="3" Grid.Column="1" Text="{Binding DeliveryFee, StringFormat=C}" />
-              <TextBlock Grid.Row="4" Text="TOTAL" FontSize="20" FontWeight="Bold" />
-              <TextBlock Grid.Row="4" Grid.Column="1" Text="{Binding Total, StringFormat=C}" FontSize="20" FontWeight="Bold" />
+              <TextBlock Grid.Row="4" Text="TOTAL" FontSize="24" FontWeight="Bold" Margin="0,6,0,2" Foreground="{DynamicResource SM.AccentBrush}" />
+              <TextBlock Grid.Row="4" Grid.Column="1" Text="{Binding Total, StringFormat=C}" FontSize="24" FontWeight="Bold" Margin="0,6,0,2" Foreground="{DynamicResource SM.AccentBrush}" />
               <TextBlock Grid.Row="5" Text="Pago" />
               <TextBlock Grid.Row="5" Grid.Column="1" Text="{Binding Paid, StringFormat=C}" />
-              <TextBlock Grid.Row="6" Text="Falta" FontWeight="SemiBold" />
-              <TextBlock Grid.Row="6" Grid.Column="1" Text="{Binding Remaining, StringFormat=C}" FontWeight="SemiBold" />
+              <TextBlock Grid.Row="6" Text="Falta pagar" FontWeight="Bold" FontSize="16" Foreground="{DynamicResource SM.DangerBrush}" />
+              <TextBlock Grid.Row="6" Grid.Column="1" Text="{Binding Remaining, StringFormat=C}" FontWeight="Bold" FontSize="16" Foreground="{DynamicResource SM.DangerBrush}" />
             </Grid>
 
-            <UniformGrid Columns="3" Margin="0,0,0,6">
-              <ui:Button Content="Desconto" Command="{Binding SetDiscountCommand}" Margin="0,0,4,4" HorizontalAlignment="Stretch" />
-              <ui:Button Content="Serviço %" Command="{Binding ToggleServiceFeeCommand}" Margin="0,0,4,4" HorizontalAlignment="Stretch" />
-              <ui:Button Content="Tirar item" Command="{Binding RemoveItemCommand}" Margin="0,0,0,4" HorizontalAlignment="Stretch" />
-              <ui:Button Content="Cozinha" Command="{Binding SendToKitchenCommand}" Margin="0,0,4,4" HorizontalAlignment="Stretch" />
-              <ui:Button Content="Pronto" Command="{Binding SetStatusCommand}" CommandParameter="{x:Static enums:OrderStatus.Pronto}" Margin="0,0,4,4" HorizontalAlignment="Stretch" />
-              <ui:Button Content="Saiu entrega" Command="{Binding SetStatusCommand}" CommandParameter="{x:Static enums:OrderStatus.SaiuParaEntrega}" Margin="0,0,0,4" HorizontalAlignment="Stretch" />
-              <ui:Button Content="Imprimir conta" Command="{Binding PrintBillCommand}" Margin="0,0,4,0" HorizontalAlignment="Stretch" />
-              <ui:Button Content="Fechar" Command="{Binding CloseOrderCommand}" Margin="0,0,4,0" HorizontalAlignment="Stretch" />
-              <ui:Button Content="Cancelar" Command="{Binding CancelOrderCommand}" HorizontalAlignment="Stretch"
+            <UniformGrid Columns="3" Margin="0,0,0,4">
+              <ui:Button Style="{StaticResource OrderActionButton}" Content="Desconto" Icon="{ui:SymbolIcon Tag24}" Command="{Binding SetDiscountCommand}"
+                         ToolTip="Dar um desconto em reais neste pedido" />
+              <ui:Button Style="{StaticResource OrderActionButton}" Content="Serviço %" Icon="{ui:SymbolIcon Receipt24}" Command="{Binding ToggleServiceFeeCommand}"
+                         ToolTip="Liga ou desliga a taxa de serviço (garçom)" />
+              <ui:Button Style="{StaticResource OrderActionButton}" Content="Tirar item" Icon="{ui:SymbolIcon Delete24}" Command="{Binding RemoveItemCommand}"
+                         ToolTip="Clique primeiro no item da lista acima e depois aqui para tirar" />
+              <ui:Button Style="{StaticResource OrderActionButton}" Content="Cozinha" Icon="{ui:SymbolIcon Send24}" Command="{Binding SendToKitchenCommand}"
+                         ToolTip="Manda os itens novos para a cozinha preparar" />
+              <ui:Button Style="{StaticResource OrderActionButton}" Content="Pronto" Icon="{ui:SymbolIcon CheckmarkCircle24}" Command="{Binding SetStatusCommand}"
+                         CommandParameter="{x:Static enums:OrderStatus.Pronto}" ToolTip="Marca o pedido como pronto para entregar" />
+              <ui:Button Style="{StaticResource OrderActionButton}" Content="Saiu" Icon="{ui:SymbolIcon VehicleTruckProfile24}" Command="{Binding SetStatusCommand}"
+                         CommandParameter="{x:Static enums:OrderStatus.SaiuParaEntrega}" ToolTip="O entregador saiu com o pedido" />
+              <ui:Button Style="{StaticResource OrderActionButton}" Content="Conta" Icon="{ui:SymbolIcon Print24}" Command="{Binding PrintBillCommand}"
+                         ToolTip="Imprime a conta para o cliente conferir antes de pagar" />
+              <ui:Button Style="{StaticResource OrderActionButton}" Content="Finalizar" Icon="{ui:SymbolIcon Checkmark24}" Command="{Binding CloseOrderCommand}"
+                         ToolTip="Encerra o pedido depois que já foi todo pago" />
+              <ui:Button Style="{StaticResource OrderActionButton}" Content="Cancelar" Icon="{ui:SymbolIcon DismissCircle24}" Appearance="Danger"
+                         Command="{Binding CancelOrderCommand}" ToolTip="Cancela o pedido inteiro (só gerente)"
                          Visibility="{Binding CanManage, Converter={StaticResource BoolToVisibility}}" />
             </UniformGrid>
-            <ui:Button Content="RECEBER" Appearance="Primary" Height="52" FontSize="18" FontWeight="Bold" HorizontalAlignment="Stretch"
-                       Command="{Binding PayCommand}" Visibility="{Binding CanReceive, Converter={StaticResource BoolToVisibility}}" />
+            <ui:Button Content="RECEBER PAGAMENTO" Icon="{ui:SymbolIcon Money24}" Appearance="Success" Height="60" FontSize="19" FontWeight="Bold"
+                       HorizontalAlignment="Stretch" Command="{Binding PayCommand}" ToolTip="Dinheiro, cartão, Pix ou fiado"
+                       Visibility="{Binding CanReceive, Converter={StaticResource BoolToVisibility}}" />
           </StackPanel>
 
+          <Grid>
+          <Border Style="{StaticResource HintBox}" VerticalAlignment="Top"
+                  Visibility="{Binding CurrentItems.Count, Converter={StaticResource InverseBoolToVisibility}}">
+            <StackPanel>
+              <TextBlock Text="Pedido vazio" FontWeight="Bold" FontSize="15" Foreground="{DynamicResource SM.TextBrush}" Margin="0,0,0,6" />
+              <TextBlock TextWrapping="Wrap" Foreground="{DynamicResource SM.TextBrush}" Text="① Escolha à esquerda: Venda rápida, Balcão, Mesa..." />
+              <TextBlock TextWrapping="Wrap" Foreground="{DynamicResource SM.TextBrush}" Text="② Toque nos produtos no meio da tela." Margin="0,4,0,0" />
+              <TextBlock TextWrapping="Wrap" Foreground="{DynamicResource SM.TextBrush}" Text="③ Clique no botão verde RECEBER PAGAMENTO." Margin="0,4,0,0" />
+            </StackPanel>
+          </Border>
           <ListBox ItemsSource="{Binding CurrentItems}" SelectedItem="{Binding SelectedItem}">
             <ListBox.ItemTemplate>
               <DataTemplate>
@@ -173,6 +231,7 @@
               </DataTemplate>
             </ListBox.ItemTemplate>
           </ListBox>
+          </Grid>
         </DockPanel>
       </ui:Card>
     </Grid>
