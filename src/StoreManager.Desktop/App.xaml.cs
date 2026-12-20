@@ -32,6 +32,7 @@ public partial class App : Application
             .ConfigureServices(services =>
             {
                 services.AddSingleton<LocalSettingsStore>();
+                services.AddSingleton<ThemeService>();
                 services.AddSingleton<SessionService>();
                 services.AddSingleton<LocalCache>();
                 services.AddSingleton(new System.Net.Http.HttpClient(new System.Net.Http.SocketsHttpHandler
@@ -60,7 +61,7 @@ public partial class App : Application
             })
             .Build();
 
-        ThemeHelper.Apply(Services.GetRequiredService<LocalSettingsStore>().Current.DarkTheme);
+        Services.GetRequiredService<ThemeService>().Apply();
         ShowLogin();
     }
 
@@ -68,7 +69,7 @@ public partial class App : Application
     public void ShowLogin()
     {
         ShutdownMode = ShutdownMode.OnExplicitShutdown;
-        var login = new LoginWindow(Services.GetRequiredService<LoginViewModel>());
+        var login = new LoginWindow(Services.GetRequiredService<LoginViewModel>(), Services.GetRequiredService<ThemeService>());
         if (login.ShowDialog() != true)
         {
             Shutdown();

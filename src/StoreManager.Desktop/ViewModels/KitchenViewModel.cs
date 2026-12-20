@@ -51,7 +51,7 @@ public sealed partial class KitchenViewModel : PageViewModel
         }
         catch (Exception ex) when (ex is ApiException or OfflineException)
         {
-            StatusMessage = ex.Message;
+            ShowStatus(ex.Message, error: true);
         }
     }
 
@@ -62,7 +62,7 @@ public sealed partial class KitchenViewModel : PageViewModel
         Tickets.Clear();
         foreach (var t in tickets) Tickets.Add(t);
         LastUpdate = DateTime.Now;
-        StatusMessage = null;
+        if (StatusIsError) StatusMessage = null;
     }
 
     [RelayCommand]

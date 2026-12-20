@@ -122,3 +122,31 @@ public static class Labels
         _ => value.ToString() ?? string.Empty
     };
 }
+
+/// <summary>Transforma um SymbolRegular em ícone (para a propriedade Icon dos botões do WPF-UI).</summary>
+public sealed class SymbolToIconConverter : IValueConverter
+{
+    public object? Convert(object? value, Type targetType, object? parameter, CultureInfo culture) =>
+        value is Wpf.Ui.Controls.SymbolRegular s ? new Wpf.Ui.Controls.SymbolIcon { Symbol = s } : null;
+
+    public object ConvertBack(object? value, Type targetType, object? parameter, CultureInfo culture) =>
+        throw new NotSupportedException();
+}
+
+/// <summary>Cor em texto ("#RRGGBB") para pincel.</summary>
+public sealed class HexToBrushConverter : IValueConverter
+{
+    public object Convert(object? value, Type targetType, object? parameter, CultureInfo culture)
+    {
+        try
+        {
+            if (value is string s && !string.IsNullOrWhiteSpace(s))
+                return new System.Windows.Media.SolidColorBrush((System.Windows.Media.Color)System.Windows.Media.ColorConverter.ConvertFromString(s));
+        }
+        catch (FormatException) { }
+        return System.Windows.Media.Brushes.Gray;
+    }
+
+    public object ConvertBack(object? value, Type targetType, object? parameter, CultureInfo culture) =>
+        throw new NotSupportedException();
+}

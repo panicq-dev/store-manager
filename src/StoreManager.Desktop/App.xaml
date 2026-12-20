@@ -12,6 +12,7 @@
       <ResourceDictionary.MergedDictionaries>
         <ui:ThemesDictionary Theme="Light" />
         <ui:ControlsDictionary />
+        <ResourceDictionary Source="Themes/Palette.Light.xaml" />
         <ResourceDictionary Source="Themes/Styles.xaml" />
       </ResourceDictionary.MergedDictionaries>
 
@@ -22,6 +23,8 @@
       <conv:EnumLabelConverter x:Key="EnumLabel" />
       <conv:PercentChangeConverter x:Key="PercentChange" />
       <conv:InverseBoolConverter x:Key="InverseBool" />
+      <conv:SymbolToIconConverter x:Key="SymbolToIcon" />
+      <conv:HexToBrushConverter x:Key="HexToBrush" />
 
       <!-- Cada ViewModel de página é exibido pela sua View (navegação MVVM). -->
       <DataTemplate DataType="{x:Type vm:DashboardViewModel}"><views:DashboardView /></DataTemplate>

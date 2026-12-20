@@ -110,6 +110,6 @@ public sealed partial class ReportsViewModel(ApiClient api, IDialogService dialo
 
         // BOM UTF-8 + ponto e vírgula: abre certo no Excel em português.
         File.WriteAllText(dialog.FileName, sb.ToString(), new UTF8Encoding(true));
-        StatusMessage = $"Exportado para {dialog.FileName}";
+        ShowStatus($"Exportado para {dialog.FileName}");
     }
 }

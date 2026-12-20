@@ -4,46 +4,87 @@
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
     Title="Store Manager - Entrar"
-    Width="440" SizeToContent="Height"
+    Width="480" SizeToContent="Height"
     WindowStartupLocation="CenterScreen"
     ResizeMode="NoResize"
+    FontSize="14"
     ExtendsContentIntoTitleBar="True"
-    WindowBackdropType="Mica">
+    WindowBackdropType="None"
+    Background="{DynamicResource SM.PageBrush}">
   <StackPanel>
     <ui:TitleBar Title="Store Manager" ShowMaximize="False" ShowMinimize="False" />
-    <StackPanel Margin="32,8,32,28">
-      <TextBlock Text="{Binding StoreName}" FontSize="26" FontWeight="Bold" TextWrapping="Wrap" />
-      <TextBlock Text="{Binding ServerStatus}" Style="{StaticResource Muted}" Margin="0,4,0,16" />
 
-      <!-- Primeiro acesso -->
-      <StackPanel Visibility="{Binding NeedsSetup, Converter={StaticResource BoolToVisibility}}">
-        <ui:InfoBar Title="Primeiro acesso" IsOpen="True" IsClosable="False" Severity="Informational"
-                    Message="Cadastre sua loja e o usuário administrador." Margin="0,0,0,8" />
-        <TextBlock Text="Nome da loja" Style="{StaticResource FieldLabel}" />
-        <ui:TextBox Text="{Binding SetupStoreName, UpdateSourceTrigger=PropertyChanged}" PlaceholderText="Ex.: Açaí da Praça" />
-        <TextBlock Text="Seu nome" Style="{StaticResource FieldLabel}" />
-        <ui:TextBox Text="{Binding SetupAdminName, UpdateSourceTrigger=PropertyChanged}" />
+    <Border Margin="24,4,24,24" Padding="28,24" CornerRadius="16"
+            Background="{DynamicResource SM.SurfaceBrush}" BorderBrush="{DynamicResource SM.BorderBrush}" BorderThickness="1">
+      <StackPanel>
+        <!-- Marca + botão de tema -->
+        <DockPanel Margin="0,0,0,16">
+          <ui:Button x:Name="ThemeButton" DockPanel.Dock="Right" VerticalAlignment="Top"
+                     Content="{Binding ToggleText}" Icon="{Binding ToggleIcon, Converter={StaticResource SymbolToIcon}}"
+                     ToolTip="{Binding ToggleHint}" Command="{Binding ToggleCommand}" Appearance="Secondary" />
+          <StackPanel Orientation="Horizontal">
+            <Border Style="{StaticResource IconTile}" Width="52" Height="52" CornerRadius="14" Background="{DynamicResource SM.AccentBrush}">
+              <ui:SymbolIcon Symbol="BuildingShop24" FontSize="28" Foreground="White" />
+            </Border>
+            <StackPanel Margin="12,0,0,0" VerticalAlignment="Center">
+              <TextBlock Text="{Binding StoreName}" FontSize="22" FontWeight="Bold" TextWrapping="Wrap" MaxWidth="230"
+                         Foreground="{DynamicResource SM.TextBrush}" />
+              <TextBlock Text="Bem-vindo! Entre para começar." Style="{StaticResource Muted}" />
+            </StackPanel>
+          </StackPanel>
+        </DockPanel>
+
+        <!-- Situação do servidor -->
+        <Border Style="{StaticResource HintBox}">
+          <StackPanel Orientation="Horizontal">
+            <ui:SymbolIcon Symbol="PlugConnected24" FontSize="18" Margin="0,0,8,0" Foreground="{DynamicResource SM.InfoBrush}" />
+            <TextBlock Text="{Binding ServerStatus}" TextWrapping="Wrap" MaxWidth="340" Foreground="{DynamicResource SM.TextBrush}" />
+          </StackPanel>
+        </Border>
+
+        <!-- Primeiro acesso -->
+        <StackPanel Visibility="{Binding NeedsSetup, Converter={StaticResource BoolToVisibility}}">
+          <Border Style="{StaticResource SuccessBox}">
+            <StackPanel>
+              <TextBlock Text="Primeiro acesso: vamos cadastrar sua loja" FontWeight="Bold" FontSize="15" Foreground="{DynamicResource SM.TextBrush}" />
+              <TextBlock Style="{StaticResource Muted}" Margin="0,4,0,0"
+                         Text="Preencha os campos abaixo. O usuário e a senha que você criar aqui serão do ADMINISTRADOR, que pode tudo no sistema." />
+            </StackPanel>
+          </Border>
+          <TextBlock Text="1. Nome da loja" Style="{StaticResource FieldLabel}" />
+          <ui:TextBox Text="{Binding SetupStoreName, UpdateSourceTrigger=PropertyChanged}" PlaceholderText="Ex.: Açaí da Praça" Icon="{ui:SymbolIcon BuildingShop24}" />
+          <TextBlock Text="2. Seu nome" Style="{StaticResource FieldLabel}" />
+          <ui:TextBox Text="{Binding SetupAdminName, UpdateSourceTrigger=PropertyChanged}" PlaceholderText="Ex.: Maria" Icon="{ui:SymbolIcon PersonAccounts24}" />
+        </StackPanel>
+
+        <TextBlock Text="Usuário" Style="{StaticResource FieldLabel}" />
+        <ui:TextBox x:Name="UserBox" Text="{Binding Username, UpdateSourceTrigger=PropertyChanged}" Icon="{ui:SymbolIcon Person24}"
+                    PlaceholderText="Ex.: admin (sem espaços)" />
+        <TextBlock Text="Senha" Style="{StaticResource FieldLabel}" />
+        <ui:PasswordBox x:Name="PasswordBox" Icon="{ui:SymbolIcon Password24}" KeyDown="OnPasswordKeyDown" PlaceholderText="Mínimo 6 caracteres" />
+
+        <Border Style="{StaticResource DangerBox}" Margin="0,12,0,0"
+                Visibility="{Binding Error, Converter={StaticResource NullToVisibility}}">
+          <StackPanel Orientation="Horizontal">
+            <ui:SymbolIcon Symbol="ErrorCircle24" FontSize="18" Margin="0,0,8,0" Foreground="{DynamicResource SM.DangerBrush}" />
+            <TextBlock Text="{Binding Error}" TextWrapping="Wrap" MaxWidth="340" Foreground="{DynamicResource SM.TextBrush}" />
+          </StackPanel>
+        </Border>
+
+        <ui:Button Content="Entrar" Icon="{ui:SymbolIcon ArrowRight24}" Appearance="Primary" HorizontalAlignment="Stretch"
+                   Height="48" FontSize="16" FontWeight="SemiBold" Margin="0,18,0,0"
+                   Click="OnLoginClick" IsEnabled="{Binding IsBusy, Converter={StaticResource InverseBool}}" />
+        <ui:ProgressRing IsIndeterminate="True" Height="24" Width="24" Margin="0,10,0,0"
+                         Visibility="{Binding IsBusy, Converter={StaticResource BoolToVisibility}}" />
+
+        <ui:HyperlinkButton Content="Configurar endereço do servidor" Icon="{ui:SymbolIcon Settings24}" Margin="0,12,0,0"
+                            HorizontalAlignment="Center" Click="OnToggleServer" />
+        <StackPanel Visibility="{Binding ShowServer, Converter={StaticResource BoolToVisibility}}">
+          <TextBlock Text="Endereço da API" Style="{StaticResource FieldLabel}" />
+          <ui:TextBox Text="{Binding ApiBaseUrl, UpdateSourceTrigger=PropertyChanged}" PlaceholderText="https://sua-api.exemplo.com" />
+          <ui:Button Content="Salvar e testar" Icon="{ui:SymbolIcon PlugConnected24}" Command="{Binding SaveServerCommand}" Margin="0,8,0,0" />
+        </StackPanel>
       </StackPanel>
-
-      <TextBlock Text="Usuário" Style="{StaticResource FieldLabel}" />
-      <ui:TextBox x:Name="UserBox" Text="{Binding Username, UpdateSourceTrigger=PropertyChanged}" Icon="{ui:SymbolIcon Person24}" />
-      <TextBlock Text="Senha" Style="{StaticResource FieldLabel}" />
-      <ui:PasswordBox x:Name="PasswordBox" Icon="{ui:SymbolIcon Password24}" KeyDown="OnPasswordKeyDown" />
-
-      <TextBlock Text="{Binding Error}" Foreground="#C42B1C" TextWrapping="Wrap" Margin="0,10,0,0"
-                 Visibility="{Binding Error, Converter={StaticResource NullToVisibility}}" />
-
-      <ui:Button Content="Entrar" Appearance="Primary" HorizontalAlignment="Stretch" Height="40" Margin="0,18,0,0"
-                 Click="OnLoginClick" IsEnabled="{Binding IsBusy, Converter={StaticResource InverseBool}}" />
-      <ui:ProgressRing IsIndeterminate="True" Height="24" Width="24" Margin="0,10,0,0"
-                       Visibility="{Binding IsBusy, Converter={StaticResource BoolToVisibility}}" />
-
-      <ui:HyperlinkButton Content="Configurar servidor" Margin="0,12,0,0" HorizontalAlignment="Center" Click="OnToggleServer" />
-      <StackPanel Visibility="{Binding ShowServer, Converter={StaticResource BoolToVisibility}}">
-        <TextBlock Text="Endereço da API" Style="{StaticResource FieldLabel}" />
-        <ui:TextBox Text="{Binding ApiBaseUrl, UpdateSourceTrigger=PropertyChanged}" PlaceholderText="https://sua-api.exemplo.com" />
-        <ui:Button Content="Salvar e testar" Command="{Binding SaveServerCommand}" Margin="0,8,0,0" />
-      </StackPanel>
-    </StackPanel>
+    </Border>
   </StackPanel>
 </ui:FluentWindow>

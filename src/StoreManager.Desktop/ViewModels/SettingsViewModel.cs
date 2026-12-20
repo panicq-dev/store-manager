@@ -15,11 +15,12 @@ public sealed partial class SettingsViewModel : PageViewModel
     private readonly SessionService _session;
     private readonly PrinterService _printer;
 
-    public SettingsViewModel(ApiClient api, LocalSettingsStore local, SessionService session, PrinterService printer, IDialogService dialogs)
+    public SettingsViewModel(ApiClient api, LocalSettingsStore local, SessionService session, PrinterService printer, ThemeService theme, IDialogService dialogs)
         : base(dialogs)
     {
         _api = api;
         _local = local;
+        Theme = theme;
         _session = session;
         _printer = printer;
         var s = local.Current;
@@ -31,7 +32,6 @@ public sealed partial class SettingsViewModel : PageViewModel
         _autoPrintKitchen = s.AutoPrintKitchen;
         _autoPrintReceipt = s.AutoPrintReceipt;
         _openDrawerOnCash = s.OpenDrawerOnCash;
-        _darkTheme = s.DarkTheme;
     }
 
     public override string Title => "Configurações";
@@ -66,7 +66,8 @@ public sealed partial class SettingsViewModel : PageViewModel
     [ObservableProperty] private bool _autoPrintKitchen;
     [ObservableProperty] private bool _autoPrintReceipt;
     [ObservableProperty] private bool _openDrawerOnCash;
-    [ObservableProperty] private bool _darkTheme;
+    /// <summary>Tema claro/escuro (muda na hora e já fica salvo).</summary>
+    public ThemeService Theme { get; }
 
     public Option<int>? SelectedPaper
     {
@@ -79,7 +80,6 @@ public sealed partial class SettingsViewModel : PageViewModel
         }
     }
 
-    partial void OnDarkThemeChanged(bool value) => ThemeHelper.Apply(value);
 
     public override Task LoadAsync() => RunAsync(async () =>
     {
@@ -128,9 +128,8 @@ public sealed partial class SettingsViewModel : PageViewModel
         s.AutoPrintKitchen = AutoPrintKitchen;
         s.AutoPrintReceipt = AutoPrintReceipt;
         s.OpenDrawerOnCash = OpenDrawerOnCash;
-        s.DarkTheme = DarkTheme;
         _local.Save();
-        StatusMessage = "Configurações deste computador salvas.";
+        ShowStatus("Configurações deste computador salvas.");
     }
 
     [RelayCommand]

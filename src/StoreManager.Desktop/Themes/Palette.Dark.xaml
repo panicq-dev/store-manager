@@ -1,0 +1,21 @@
+<!-- Cores do Store Manager no tema escuro. As telas usam sempre DynamicResource, então trocar este arquivo troca o tema na hora. -->
+<ResourceDictionary
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+  <SolidColorBrush x:Key="SM.PageBrush" Color="#17141B" />
+  <SolidColorBrush x:Key="SM.SidebarBrush" Color="#1F1B25" />
+  <SolidColorBrush x:Key="SM.SurfaceBrush" Color="#26212D" />
+  <SolidColorBrush x:Key="SM.BorderBrush" Color="#3A3342" />
+  <SolidColorBrush x:Key="SM.TextBrush" Color="#F3EFF7" />
+  <SolidColorBrush x:Key="SM.MutedBrush" Color="#B3AABD" />
+  <SolidColorBrush x:Key="SM.AccentBrush" Color="#C08BE0" />
+  <SolidColorBrush x:Key="SM.AccentSoftBrush" Color="#3A2A48" />
+  <SolidColorBrush x:Key="SM.SuccessBrush" Color="#5CCB7A" />
+  <SolidColorBrush x:Key="SM.SuccessSoftBrush" Color="#1E3326" />
+  <SolidColorBrush x:Key="SM.DangerBrush" Color="#FF7A6B" />
+  <SolidColorBrush x:Key="SM.DangerSoftBrush" Color="#3D2220" />
+  <SolidColorBrush x:Key="SM.WarningBrush" Color="#FFB547" />
+  <SolidColorBrush x:Key="SM.WarningSoftBrush" Color="#3A2C14" />
+  <SolidColorBrush x:Key="SM.InfoBrush" Color="#6FA8F0" />
+  <SolidColorBrush x:Key="SM.InfoSoftBrush" Color="#1C2B40" />
+</ResourceDictionary>

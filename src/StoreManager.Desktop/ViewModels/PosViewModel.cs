@@ -267,7 +267,7 @@ public sealed partial class PosViewModel : PageViewModel
         }
         catch (Exception ex)
         {
-            StatusMessage = $"Não imprimiu na cozinha: {ex.Message}";
+            ShowStatus($"Não imprimiu na cozinha: {ex.Message}", error: true);
         }
     }
 
@@ -416,8 +416,8 @@ public sealed partial class PosViewModel : PageViewModel
     {
         var closed = await _api.PostAsync<OrderDto>($"/api/orders/{order.Id}/close");
         Replace(closed);
-        if (closed.Change() > 0) StatusMessage = $"Pedido #{closed.Number} finalizado. Troco: {closed.ChangeAmount:C}";
-        else StatusMessage = $"Pedido #{closed.Number} finalizado.";
+        if (closed.Change() > 0) ShowStatus($"Pedido #{closed.Number} finalizado. Troco: {closed.ChangeAmount:C}");
+        else ShowStatus($"Pedido #{closed.Number} finalizado.");
         if (_settings.Current.AutoPrintReceipt && _printer.HasReceiptPrinter)
             await TryAsync(() => _printer.PrintReceiptAsync(closed));
     }
@@ -479,7 +479,7 @@ public sealed partial class PosViewModel : PageViewModel
         }
         catch (Exception ex)
         {
-            StatusMessage = $"Falha na impressora: {ex.Message}";
+            ShowStatus($"Falha na impressora: {ex.Message}", error: true);
         }
     }
 }

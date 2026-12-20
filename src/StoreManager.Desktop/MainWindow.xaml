@@ -7,8 +7,18 @@
     Width="1366" Height="800" MinWidth="1100" MinHeight="680"
     WindowStartupLocation="CenterScreen"
     WindowState="Maximized"
+    FontSize="14"
     ExtendsContentIntoTitleBar="True"
-    WindowBackdropType="Mica">
+    WindowBackdropType="None"
+    Background="{DynamicResource SM.PageBrush}">
+  <ui:FluentWindow.Resources>
+    <CollectionViewSource x:Key="NavView" Source="{Binding Items}">
+      <CollectionViewSource.GroupDescriptions>
+        <PropertyGroupDescription PropertyName="Group" />
+      </CollectionViewSource.GroupDescriptions>
+    </CollectionViewSource>
+  </ui:FluentWindow.Resources>
+
   <Grid>
     <Grid.RowDefinitions>
       <RowDefinition Height="Auto" />
@@ -30,72 +40,191 @@
       </ui:InfoBar>
       <ui:InfoBar Title="Conexão restabelecida" IsOpen="True" IsClosable="False"
                   Visibility="{Binding NeedsRelogin, Converter={StaticResource BoolToVisibility}}"
-                  Message="Você entrou offline. Saia e entre de novo para enviar as vendas pendentes ao servidor." Severity="Warning" Margin="12,0,12,4" />
+                  Message="Você entrou sem internet. Saia e entre de novo para enviar as vendas guardadas ao servidor." Severity="Warning" Margin="12,0,12,4" />
     </StackPanel>
 
     <Grid Grid.Row="2">
       <Grid.ColumnDefinitions>
-        <ColumnDefinition Width="220" />
+        <ColumnDefinition Width="264" />
         <ColumnDefinition Width="*" />
       </Grid.ColumnDefinitions>
 
-      <!-- Menu lateral -->
-      <DockPanel Grid.Column="0" Margin="8,0,0,8">
-        <StackPanel DockPanel.Dock="Bottom" Margin="8">
-          <TextBlock Text="{Binding UserName}" FontWeight="SemiBold" />
-          <TextBlock Text="{Binding RoleName}" Style="{StaticResource Muted}" />
-          <ui:Button Content="Sair" Icon="{ui:SymbolIcon SignOut24}" Command="{Binding LogoutCommand}" Margin="0,8,0,0" HorizontalAlignment="Stretch" />
-        </StackPanel>
-        <ListBox ItemsSource="{Binding Items}" SelectedItem="{Binding SelectedItem}" BorderThickness="0" Background="Transparent">
-          <ListBox.ItemTemplate>
-            <DataTemplate>
-              <StackPanel Orientation="Horizontal" Margin="4,6">
-                <ui:SymbolIcon Symbol="{Binding Icon}" FontSize="20" Margin="0,0,12,0" />
-                <TextBlock Text="{Binding Title}" FontSize="14" VerticalAlignment="Center" />
-              </StackPanel>
-            </DataTemplate>
-          </ListBox.ItemTemplate>
-        </ListBox>
-      </DockPanel>
+      <!-- ===== Menu lateral ===== -->
+      <Border Grid.Column="0" Background="{DynamicResource SM.SidebarBrush}"
+              BorderBrush="{DynamicResource SM.BorderBrush}" BorderThickness="0,1,1,0">
+        <DockPanel Margin="12,12,12,12">
+          <!-- Marca -->
+          <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="4,0,0,12">
+            <Border Style="{StaticResource IconTile}" Background="{DynamicResource SM.AccentBrush}">
+              <ui:SymbolIcon Symbol="BuildingShop24" FontSize="22" Foreground="White" />
+            </Border>
+            <StackPanel Margin="10,0,0,0" VerticalAlignment="Center">
+              <TextBlock Text="{Binding StoreName}" FontWeight="Bold" FontSize="15" TextTrimming="CharacterEllipsis" MaxWidth="170"
+                         Foreground="{DynamicResource SM.TextBrush}" />
+              <TextBlock Text="Store Manager" FontSize="12" Style="{StaticResource Muted}" />
+            </StackPanel>
+          </StackPanel>
 
-      <!-- Tela atual: o DataTemplate do ViewModel escolhe a View -->
-      <Border Grid.Column="1" Margin="8,0,12,8" Padding="20" CornerRadius="8"
-              Background="{DynamicResource ApplicationBackgroundBrush}">
-        <Grid>
-          <ContentControl Content="{Binding CurrentPage}" />
-          <ui:ProgressRing IsIndeterminate="True" Width="36" Height="36" HorizontalAlignment="Right" VerticalAlignment="Top"
-                           Visibility="{Binding CurrentPage.IsBusy, Converter={StaticResource BoolToVisibility}}" />
-        </Grid>
+          <!-- Usuário e sair -->
+          <Border DockPanel.Dock="Bottom" Padding="10" CornerRadius="12" Margin="0,8,0,0"
+                  Background="{DynamicResource SM.PageBrush}" BorderBrush="{DynamicResource SM.BorderBrush}" BorderThickness="1">
+            <StackPanel>
+              <StackPanel Orientation="Horizontal">
+                <Border Width="38" Height="38" CornerRadius="19" Background="{DynamicResource SM.AccentBrush}">
+                  <TextBlock Text="{Binding UserInitial}" Foreground="White" FontWeight="Bold" FontSize="16"
+                             HorizontalAlignment="Center" VerticalAlignment="Center" />
+                </Border>
+                <StackPanel Margin="10,0,0,0" VerticalAlignment="Center">
+                  <TextBlock Text="{Binding UserName}" FontWeight="SemiBold" Foreground="{DynamicResource SM.TextBrush}"
+                             TextTrimming="CharacterEllipsis" MaxWidth="160" />
+                  <TextBlock Text="{Binding RoleName}" FontSize="12" Style="{StaticResource Muted}" />
+                </StackPanel>
+              </StackPanel>
+              <ui:Button Content="Sair do sistema" Icon="{ui:SymbolIcon SignOut24}" Command="{Binding LogoutCommand}"
+                         Margin="0,10,0,0" HorizontalAlignment="Stretch" ToolTip="Fecha sua sessão e volta para a tela de entrada" />
+            </StackPanel>
+          </Border>
+
+          <!-- Telas, agrupadas -->
+          <ListBox ItemsSource="{Binding Source={StaticResource NavView}}" SelectedItem="{Binding SelectedItem}"
+                   BorderThickness="0" Background="Transparent" ItemContainerStyle="{StaticResource NavItemStyle}"
+                   ScrollViewer.HorizontalScrollBarVisibility="Disabled">
+            <ListBox.GroupStyle>
+              <GroupStyle>
+                <GroupStyle.HeaderTemplate>
+                  <DataTemplate>
+                    <TextBlock Text="{Binding Name}" FontSize="11" FontWeight="Bold" Margin="8,12,0,4"
+                               Foreground="{DynamicResource SM.MutedBrush}" />
+                  </DataTemplate>
+                </GroupStyle.HeaderTemplate>
+              </GroupStyle>
+            </ListBox.GroupStyle>
+            <ListBox.ItemTemplate>
+              <DataTemplate>
+                <StackPanel Orientation="Horizontal" ToolTip="{Binding Help}">
+                  <Border Style="{StaticResource IconTile}" Width="36" Height="36" Background="{Binding Color, Converter={StaticResource HexToBrush}}">
+                    <ui:SymbolIcon Symbol="{Binding Icon}" FontSize="20" Foreground="White" />
+                  </Border>
+                  <StackPanel Margin="12,0,0,0" VerticalAlignment="Center">
+                    <TextBlock Text="{Binding Title}" FontSize="15" FontWeight="SemiBold" Foreground="{DynamicResource SM.TextBrush}" />
+                    <TextBlock Text="{Binding Description}" FontSize="12" Foreground="{DynamicResource SM.MutedBrush}" />
+                  </StackPanel>
+                </StackPanel>
+              </DataTemplate>
+            </ListBox.ItemTemplate>
+          </ListBox>
+        </DockPanel>
       </Border>
+
+      <!-- ===== Tela atual ===== -->
+      <DockPanel Grid.Column="1" Margin="20,12,20,12">
+        <!-- Cabeçalho: o que é esta tela e o que fazer nela -->
+        <DockPanel DockPanel.Dock="Top" Margin="0,0,0,12">
+          <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Top">
+            <ui:ProgressRing IsIndeterminate="True" Width="28" Height="28" Margin="0,0,12,0"
+                             Visibility="{Binding CurrentPage.IsBusy, Converter={StaticResource BoolToVisibility}, FallbackValue=Collapsed}" />
+            <ui:Button DataContext="{Binding Theme}" Content="{Binding ToggleText}"
+                       Icon="{Binding ToggleIcon, Converter={StaticResource SymbolToIcon}}"
+                       ToolTip="{Binding ToggleHint}" Command="{Binding ToggleCommand}"
+                       Height="40" Padding="14,0" FontWeight="SemiBold" />
+          </StackPanel>
+          <StackPanel Orientation="Horizontal" DataContext="{Binding SelectedItem}">
+            <Border Style="{StaticResource IconTile}" Width="52" Height="52" CornerRadius="14" VerticalAlignment="Top"
+                    Background="{Binding Color, Converter={StaticResource HexToBrush}}">
+              <ui:SymbolIcon Symbol="{Binding Icon}" FontSize="28" Foreground="White" />
+            </Border>
+            <StackPanel Margin="14,0,0,0" VerticalAlignment="Center">
+              <TextBlock Text="{Binding Title}" FontSize="26" FontWeight="Bold" Foreground="{DynamicResource SM.TextBrush}" />
+              <StackPanel Orientation="Horizontal" Margin="0,2,0,0">
+                <ui:SymbolIcon Symbol="Lightbulb24" FontSize="16" Margin="0,0,6,0" Foreground="{DynamicResource SM.WarningBrush}" />
+                <TextBlock Text="{Binding Help}" Style="{StaticResource Muted}" FontSize="14" />
+              </StackPanel>
+            </StackPanel>
+          </StackPanel>
+        </DockPanel>
+
+        <!-- Aviso grande de sucesso ou erro da última ação -->
+        <Border DockPanel.Dock="Top" Visibility="{Binding CurrentPage.StatusMessage, Converter={StaticResource NullToVisibility}, FallbackValue=Collapsed}">
+          <Border.Style>
+            <Style TargetType="Border" BasedOn="{StaticResource SuccessBox}">
+              <Style.Triggers>
+                <DataTrigger Binding="{Binding CurrentPage.StatusIsError}" Value="True">
+                  <Setter Property="Background" Value="{DynamicResource SM.DangerSoftBrush}" />
+                  <Setter Property="BorderBrush" Value="{DynamicResource SM.DangerBrush}" />
+                </DataTrigger>
+              </Style.Triggers>
+            </Style>
+          </Border.Style>
+          <DockPanel>
+            <ui:Button DockPanel.Dock="Right" Icon="{ui:SymbolIcon Dismiss24}" Appearance="Transparent" Padding="6"
+                       ToolTip="Fechar aviso" Command="{Binding CurrentPage.DismissStatusCommand}" />
+            <ui:SymbolIcon FontSize="22" Margin="0,0,10,0" VerticalAlignment="Center">
+              <ui:SymbolIcon.Style>
+                <Style TargetType="ui:SymbolIcon">
+                  <Setter Property="Symbol" Value="CheckmarkCircle24" />
+                  <Setter Property="Foreground" Value="{DynamicResource SM.SuccessBrush}" />
+                  <Style.Triggers>
+                    <DataTrigger Binding="{Binding CurrentPage.StatusIsError}" Value="True">
+                      <Setter Property="Symbol" Value="ErrorCircle24" />
+                      <Setter Property="Foreground" Value="{DynamicResource SM.DangerBrush}" />
+                    </DataTrigger>
+                  </Style.Triggers>
+                </Style>
+              </ui:SymbolIcon.Style>
+            </ui:SymbolIcon>
+            <TextBlock Text="{Binding CurrentPage.StatusMessage}" FontSize="15" FontWeight="SemiBold" TextWrapping="Wrap"
+                       VerticalAlignment="Center" Foreground="{DynamicResource SM.TextBrush}" />
+          </DockPanel>
+        </Border>
+
+        <!-- O DataTemplate do ViewModel escolhe a View -->
+        <ContentControl Content="{Binding CurrentPage}" />
+      </DockPanel>
     </Grid>
 
-    <!-- Barra de status -->
-    <Border Grid.Row="3" Padding="14,6" BorderThickness="0,1,0,0" BorderBrush="{DynamicResource ControlStrokeColorDefaultBrush}">
+    <!-- ===== Barra de status ===== -->
+    <Border Grid.Row="3" Padding="14,8" BorderThickness="0,1,0,0" BorderBrush="{DynamicResource SM.BorderBrush}"
+            Background="{DynamicResource SM.SidebarBrush}">
       <DockPanel>
-        <TextBlock DockPanel.Dock="Right" Style="{StaticResource Muted}">
+        <TextBlock DockPanel.Dock="Right" Style="{StaticResource Muted}" VerticalAlignment="Center">
           <Run Text="Versão" /> <Run Text="{Binding Version, Mode=OneWay}" />
         </TextBlock>
         <StackPanel Orientation="Horizontal">
-          <Ellipse Width="10" Height="10" Margin="0,0,6,0" VerticalAlignment="Center">
-            <Ellipse.Style>
-              <Style TargetType="Ellipse">
-                <Setter Property="Fill" Value="#C42B1C" />
+          <Border CornerRadius="12" Padding="10,4">
+            <Border.Style>
+              <Style TargetType="Border">
+                <Setter Property="Background" Value="{DynamicResource SM.DangerSoftBrush}" />
                 <Style.Triggers>
                   <DataTrigger Binding="{Binding IsOnline}" Value="True">
-                    <Setter Property="Fill" Value="#0F7B0F" />
+                    <Setter Property="Background" Value="{DynamicResource SM.SuccessSoftBrush}" />
                   </DataTrigger>
                 </Style.Triggers>
               </Style>
-            </Ellipse.Style>
-          </Ellipse>
-          <TextBlock Text="{Binding ConnectionText}" VerticalAlignment="Center" />
-          <TextBlock Margin="16,0,0,0" VerticalAlignment="Center"
+            </Border.Style>
+            <StackPanel Orientation="Horizontal">
+              <Ellipse Width="10" Height="10" Margin="0,0,8,0" VerticalAlignment="Center">
+                <Ellipse.Style>
+                  <Style TargetType="Ellipse">
+                    <Setter Property="Fill" Value="{DynamicResource SM.DangerBrush}" />
+                    <Style.Triggers>
+                      <DataTrigger Binding="{Binding IsOnline}" Value="True">
+                        <Setter Property="Fill" Value="{DynamicResource SM.SuccessBrush}" />
+                      </DataTrigger>
+                    </Style.Triggers>
+                  </Style>
+                </Ellipse.Style>
+              </Ellipse>
+              <TextBlock Text="{Binding ConnectionText}" VerticalAlignment="Center" FontWeight="SemiBold"
+                         Foreground="{DynamicResource SM.TextBrush}" />
+            </StackPanel>
+          </Border>
+          <TextBlock Margin="16,0,0,0" VerticalAlignment="Center" Foreground="{DynamicResource SM.WarningBrush}" FontWeight="SemiBold"
                      Visibility="{Binding PendingSync, Converter={StaticResource BoolToVisibility}}">
-            <Run Text="{Binding PendingSync, Mode=OneWay}" /><Run Text=" venda(s) offline aguardando envio" />
+            <Run Text="{Binding PendingSync, Mode=OneWay}" /><Run Text=" venda(s) guardada(s) esperando internet" />
           </TextBlock>
-          <ui:HyperlinkButton Content="Sincronizar agora" Command="{Binding SyncNowCommand}" Margin="8,0,0,0" Padding="4,0"
+          <ui:HyperlinkButton Content="Enviar agora" Command="{Binding SyncNowCommand}" Margin="8,0,0,0" Padding="4,0"
                               Visibility="{Binding PendingSync, Converter={StaticResource BoolToVisibility}}" />
-          <TextBlock Text="{Binding SyncError}" Foreground="#C42B1C" Margin="16,0,0,0" VerticalAlignment="Center"
+          <TextBlock Text="{Binding SyncError}" Style="{StaticResource DangerText}" Margin="16,0,0,0" VerticalAlignment="Center"
                      Visibility="{Binding SyncError, Converter={StaticResource NullToVisibility}}" />
         </StackPanel>
       </DockPanel>

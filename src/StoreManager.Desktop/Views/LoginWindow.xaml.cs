@@ -1,5 +1,6 @@
 using System.Windows;
 using System.Windows.Input;
+using StoreManager.Desktop.Services;
 using StoreManager.Desktop.ViewModels;
 using Wpf.Ui.Controls;
 
@@ -9,9 +10,10 @@ public partial class LoginWindow : FluentWindow
 {
     private readonly LoginViewModel _vm;
 
-    public LoginWindow(LoginViewModel vm)
+    public LoginWindow(LoginViewModel vm, ThemeService theme)
     {
         InitializeComponent();
+        ThemeButton.DataContext = theme;
         DataContext = _vm = vm;
         vm.LoggedIn += () =>
         {

@@ -126,7 +126,18 @@
             <CheckBox Content="Abrir a gaveta em pagamentos em dinheiro" IsChecked="{Binding OpenDrawerOnCash}" Margin="0,6,0,0" />
 
             <TextBlock Text="Aparência" Style="{StaticResource SectionTitle}" Margin="0,14,0,4" />
-            <CheckBox Content="Tema escuro" IsChecked="{Binding DarkTheme}" />
+            <Border Style="{StaticResource HintBox}" Margin="0,0,0,0">
+              <DockPanel>
+                <ui:ToggleSwitch DockPanel.Dock="Right" IsChecked="{Binding Theme.IsDark}" OnContent="Ligado" OffContent="Desligado" />
+                <StackPanel Orientation="Horizontal">
+                  <ui:SymbolIcon Symbol="WeatherMoon24" FontSize="22" Margin="0,0,10,0" Foreground="{DynamicResource SM.InfoBrush}" />
+                  <StackPanel>
+                    <TextBlock Text="Modo escuro" FontWeight="SemiBold" Foreground="{DynamicResource SM.TextBrush}" />
+                    <TextBlock Text="Muda na hora e fica salvo. Também dá para trocar no botão do topo da tela." Style="{StaticResource Muted}" FontSize="12" />
+                  </StackPanel>
+                </StackPanel>
+              </DockPanel>
+            </Border>
 
             <ui:Button Content="Salvar configurações deste computador" Icon="{ui:SymbolIcon Save24}" Appearance="Primary" Command="{Binding SaveLocalCommand}" Margin="0,14,0,0" />
           </StackPanel>

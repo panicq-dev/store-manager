@@ -66,7 +66,7 @@ public sealed partial class CustomersViewModel(ApiClient api, SessionService ses
         }
         catch (Exception ex) when (ex is ApiException or OfflineException)
         {
-            StatusMessage = ex.Message;
+            ShowStatus(ex.Message, error: true);
         }
     }
 

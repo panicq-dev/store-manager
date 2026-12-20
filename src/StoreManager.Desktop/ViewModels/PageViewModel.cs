@@ -12,6 +12,30 @@ public abstract partial class PageViewModel(IDialogService dialogs) : Observable
 
     [ObservableProperty] private bool _isBusy;
     [ObservableProperty] private string? _statusMessage;
+    [ObservableProperty] private bool _statusIsError;
+
+    private int _statusVersion;
+
+    /// <summary>Mostra um aviso grande no topo da tela. Avisos de sucesso somem sozinhos depois de alguns segundos.</summary>
+    protected void ShowStatus(string? message, bool error = false)
+    {
+        StatusIsError = error;
+        StatusMessage = message;
+    }
+
+    partial void OnStatusMessageChanged(string? value)
+    {
+        var version = ++_statusVersion;
+        if (value is null) return;
+        if (StatusIsError) return;
+        _ = Task.Delay(TimeSpan.FromSeconds(15)).ContinueWith(_ =>
+        {
+            if (version == _statusVersion) StatusMessage = null;
+        }, TaskScheduler.FromCurrentSynchronizationContext());
+    }
+
+    [RelayCommand]
+    private void DismissStatus() => StatusMessage = null;
 
     public abstract string Title { get; }
 
@@ -32,7 +56,7 @@ public abstract partial class PageViewModel(IDialogService dialogs) : Observable
         try
         {
             await action();
-            if (successMessage is not null) StatusMessage = successMessage;
+            if (successMessage is not null) ShowStatus(successMessage);
             return true;
         }
         catch (OfflineException)
