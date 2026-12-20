@@ -87,7 +87,7 @@
                   <ui:Button Content="Adicionar tamanho" Icon="{ui:SymbolIcon Add24}" Command="{Binding AddSizeCommand}" Margin="0,0,6,0" />
                   <ui:Button Content="Remover" Icon="{ui:SymbolIcon Delete24}" Appearance="Danger" Command="{Binding RemoveSizeCommand}" />
                 </StackPanel>
-                <TextBlock Text="Tamanhos (ex.: 300 ml, 500 ml)" Style="{StaticResource SectionTitle}" />
+                <TextBlock Text="Tamanhos (ex.: 300 ml, 500 ml)" Style="{StaticResource SectionTitle}" TextWrapping="Wrap" Margin="0,8,8,6" />
               </DockPanel>
               <TextBlock Text="O fator multiplica a ficha técnica geral: se 300 ml usa 1, o de 500 ml usa 1,66." Style="{StaticResource Muted}" />
               <DataGrid ItemsSource="{Binding Sizes}" SelectedItem="{Binding SelectedSize}" IsReadOnly="False" MinHeight="60">
@@ -103,7 +103,7 @@
                   <ui:Button Content="Adicionar ingrediente" Icon="{ui:SymbolIcon Add24}" Command="{Binding AddRecipeCommand}" Margin="0,0,6,0" />
                   <ui:Button Content="Remover" Icon="{ui:SymbolIcon Delete24}" Appearance="Danger" Command="{Binding RemoveRecipeCommand}" />
                 </StackPanel>
-                <TextBlock Text="Ficha técnica (baixa automática do estoque)" Style="{StaticResource SectionTitle}" />
+                <TextBlock Text="Ficha técnica (baixa automática do estoque)" Style="{StaticResource SectionTitle}" TextWrapping="Wrap" Margin="0,8,8,6" />
               </DockPanel>
               <TextBlock Text="Deixe o tamanho vazio para valer em todos. Preencha para insumos de um tamanho só (ex.: copo de 500 ml)." Style="{StaticResource Muted}" />
               <DataGrid ItemsSource="{Binding Recipe}" SelectedItem="{Binding SelectedRecipe}" IsReadOnly="False" MinHeight="60">
@@ -227,7 +227,7 @@
                   <ui:Button Content="Adicionar complemento" Icon="{ui:SymbolIcon Add24}" Command="{Binding AddAddonCommand}" Margin="0,0,6,0" />
                   <ui:Button Content="Remover" Icon="{ui:SymbolIcon Delete24}" Appearance="Danger" Command="{Binding RemoveAddonCommand}" />
                 </StackPanel>
-                <TextBlock Text="Itens do grupo" Style="{StaticResource SectionTitle}" />
+                <TextBlock Text="Itens do grupo" Style="{StaticResource SectionTitle}" TextWrapping="Wrap" Margin="0,8,8,6" />
               </DockPanel>
               <DataGrid ItemsSource="{Binding GroupAddons}" SelectedItem="{Binding SelectedAddon}" IsReadOnly="False" MinHeight="80">
                 <DataGrid.Columns>

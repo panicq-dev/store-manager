@@ -140,7 +140,13 @@ public sealed partial class ProductsViewModel(ApiClient api, IDialogService dial
         ProductDescription = p?.Description;
         ProductCode = p?.Code;
         ProductBarcode = p?.Barcode;
-        ProductCategory = Categories.FirstOrDefault(c => c.Id == p?.CategoryId) ?? Categories.FirstOrDefault();
+        var category = Categories.FirstOrDefault(c => c.Id == p?.CategoryId) ?? Categories.FirstOrDefault();
+        ProductCategory = category;
+        // Depois de recarregar a lista, a caixa de categoria se limpa sozinha; reaplica quando a tela terminar de atualizar.
+        System.Windows.Application.Current?.Dispatcher.BeginInvoke(() =>
+        {
+            if (ProductId == p?.Id) ProductCategory = category;
+        }, System.Windows.Threading.DispatcherPriority.Background);
         ProductPrice = p?.Price ?? 0;
         ProductSoldByWeight = p?.SoldByWeight ?? false;
         ProductSector = Sectors.First(s => s.Value == (p?.PrintSector ?? PrintSector.Cozinha));

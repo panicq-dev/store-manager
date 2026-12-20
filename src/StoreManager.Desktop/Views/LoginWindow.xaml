@@ -29,7 +29,7 @@
             <StackPanel Margin="12,0,0,0" VerticalAlignment="Center">
               <TextBlock Text="{Binding StoreName}" FontSize="22" FontWeight="Bold" TextWrapping="Wrap" MaxWidth="230"
                          Foreground="{DynamicResource SM.TextBrush}" />
-              <TextBlock Text="Bem-vindo! Entre para começar." Style="{StaticResource Muted}" />
+              <TextBlock Text="Bem-vindo! Entre para começar." Style="{StaticResource Muted}" MaxWidth="230" />
             </StackPanel>
           </StackPanel>
         </DockPanel>
@@ -78,6 +78,7 @@
                          Visibility="{Binding IsBusy, Converter={StaticResource BoolToVisibility}}" />
 
         <ui:HyperlinkButton Content="Configurar endereço do servidor" Icon="{ui:SymbolIcon Settings24}" Margin="0,12,0,0"
+                            Foreground="{DynamicResource SM.AccentBrush}"
                             HorizontalAlignment="Center" Click="OnToggleServer" />
         <StackPanel Visibility="{Binding ShowServer, Converter={StaticResource BoolToVisibility}}">
           <TextBlock Text="Endereço da API" Style="{StaticResource FieldLabel}" />
