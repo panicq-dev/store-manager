@@ -147,7 +147,7 @@ public sealed partial class ProductsViewModel(ApiClient api, IDialogService dial
         {
             if (ProductId == p?.Id) ProductCategory = category;
         }, System.Windows.Threading.DispatcherPriority.Background);
-        ProductPrice = p?.Price ?? 0;
+        ProductPrice = Math.Round(p?.Price ?? 0, 2);
         ProductSoldByWeight = p?.SoldByWeight ?? false;
         ProductSector = Sectors.First(s => s.Value == (p?.PrintSector ?? PrintSector.Cozinha));
         ProductActive = p?.Active ?? true;
@@ -156,7 +156,7 @@ public sealed partial class ProductsViewModel(ApiClient api, IDialogService dial
 
         Sizes.Clear();
         foreach (var s in p?.Sizes ?? [])
-            Sizes.Add(new SizeRow { Id = s.Id, Name = s.Name, Price = s.Price, RecipeFactor = s.RecipeFactor });
+            Sizes.Add(new SizeRow { Id = s.Id, Name = s.Name, Price = Math.Round(s.Price, 2), RecipeFactor = s.RecipeFactor });
         Recipe.Clear();
         foreach (var r in p?.Recipe ?? [])
             Recipe.Add(new RecipeRow { StockItem = StockItems.FirstOrDefault(s => s.Id == r.StockItemId), Quantity = r.Quantity, SizeName = r.SizeName });
@@ -277,7 +277,7 @@ public sealed partial class ProductsViewModel(ApiClient api, IDialogService dial
         foreach (var a in g?.Addons.Where(a => a.Active) ?? [])
             GroupAddons.Add(new AddonRow
             {
-                Id = a.Id, Name = a.Name, Price = a.Price, Active = a.Active,
+                Id = a.Id, Name = a.Name, Price = Math.Round(a.Price, 2), Active = a.Active,
                 StockItem = StockItems.FirstOrDefault(s => s.Id == a.StockItemId), StockQuantity = a.StockQuantity
             });
     }
