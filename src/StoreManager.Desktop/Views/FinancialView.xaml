@@ -12,7 +12,7 @@
       <Grid.ColumnDefinitions>
         <ColumnDefinition Width="*" />
         <ColumnDefinition Width="16" />
-        <ColumnDefinition Width="420" />
+        <ColumnDefinition Width="0.6*" MinWidth="340" MaxWidth="420" />
       </Grid.ColumnDefinitions>
       <DockPanel>
         <WrapPanel DockPanel.Dock="Top" Margin="0,0,0,8">
@@ -41,12 +41,12 @@
             </Style>
           </DataGrid.RowStyle>
           <DataGrid.Columns>
-            <DataGridTextColumn Header="Vencimento" Binding="{Binding DueDate, StringFormat=dd/MM/yyyy}" Width="100" />
-            <DataGridTextColumn Header="Tipo" Binding="{Binding Type, Converter={StaticResource EnumLabel}}" Width="80" />
-            <DataGridTextColumn Header="Descrição" Binding="{Binding Description}" Width="*" />
-            <DataGridTextColumn Header="Categoria" Binding="{Binding Category}" Width="130" />
+            <DataGridTextColumn Header="Vencimento" Binding="{Binding DueDate, StringFormat=dd/MM/yyyy}" Width="95" />
+            <DataGridTextColumn Header="Tipo" Binding="{Binding Type, Converter={StaticResource EnumLabel}}" Width="75" />
+            <DataGridTextColumn Header="Descrição" Binding="{Binding Description}" Width="*" MinWidth="160" />
+            <DataGridTextColumn Header="Categoria" Binding="{Binding Category}" Width="110" />
             <DataGridTextColumn Header="Valor" Binding="{Binding Amount, StringFormat=C}" Width="100" />
-            <DataGridTextColumn Header="Situação" Binding="{Binding Status, Converter={StaticResource EnumLabel}}" Width="90" />
+            <DataGridTextColumn Header="Situação" Binding="{Binding Status, Converter={StaticResource EnumLabel}}" Width="85" />
             <DataGridTemplateColumn Width="90">
               <DataGridTemplateColumn.CellTemplate>
                 <DataTemplate>
