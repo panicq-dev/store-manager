@@ -84,7 +84,7 @@ public sealed partial class FinancialViewModel(ApiClient api, IDialogService dia
         EntryType = Types.First(t => t.Value == (e?.Type ?? FinancialEntryType.Despesa));
         Description = e?.Description ?? string.Empty;
         Category = e?.Category ?? Category;
-        Amount = e?.Amount ?? 0;
+        Amount = Math.Round(e?.Amount ?? 0, 2);
         DueDate = e?.DueDate.ToDateTime(TimeOnly.MinValue) ?? DateTime.Today;
         Paid = e?.Status == FinancialEntryStatus.Pago;
         Method = Methods.FirstOrDefault(m => m.Value == e?.PaymentMethod) ?? Methods[0];
