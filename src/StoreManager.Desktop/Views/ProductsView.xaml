@@ -7,10 +7,7 @@
   <DockPanel>
     <DockPanel DockPanel.Dock="Top">
       <ui:Button DockPanel.Dock="Right" Content="Atualizar" Icon="{ui:SymbolIcon ArrowSync24}" Command="{Binding RefreshCommand}" VerticalAlignment="Top" />
-      <TextBlock Text="Cardápio" Style="{StaticResource PageTitle}" />
     </DockPanel>
-    <TextBlock DockPanel.Dock="Top" Text="{Binding StatusMessage}" Foreground="#0F7B0F" Margin="0,0,0,6"
-               Visibility="{Binding StatusMessage, Converter={StaticResource NullToVisibility}}" />
 
     <TabControl>
       <!-- PRODUTOS -->
@@ -82,14 +79,14 @@
               </Grid>
               <WrapPanel Margin="0,10,0,0">
                 <CheckBox Content="Ativo" IsChecked="{Binding ProductActive}" Margin="0,0,16,0" />
-                <CheckBox Content="Destaque no PDV" IsChecked="{Binding ProductFeatured}" Margin="0,0,16,0" />
+                <CheckBox Content="Mostrar primeiro no PDV" IsChecked="{Binding ProductFeatured}" Margin="0,0,16,0" />
                 <CheckBox Content="Vendido por peso (kg)" IsChecked="{Binding ProductSoldByWeight}" />
               </WrapPanel>
 
               <DockPanel Margin="0,12,0,0">
                 <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
-                  <ui:Button Content="+ Tamanho" Command="{Binding AddSizeCommand}" Margin="0,0,6,0" />
-                  <ui:Button Content="Remover" Command="{Binding RemoveSizeCommand}" />
+                  <ui:Button Content="Adicionar tamanho" Icon="{ui:SymbolIcon Add24}" Command="{Binding AddSizeCommand}" Margin="0,0,6,0" />
+                  <ui:Button Content="Remover" Icon="{ui:SymbolIcon Delete24}" Appearance="Danger" Command="{Binding RemoveSizeCommand}" />
                 </StackPanel>
                 <TextBlock Text="Tamanhos (ex.: 300 ml, 500 ml)" Style="{StaticResource SectionTitle}" />
               </DockPanel>
@@ -104,8 +101,8 @@
 
               <DockPanel Margin="0,12,0,0">
                 <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
-                  <ui:Button Content="+ Insumo" Command="{Binding AddRecipeCommand}" Margin="0,0,6,0" />
-                  <ui:Button Content="Remover" Command="{Binding RemoveRecipeCommand}" />
+                  <ui:Button Content="Adicionar ingrediente" Icon="{ui:SymbolIcon Add24}" Command="{Binding AddRecipeCommand}" Margin="0,0,6,0" />
+                  <ui:Button Content="Remover" Icon="{ui:SymbolIcon Delete24}" Appearance="Danger" Command="{Binding RemoveRecipeCommand}" />
                 </StackPanel>
                 <TextBlock Text="Ficha técnica (baixa automática do estoque)" Style="{StaticResource SectionTitle}" />
               </DockPanel>
@@ -140,7 +137,7 @@
 
               <StackPanel Orientation="Horizontal" Margin="0,16,0,16">
                 <ui:Button Content="Salvar produto" Icon="{ui:SymbolIcon Save24}" Appearance="Primary" Command="{Binding SaveProductCommand}" Margin="0,0,8,0" />
-                <ui:Button Content="Desativar" Icon="{ui:SymbolIcon Delete24}" Command="{Binding DeactivateProductCommand}" />
+                <ui:Button Content="Desativar produto" Icon="{ui:SymbolIcon Delete24}" Appearance="Danger" Command="{Binding DeactivateProductCommand}" ToolTip="Some do PDV, mas fica nos relatórios" />
               </StackPanel>
             </StackPanel>
           </ScrollViewer>
@@ -173,8 +170,8 @@
             <ui:TextBox Text="{Binding CategoryColor, UpdateSourceTrigger=PropertyChanged}" PlaceholderText="#6B2D8B" />
             <CheckBox Content="Ativa" IsChecked="{Binding CategoryActive}" Margin="0,10,0,0" />
             <StackPanel Orientation="Horizontal" Margin="0,12,0,0">
-              <ui:Button Content="Salvar" Appearance="Primary" Command="{Binding SaveCategoryCommand}" Margin="0,0,8,0" />
-              <ui:Button Content="Excluir" Command="{Binding DeleteCategoryCommand}" />
+              <ui:Button Content="Salvar" Icon="{ui:SymbolIcon Save24}" Appearance="Primary" Command="{Binding SaveCategoryCommand}" Margin="0,0,8,0" />
+              <ui:Button Content="Excluir" Icon="{ui:SymbolIcon Delete24}" Appearance="Danger" Command="{Binding DeleteCategoryCommand}" />
             </StackPanel>
           </StackPanel>
         </Grid>
@@ -228,8 +225,8 @@
 
               <DockPanel Margin="0,12,0,0">
                 <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
-                  <ui:Button Content="+ Complemento" Command="{Binding AddAddonCommand}" Margin="0,0,6,0" />
-                  <ui:Button Content="Remover" Command="{Binding RemoveAddonCommand}" />
+                  <ui:Button Content="Adicionar complemento" Icon="{ui:SymbolIcon Add24}" Command="{Binding AddAddonCommand}" Margin="0,0,6,0" />
+                  <ui:Button Content="Remover" Icon="{ui:SymbolIcon Delete24}" Appearance="Danger" Command="{Binding RemoveAddonCommand}" />
                 </StackPanel>
                 <TextBlock Text="Itens do grupo" Style="{StaticResource SectionTitle}" />
               </DockPanel>

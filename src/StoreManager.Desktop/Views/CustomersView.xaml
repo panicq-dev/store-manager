@@ -4,9 +4,6 @@
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml">
   <DockPanel>
-    <TextBlock DockPanel.Dock="Top" Text="Clientes" Style="{StaticResource PageTitle}" />
-    <TextBlock DockPanel.Dock="Top" Text="{Binding StatusMessage}" Foreground="#0F7B0F" Margin="0,0,0,6"
-               Visibility="{Binding StatusMessage, Converter={StaticResource NullToVisibility}}" />
     <Grid>
       <Grid.ColumnDefinitions>
         <ColumnDefinition Width="*" />
@@ -16,8 +13,8 @@
       <DockPanel>
         <DockPanel DockPanel.Dock="Top" Margin="0,0,0,8">
           <ui:Button DockPanel.Dock="Right" Content="Novo cliente" Icon="{ui:SymbolIcon Add24}" Appearance="Primary" Command="{Binding NewCommand}" Margin="8,0,0,0" />
-          <CheckBox DockPanel.Dock="Right" Content="Só com saldo no fiado" IsChecked="{Binding OnlyWithBalance}" Margin="8,0,0,0" />
-          <ui:Button DockPanel.Dock="Right" Content="Buscar" Command="{Binding SearchCommand}" Margin="8,0,0,0" />
+          <CheckBox DockPanel.Dock="Right" Content="Mostrar só quem está devendo" IsChecked="{Binding OnlyWithBalance}" Margin="8,0,0,0" />
+          <ui:Button DockPanel.Dock="Right" Content="Buscar" Icon="{ui:SymbolIcon Search24}" Command="{Binding SearchCommand}" Margin="8,0,0,0" />
           <ui:TextBox Text="{Binding Search, UpdateSourceTrigger=PropertyChanged}" PlaceholderText="Nome ou telefone" Icon="{ui:SymbolIcon Search24}">
             <ui:TextBox.InputBindings>
               <KeyBinding Key="Enter" Command="{Binding SearchCommand}" />
@@ -78,7 +75,7 @@
               <StackPanel Orientation="Horizontal" Visibility="{Binding CanSettle, Converter={StaticResource BoolToVisibility}}">
                 <ui:TextBox Text="{Binding SettleAmount, UpdateSourceTrigger=PropertyChanged}" Width="120" Margin="0,0,8,0" />
                 <ComboBox ItemsSource="{Binding SettleMethods}" SelectedItem="{Binding SettleMethod}" DisplayMemberPath="Label" Width="140" Margin="0,0,8,0" />
-                <ui:Button Content="Receber" Command="{Binding SettleCommand}" />
+                <ui:Button Content="Receber pagamento do fiado" Icon="{ui:SymbolIcon Money24}" Appearance="Success" Command="{Binding SettleCommand}" />
               </StackPanel>
             </StackPanel>
           </ui:Card>

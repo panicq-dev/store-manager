@@ -4,7 +4,8 @@
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
     Title="Novo pedido" Width="560" SizeToContent="Height" MaxHeight="820"
-    WindowStartupLocation="CenterOwner" ResizeMode="NoResize" ExtendsContentIntoTitleBar="True" WindowBackdropType="None">
+    WindowStartupLocation="CenterOwner" ResizeMode="NoResize" ExtendsContentIntoTitleBar="True" WindowBackdropType="None"
+    FontSize="14" Background="{DynamicResource SM.PageBrush}">
   <StackPanel>
     <ui:TitleBar Title="Novo pedido" ShowMaximize="False" ShowMinimize="False" />
     <StackPanel Margin="24,0,24,20">
@@ -23,7 +24,7 @@
 
       <TextBlock Text="Cliente (busque por nome ou telefone)" Style="{StaticResource FieldLabel}" />
       <DockPanel>
-        <ui:Button DockPanel.Dock="Right" Content="Buscar" Command="{Binding SearchCustomersCommand}" Margin="6,0,0,0" />
+        <ui:Button DockPanel.Dock="Right" Content="Buscar" Icon="{ui:SymbolIcon Search24}" Command="{Binding SearchCustomersCommand}" Margin="6,0,0,0" />
         <ui:TextBox Text="{Binding Search, UpdateSourceTrigger=PropertyChanged}" PlaceholderText="Ex.: Maria ou 11999990000" />
       </DockPanel>
       <ListBox ItemsSource="{Binding Results}" SelectedItem="{Binding SelectedCustomer}" MaxHeight="140" Margin="0,6,0,0"
@@ -61,10 +62,10 @@
       <TextBlock Text="Observação do pedido" Style="{StaticResource FieldLabel}" />
       <ui:TextBox Text="{Binding Notes, UpdateSourceTrigger=PropertyChanged}" />
 
-      <TextBlock Text="{Binding Error}" Foreground="#C42B1C" TextWrapping="Wrap" Margin="0,8,0,0" />
+      <TextBlock Text="{Binding Error}" Foreground="{DynamicResource SM.DangerBrush}" TextWrapping="Wrap" Margin="0,8,0,0" />
       <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,16,0,0">
-        <ui:Button Content="Cancelar" IsCancel="True" Margin="0,0,8,0" />
-        <ui:Button Content="Abrir pedido" Appearance="Primary" IsDefault="True" Click="OnConfirm" />
+        <ui:Button Content="Cancelar" Icon="{ui:SymbolIcon Dismiss24}" IsCancel="True" Margin="0,0,8,0" Height="44" />
+        <ui:Button Content="Abrir pedido" Icon="{ui:SymbolIcon Checkmark24}" Appearance="Success" IsDefault="True" Click="OnConfirm" Height="44" FontWeight="SemiBold" />
       </StackPanel>
     </StackPanel>
   </StackPanel>

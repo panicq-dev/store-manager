@@ -4,10 +4,7 @@
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml">
   <DockPanel>
-    <TextBlock DockPanel.Dock="Top" Text="Usuários" Style="{StaticResource PageTitle}" />
-    <TextBlock DockPanel.Dock="Top" Text="{Binding RolesHelp}" Style="{StaticResource Muted}" Margin="0,-6,0,10" />
-    <TextBlock DockPanel.Dock="Top" Text="{Binding StatusMessage}" Foreground="#0F7B0F" Margin="0,0,0,6"
-               Visibility="{Binding StatusMessage, Converter={StaticResource NullToVisibility}}" />
+    <TextBlock DockPanel.Dock="Top" Text="{Binding RolesHelp}" Style="{StaticResource Muted}" Margin="0,0,0,10" />
     <Grid>
       <Grid.ColumnDefinitions>
         <ColumnDefinition Width="*" />

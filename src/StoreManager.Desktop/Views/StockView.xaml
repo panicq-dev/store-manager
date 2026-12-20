@@ -7,10 +7,7 @@
   <DockPanel>
     <DockPanel DockPanel.Dock="Top">
       <ui:Button DockPanel.Dock="Right" Content="Atualizar" Icon="{ui:SymbolIcon ArrowSync24}" Command="{Binding RefreshCommand}" VerticalAlignment="Top" />
-      <TextBlock Text="Estoque" Style="{StaticResource PageTitle}" />
     </DockPanel>
-    <TextBlock DockPanel.Dock="Top" Text="{Binding StatusMessage}" Foreground="#0F7B0F" Margin="0,0,0,6"
-               Visibility="{Binding StatusMessage, Converter={StaticResource NullToVisibility}}" />
 
     <TabControl>
       <!-- ITENS -->
@@ -24,7 +21,7 @@
           <DockPanel>
             <DockPanel DockPanel.Dock="Top" Margin="0,0,0,8">
               <ui:Button DockPanel.Dock="Right" Content="Novo item" Icon="{ui:SymbolIcon Add24}" Appearance="Primary" Command="{Binding NewItemCommand}" />
-              <CheckBox Content="Só abaixo do mínimo" IsChecked="{Binding OnlyBelowMinimum}" VerticalAlignment="Center" />
+              <CheckBox Content="Mostrar só o que está acabando" IsChecked="{Binding OnlyBelowMinimum}" VerticalAlignment="Center" />
               <TextBlock Margin="16,0,0,0" VerticalAlignment="Center"><Run Text="Valor em estoque:" /> <Run Text="{Binding TotalStockValue, StringFormat=C, Mode=OneWay}" FontWeight="SemiBold" /></TextBlock>
             </DockPanel>
             <DataGrid ItemsSource="{Binding Items}" SelectedItem="{Binding SelectedItem}">
@@ -32,7 +29,7 @@
                 <Style TargetType="DataGridRow" BasedOn="{StaticResource {x:Type DataGridRow}}">
                   <Style.Triggers>
                     <DataTrigger Binding="{Binding BelowMinimum}" Value="True">
-                      <Setter Property="Foreground" Value="#C42B1C" />
+                      <Setter Property="Foreground" Value="{DynamicResource SM.DangerBrush}" />
                     </DataTrigger>
                   </Style.Triggers>
                 </Style>
@@ -102,10 +99,10 @@
                   <TextBlock Text="Motivo" Style="{StaticResource FieldLabel}" />
                   <ui:TextBox Text="{Binding AdjustReason, UpdateSourceTrigger=PropertyChanged}" />
                   <UniformGrid Columns="4" Margin="0,10,0,0">
-                    <ui:Button Content="Entrada" Command="{Binding EntryCommand}" Margin="0,0,4,0" HorizontalAlignment="Stretch" />
-                    <ui:Button Content="Perda" Command="{Binding LossCommand}" Margin="0,0,4,0" HorizontalAlignment="Stretch" />
-                    <ui:Button Content="Inventário" Command="{Binding CountCommand}" Margin="0,0,4,0" HorizontalAlignment="Stretch" />
-                    <ui:Button Content="Produção" Command="{Binding ProductionCommand}" HorizontalAlignment="Stretch" />
+                    <ui:Button Content="Entrada" Icon="{ui:SymbolIcon ArrowCircleDown24}" Appearance="Success" ToolTip="Chegou mercadoria" Command="{Binding EntryCommand}" Margin="0,0,4,0" HorizontalAlignment="Stretch" />
+                    <ui:Button Content="Perda" Icon="{ui:SymbolIcon BoxDismiss24}" Appearance="Danger" ToolTip="Estragou, caiu, venceu" Command="{Binding LossCommand}" Margin="0,0,4,0" HorizontalAlignment="Stretch" />
+                    <ui:Button Content="Contagem" Icon="{ui:SymbolIcon ClipboardCheckmark24}" ToolTip="Contei e quero corrigir a quantidade" Command="{Binding CountCommand}" Margin="0,0,4,0" HorizontalAlignment="Stretch" />
+                    <ui:Button Content="Produção" Icon="{ui:SymbolIcon BoxCheckmark24}" ToolTip="Produzi na loja (ex.: massa de pastel)" Command="{Binding ProductionCommand}" HorizontalAlignment="Stretch" />
                   </UniformGrid>
                 </StackPanel>
               </ui:Card>
@@ -122,7 +119,7 @@
             <DatePicker SelectedDate="{Binding MovementsFrom}" Margin="0,0,12,0" />
             <TextBlock Text="até" VerticalAlignment="Center" Margin="0,0,6,0" />
             <DatePicker SelectedDate="{Binding MovementsTo}" Margin="0,0,12,0" />
-            <ui:Button Content="Filtrar" Command="{Binding LoadMovementsCommand}" />
+            <ui:Button Content="Filtrar" Icon="{ui:SymbolIcon Filter24}" Command="{Binding LoadMovementsCommand}" />
           </StackPanel>
           <DataGrid ItemsSource="{Binding Movements}">
             <DataGrid.Columns>
@@ -174,8 +171,8 @@
 
               <DockPanel Margin="0,12,0,4">
                 <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
-                  <ui:Button Content="+ Item" Command="{Binding AddPurchaseRowCommand}" Margin="0,0,6,0" />
-                  <ui:Button Content="Remover" Command="{Binding RemovePurchaseRowCommand}" />
+                  <ui:Button Content="Adicionar item" Icon="{ui:SymbolIcon Add24}" Command="{Binding AddPurchaseRowCommand}" Margin="0,0,6,0" />
+                  <ui:Button Content="Remover" Icon="{ui:SymbolIcon Delete24}" Appearance="Danger" Command="{Binding RemovePurchaseRowCommand}" />
                 </StackPanel>
                 <TextBlock Text="Itens" Style="{StaticResource SectionTitle}" />
               </DockPanel>
@@ -236,7 +233,7 @@
             <ui:TextBox Text="{Binding SupplierEmail, UpdateSourceTrigger=PropertyChanged}" />
             <TextBlock Text="Observações" Style="{StaticResource FieldLabel}" />
             <ui:TextBox Text="{Binding SupplierNotes, UpdateSourceTrigger=PropertyChanged}" AcceptsReturn="True" MinHeight="60" />
-            <ui:Button Content="Salvar" Appearance="Primary" Command="{Binding SaveSupplierCommand}" Margin="0,12,0,0" />
+            <ui:Button Content="Salvar" Icon="{ui:SymbolIcon Save24}" Appearance="Primary" Command="{Binding SaveSupplierCommand}" Margin="0,12,0,0" />
           </StackPanel>
         </Grid>
       </TabItem>

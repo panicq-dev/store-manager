@@ -4,7 +4,8 @@
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
     Title="Receber pagamento" Width="560" SizeToContent="Height"
-    WindowStartupLocation="CenterOwner" ResizeMode="NoResize" ExtendsContentIntoTitleBar="True" WindowBackdropType="None">
+    WindowStartupLocation="CenterOwner" ResizeMode="NoResize" ExtendsContentIntoTitleBar="True" WindowBackdropType="None"
+    FontSize="14" Background="{DynamicResource SM.PageBrush}">
   <StackPanel>
     <ui:TitleBar Title="Receber pagamento" ShowMaximize="False" ShowMinimize="False" />
     <StackPanel Margin="24,0,24,20">
@@ -32,18 +33,18 @@
         <ui:Button Content="R$ 100" Command="{Binding QuickAmountCommand}" CommandParameter="100" />
       </StackPanel>
 
-      <TextBlock Text="{Binding Change, StringFormat=Troco: {0:C}}" FontSize="20" FontWeight="SemiBold" Foreground="#0F7B0F" Margin="0,12,0,0" />
+      <TextBlock Text="{Binding Change, StringFormat=Troco: {0:C}}" FontSize="20" FontWeight="SemiBold" Foreground="{DynamicResource SM.SuccessBrush}" Margin="0,12,0,0" />
 
       <StackPanel Visibility="{Binding PixQr, Converter={StaticResource NullToVisibility}}" HorizontalAlignment="Center" Margin="0,12,0,0">
         <Image Source="{Binding PixQr}" Width="220" Height="220" />
         <TextBlock Text="Peça para o cliente escanear com o app do banco." Style="{StaticResource Muted}" TextAlignment="Center" />
-        <ui:Button Content="Copiar Pix copia e cola" Click="OnCopyPix" HorizontalAlignment="Center" Margin="0,6,0,0" />
+        <ui:Button Content="Copiar Pix copia e cola" Icon="{ui:SymbolIcon Copy24}" Click="OnCopyPix" HorizontalAlignment="Center" Margin="0,6,0,0" />
       </StackPanel>
 
-      <TextBlock Text="{Binding Error}" Foreground="#C42B1C" TextWrapping="Wrap" Margin="0,8,0,0" />
+      <TextBlock Text="{Binding Error}" Foreground="{DynamicResource SM.DangerBrush}" TextWrapping="Wrap" Margin="0,8,0,0" />
       <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,16,0,0">
-        <ui:Button Content="Cancelar" IsCancel="True" Margin="0,0,8,0" />
-        <ui:Button Content="Confirmar pagamento" Appearance="Primary" IsDefault="True" Click="OnConfirm" />
+        <ui:Button Content="Cancelar" Icon="{ui:SymbolIcon Dismiss24}" IsCancel="True" Margin="0,0,8,0" Height="48" />
+        <ui:Button Content="CONFIRMAR PAGAMENTO" Icon="{ui:SymbolIcon Money24}" Appearance="Success" IsDefault="True" Click="OnConfirm" Height="48" FontWeight="Bold" />
       </StackPanel>
     </StackPanel>
   </StackPanel>

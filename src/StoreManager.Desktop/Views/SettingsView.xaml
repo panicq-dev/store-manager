@@ -5,9 +5,6 @@
     xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml">
   <ScrollViewer VerticalScrollBarVisibility="Auto">
     <StackPanel>
-      <TextBlock Text="Configurações" Style="{StaticResource PageTitle}" />
-      <TextBlock Text="{Binding StatusMessage}" Foreground="#0F7B0F" Margin="0,0,0,8"
-                 Visibility="{Binding StatusMessage, Converter={StaticResource NullToVisibility}}" />
       <Grid>
         <Grid.ColumnDefinitions>
           <ColumnDefinition Width="*" />
@@ -84,7 +81,7 @@
               </Grid>
               <StackPanel Orientation="Horizontal" Margin="0,12,0,0">
                 <ui:Button Content="Salvar dados da loja" Icon="{ui:SymbolIcon Save24}" Appearance="Primary" Command="{Binding SaveStoreCommand}" Margin="0,0,8,0" />
-                <ui:Button Content="Criar cardápio de exemplo" Command="{Binding SeedDemoCommand}" />
+                <ui:Button Content="Criar cardápio de exemplo" Icon="{ui:SymbolIcon Food24}" Appearance="Secondary" Command="{Binding SeedDemoCommand}" ToolTip="Cria produtos de açaí e pastel para você testar" />
               </StackPanel>
             </StackPanel>
           </StackPanel>
@@ -102,12 +99,12 @@
                        Text="Escolha a impressora instalada no Windows ou digite ip:porta para impressora de rede (ex.: 192.168.0.50:9100)." />
             <TextBlock Text="Impressora do cupom" Style="{StaticResource FieldLabel}" />
             <DockPanel>
-              <ui:Button DockPanel.Dock="Right" Content="Testar" Command="{Binding TestReceiptCommand}" Margin="6,0,0,0" />
+              <ui:Button DockPanel.Dock="Right" Content="Testar" Icon="{ui:SymbolIcon Print24}" Command="{Binding TestReceiptCommand}" Margin="6,0,0,0" />
               <ComboBox ItemsSource="{Binding Printers}" IsEditable="True" Text="{Binding ReceiptPrinter, UpdateSourceTrigger=PropertyChanged}" />
             </DockPanel>
             <TextBlock Text="Impressora da cozinha (vazio = a mesma do cupom)" Style="{StaticResource FieldLabel}" />
             <DockPanel>
-              <ui:Button DockPanel.Dock="Right" Content="Testar" Command="{Binding TestKitchenCommand}" Margin="6,0,0,0" />
+              <ui:Button DockPanel.Dock="Right" Content="Testar" Icon="{ui:SymbolIcon Print24}" Command="{Binding TestKitchenCommand}" Margin="6,0,0,0" />
               <ComboBox ItemsSource="{Binding Printers}" IsEditable="True" Text="{Binding KitchenPrinter, UpdateSourceTrigger=PropertyChanged}" />
             </DockPanel>
             <Grid>

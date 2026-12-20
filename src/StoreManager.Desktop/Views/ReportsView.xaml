@@ -19,7 +19,6 @@
   </UserControl.Resources>
   <ScrollViewer VerticalScrollBarVisibility="Auto">
     <StackPanel>
-      <TextBlock Text="Relatórios e comparação de períodos" Style="{StaticResource PageTitle}" />
       <WrapPanel Margin="0,0,0,8">
         <ComboBox ItemsSource="{Binding Presets}" SelectedItem="{Binding SelectedPreset}" Width="170" Margin="0,0,12,0" />
         <TextBlock Text="De" VerticalAlignment="Center" Margin="0,0,6,0" />
@@ -32,11 +31,10 @@
           <TextBlock Text="até" VerticalAlignment="Center" Margin="0,0,6,0" />
           <DatePicker SelectedDate="{Binding CompareTo}" Margin="0,0,12,0" />
         </StackPanel>
-        <ui:Button Content="Gerar" Appearance="Primary" Command="{Binding ApplyCommand}" Margin="0,0,8,0" />
-        <ui:Button Content="Exportar CSV" Command="{Binding ExportCsvCommand}" />
+        <ui:Button Content="Ver relatório" Icon="{ui:SymbolIcon DataTrending24}" Appearance="Primary" Command="{Binding ApplyCommand}" Margin="0,0,8,0" />
+        <ui:Button Content="Salvar planilha (Excel)" Icon="{ui:SymbolIcon ArrowExport24}" Command="{Binding ExportCsvCommand}" ToolTip="Salva um arquivo CSV que abre no Excel" />
       </WrapPanel>
       <TextBlock Text="{Binding ComparedLabel}" Style="{StaticResource Muted}" Margin="0,0,0,4" />
-      <TextBlock Text="{Binding StatusMessage}" Foreground="#0F7B0F" Visibility="{Binding StatusMessage, Converter={StaticResource NullToVisibility}}" />
 
       <UniformGrid Columns="5" Margin="0,8,0,12">
         <ui:Card Margin="0,0,8,0">

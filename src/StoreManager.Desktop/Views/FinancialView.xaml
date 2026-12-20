@@ -6,11 +6,8 @@
     xmlns:enums="clr-namespace:StoreManager.Domain.Enums;assembly=StoreManager.Domain"
     x:Name="Root">
   <DockPanel>
-    <TextBlock DockPanel.Dock="Top" Text="Financeiro" Style="{StaticResource PageTitle}" />
-    <TextBlock DockPanel.Dock="Top" Style="{StaticResource Muted}" Margin="0,-8,0,8"
+    <TextBlock DockPanel.Dock="Top" Style="{StaticResource Muted}" Margin="0,0,0,8"
                Text="Contas a pagar e a receber. As vendas do PDV entram sozinhas nos relatórios; aqui ficam as outras entradas e saídas." />
-    <TextBlock DockPanel.Dock="Top" Text="{Binding StatusMessage}" Foreground="#0F7B0F" Margin="0,0,0,6"
-               Visibility="{Binding StatusMessage, Converter={StaticResource NullToVisibility}}" />
     <Grid>
       <Grid.ColumnDefinitions>
         <ColumnDefinition Width="*" />
@@ -23,20 +20,20 @@
           <DatePicker SelectedDate="{Binding From}" Margin="0,0,8,0" />
           <TextBlock Text="até" VerticalAlignment="Center" Margin="0,0,6,0" />
           <DatePicker SelectedDate="{Binding To}" Margin="0,0,8,0" />
-          <ui:Button Content="Filtrar" Command="{Binding FilterCommand}" Margin="0,0,12,0" />
+          <ui:Button Content="Filtrar" Icon="{ui:SymbolIcon Filter24}" Command="{Binding FilterCommand}" Margin="0,0,12,0" />
           <CheckBox Content="Só vencidas" IsChecked="{Binding OnlyOverdue}" Margin="0,0,12,0" />
           <ui:Button Content="Novo lançamento" Icon="{ui:SymbolIcon Add24}" Appearance="Primary" Command="{Binding NewCommand}" />
         </WrapPanel>
         <UniformGrid DockPanel.Dock="Top" Columns="3" Margin="0,0,0,8">
-          <TextBlock><Run Text="Receitas:" /> <Run Text="{Binding TotalIncome, StringFormat=C, Mode=OneWay}" FontWeight="SemiBold" Foreground="#0F7B0F" /></TextBlock>
-          <TextBlock><Run Text="Despesas:" /> <Run Text="{Binding TotalExpense, StringFormat=C, Mode=OneWay}" FontWeight="SemiBold" Foreground="#C42B1C" /></TextBlock>
+          <TextBlock><Run Text="Receitas:" /> <Run Text="{Binding TotalIncome, StringFormat=C, Mode=OneWay}" FontWeight="SemiBold" Foreground="{DynamicResource SM.SuccessBrush}" /></TextBlock>
+          <TextBlock><Run Text="Despesas:" /> <Run Text="{Binding TotalExpense, StringFormat=C, Mode=OneWay}" FontWeight="SemiBold" Foreground="{DynamicResource SM.DangerBrush}" /></TextBlock>
           <TextBlock><Run Text="A pagar:" /> <Run Text="{Binding PendingExpense, StringFormat=C, Mode=OneWay}" FontWeight="SemiBold" /></TextBlock>
         </UniformGrid>
         <DataGrid ItemsSource="{Binding Entries}" SelectedItem="{Binding Selected}">
           <DataGrid.RowStyle>
             <Style TargetType="DataGridRow" BasedOn="{StaticResource {x:Type DataGridRow}}">
               <Style.Triggers>
-                <DataTrigger Binding="{Binding Overdue}" Value="True"><Setter Property="Foreground" Value="#C42B1C" /></DataTrigger>
+                <DataTrigger Binding="{Binding Overdue}" Value="True"><Setter Property="Foreground" Value="{DynamicResource SM.DangerBrush}" /></DataTrigger>
                 <DataTrigger Binding="{Binding Status}" Value="{x:Static enums:FinancialEntryStatus.Cancelado}"><Setter Property="Opacity" Value="0.45" /></DataTrigger>
               </Style.Triggers>
             </Style>
@@ -51,7 +48,7 @@
             <DataGridTemplateColumn Width="90">
               <DataGridTemplateColumn.CellTemplate>
                 <DataTemplate>
-                  <ui:Button Content="Pagar" Padding="8,2" Command="{Binding DataContext.PayCommand, ElementName=Root}" CommandParameter="{Binding}">
+                  <ui:Button Content="Pagar" Icon="{ui:SymbolIcon Checkmark24}" Appearance="Success" Padding="8,2" Command="{Binding DataContext.PayCommand, ElementName=Root}" CommandParameter="{Binding}">
                     <ui:Button.Style>
                       <Style TargetType="ui:Button" BasedOn="{StaticResource {x:Type ui:Button}}">
                         <Setter Property="Visibility" Value="Collapsed" />
@@ -100,7 +97,7 @@
           <ui:TextBox Text="{Binding Notes, UpdateSourceTrigger=PropertyChanged}" AcceptsReturn="True" MinHeight="50" />
           <StackPanel Orientation="Horizontal" Margin="0,12,0,0">
             <ui:Button Content="Salvar" Icon="{ui:SymbolIcon Save24}" Appearance="Primary" Command="{Binding SaveCommand}" Margin="0,0,8,0" />
-            <ui:Button Content="Cancelar lançamento" Command="{Binding CancelEntryCommand}"
+            <ui:Button Content="Cancelar lançamento" Icon="{ui:SymbolIcon DismissCircle24}" Appearance="Danger" Command="{Binding CancelEntryCommand}"
                        Visibility="{Binding Selected, Converter={StaticResource NullToVisibility}}" />
           </StackPanel>
         </StackPanel>
