@@ -41,13 +41,13 @@
             </Style>
           </DataGrid.RowStyle>
           <DataGrid.Columns>
-            <DataGridTextColumn Header="Vencimento" Binding="{Binding DueDate, StringFormat=dd/MM/yyyy}" Width="95" />
-            <DataGridTextColumn Header="Tipo" Binding="{Binding Type, Converter={StaticResource EnumLabel}}" Width="75" />
-            <DataGridTextColumn Header="Descrição" Binding="{Binding Description}" Width="*" MinWidth="160" />
+            <DataGridTextColumn Header="Vencimento" Binding="{Binding DueDate, StringFormat=dd/MM/yyyy}" Width="108" />
+            <DataGridTextColumn Header="Tipo" Binding="{Binding Type, Converter={StaticResource EnumLabel}}" Width="88" />
+            <DataGridTextColumn Header="Descrição" Binding="{Binding Description}" Width="*" MinWidth="140" />
             <DataGridTextColumn Header="Categoria" Binding="{Binding Category}" Width="110" />
             <DataGridTextColumn Header="Valor" Binding="{Binding Amount, StringFormat=C}" Width="100" />
             <DataGridTextColumn Header="Situação" Binding="{Binding Status, Converter={StaticResource EnumLabel}}" Width="85" />
-            <DataGridTemplateColumn Width="90">
+            <DataGridTemplateColumn Width="110">
               <DataGridTemplateColumn.CellTemplate>
                 <DataTemplate>
                   <ui:Button Content="Pagar" Icon="{ui:SymbolIcon Checkmark24}" Appearance="Success" Padding="8,2" Command="{Binding DataContext.PayCommand, ElementName=Root}" CommandParameter="{Binding}">
