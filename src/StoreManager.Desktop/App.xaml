@@ -19,7 +19,7 @@
       <conv:VisibleIf x:Key="Show" />
       <conv:VisibleIf x:Key="Hide" Invert="True" />
       <conv:PhotoConverter x:Key="Photo" />
-      <conv:LabelConverter x:Key="Label" />
+      <conv:LabelConverter x:Key="LabelOf" />
       <conv:ChangeConverter x:Key="Change" />
       <conv:EnumIsConverter x:Key="EnumIs" />
 
