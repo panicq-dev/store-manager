@@ -266,4 +266,14 @@ public sealed class StoreServiceTests : IDisposable
         _store.AddToTab(12, [new SaleLine(null, "Suco", 6m, 1)], OrderType.Mesa, null, "x"); // reabre o número
         Assert.NotNull(_store.FindOpenTab(12));
     }
+
+    [Fact]
+    public void Tab_keeps_discount()
+    {
+        var p = _store.SaveProduct(null, "Suco", null, 10m, null, false, true, null);
+        var first = _store.AddToTab(30, [new SaleLine(p.Id, p.Name, 10m, 2)], OrderType.Mesa, null, null, discount: 2m);
+        Assert.Equal(18m, first.Total);
+        var second = _store.AddToTab(30, [new SaleLine(p.Id, p.Name, 10m, 1)], OrderType.Mesa, null, null, discount: 1m);
+        Assert.Equal(27m, second.Total);
+    }
 }

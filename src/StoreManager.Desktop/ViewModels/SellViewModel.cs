@@ -91,7 +91,7 @@ public sealed partial class SellViewModel : ObservableObject, IPage
     [ObservableProperty] private Customer? _linkedCustomer;
 
     public string OrderTitle => EditingTab is { } t ? $"Comanda {t}" : EditingNumber is { } n ? $"Pedido #{n:000}" : "Novo pedido";
-    public string TabButtonText => EditingTab is { } t ? $"Salvar na comanda {t}" : "Lançar na comanda";
+    public string TabButtonText => EditingTab is { } t ? $"Comanda {t}" : "Na comanda";
     public string OrderSubtitle => Labels.Of(Type) + (string.IsNullOrWhiteSpace(CustomerName) ? string.Empty : $" · {CustomerName}");
 
     /// <summary>O que escrever no campo de cliente, conforme o tipo.</summary>
@@ -373,7 +373,7 @@ public sealed partial class SellViewModel : ObservableObject, IPage
             var opening = EditingId is not null || _store.FindOpenTab(number) is null;
             var sale = EditingId is not null
                 ? _store.SaveSale(EditingId, Type, CustomerName, Items(), Discount, _session.User?.Name, customerId: LinkedCustomer?.Id, tabNumber: number)
-                : _store.AddToTab(number, Items(), Type, CustomerName, _session.User?.Name, LinkedCustomer?.Id);
+                : _store.AddToTab(number, Items(), Type, CustomerName, _session.User?.Name, LinkedCustomer?.Id, Discount);
             ShowToast(opening
                 ? $"Comanda {number} aberta. Total: {sale.Total:C}"
                 : $"Itens lançados na comanda {number}. Total até agora: {sale.Total:C}");

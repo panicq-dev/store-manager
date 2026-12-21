@@ -5,7 +5,7 @@
     xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
     xmlns:d="clr-namespace:StoreManager.Desktop.Views.Dialogs"
     Title="Produto">
-  <Border Style="{StaticResource DialogCard}" Width="760">
+  <Border Style="{StaticResource DialogCard}" Width="820">
     <StackPanel>
       <DockPanel Margin="0,0,0,18">
         <Button DockPanel.Dock="Right" Style="{StaticResource IconButton}" Click="OnCancel" ToolTip="Fechar" VerticalAlignment="Top">
@@ -43,10 +43,10 @@
           </Button>
           <UniformGrid Columns="2" Margin="0,10,0,0">
             <Button Style="{StaticResource BaseButton}" Margin="0,0,6,0" Click="OnPickPhoto">
-              <StackPanel Orientation="Horizontal"><ui:SymbolIcon Symbol="Image24" FontSize="16" Margin="0,0,6,0" /><TextBlock Text="Escolher foto" /></StackPanel>
+              <StackPanel Orientation="Horizontal"><ui:SymbolIcon Symbol="Image24" FontSize="16" Margin="0,0,6,0" /><TextBlock Text="Escolher" /></StackPanel>
             </Button>
             <Button x:Name="RemovePhotoButton" Style="{StaticResource DangerButton}" Click="OnRemovePhoto">
-              <StackPanel Orientation="Horizontal"><ui:SymbolIcon Symbol="Delete24" FontSize="16" Margin="0,0,6,0" /><TextBlock Text="Tirar foto" /></StackPanel>
+              <StackPanel Orientation="Horizontal"><ui:SymbolIcon Symbol="Delete24" FontSize="16" Margin="0,0,6,0" /><TextBlock Text="Tirar" /></StackPanel>
             </Button>
           </UniformGrid>
           <TextBlock Text="Dica: foto quadrada, de cima ou de lado, com fundo limpo." Style="{StaticResource Subtle}" FontSize="12" Margin="2,10,0,0" />
@@ -90,7 +90,7 @@
                 <ui:SymbolIcon Symbol="DrinkToGo24" FontSize="20" Foreground="{DynamicResource PrimaryText}" />
               </Border>
               <StackPanel VerticalAlignment="Center">
-                <TextBlock Text="Montagem (tamanhos, complementos)" FontWeight="Bold" Foreground="{DynamicResource Ink}" />
+                <TextBlock Text="Montagem" FontWeight="Bold" Foreground="{DynamicResource Ink}" />
                 <TextBlock x:Name="OptionsSummary" Style="{StaticResource Subtle}" FontSize="13" TextWrapping="Wrap" />
               </StackPanel>
             </DockPanel>

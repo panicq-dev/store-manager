@@ -7,5 +7,10 @@ namespace StoreManager.Desktop.Services;
 /// </summary>
 public static class LicenseKey
 {
-    public const string PublicKey = "";
+    public const string PublicKey = """
+        -----BEGIN PUBLIC KEY-----
+        MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEdqaEWQPBSgHFCG1gfBUCwj8v71qh
+        yzMzuZGfFN+tlb/RvpAw4kiK8uIv1cSJ5IVjap5jda+02E3Vl77yo4VcQw==
+        -----END PUBLIC KEY-----
+        """;
 }

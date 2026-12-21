@@ -128,7 +128,7 @@
                                     ToolTip="Tirar esta opção" Foreground="{DynamicResource Muted}">
                               <ui:SymbolIcon Symbol="Dismiss24" FontSize="13" />
                             </Button>
-                            <Grid DockPanel.Dock="Right" Width="100">
+                            <Grid DockPanel.Dock="Right" Width="128">
                               <TextBox Style="{StaticResource Field}" Margin="0" Height="40" Padding="30,0,8,0" Tag="grátis"
                                        Text="{Binding Price, UpdateSourceTrigger=PropertyChanged}" />
                               <TextBlock Text="R$" Style="{StaticResource Subtle}" FontSize="12" Margin="10,0,0,0" VerticalAlignment="Center" IsHitTestVisible="False" />

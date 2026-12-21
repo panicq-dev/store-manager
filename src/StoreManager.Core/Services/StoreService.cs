@@ -263,12 +263,13 @@ public sealed class StoreService(string dbPath, string photosFolder)
     /// <summary>
     /// Lança itens na comanda: se ela já está aberta, soma aos itens que já estavam; senão abre a comanda.
     /// </summary>
-    public Sale AddToTab(int number, IEnumerable<SaleLine> items, OrderType type, string? customerName, string? userName, int? customerId = null)
+    public Sale AddToTab(int number, IEnumerable<SaleLine> items, OrderType type, string? customerName, string? userName, int? customerId = null,
+        decimal discount = 0)
     {
         if (number <= 0) throw new StoreException("Digite o número da comanda (ex.: 12).");
         var open = FindOpenTab(number);
         if (open is null)
-            return SaveSale(null, type, customerName, items, 0, userName, customerId: customerId, tabNumber: number);
+            return SaveSale(null, type, customerName, items, discount, userName, customerId: customerId, tabNumber: number);
         var merged = open.Items.Select(i => new SaleLine(i.ProductId, i.ProductName, i.UnitPrice, i.Quantity, i.Options, i.Notes)).ToList();
         foreach (var line in items)
         {
@@ -278,7 +279,7 @@ public sealed class StoreService(string dbPath, string photosFolder)
             else merged.Add(line);
         }
         return SaveSale(open.Id, open.Type, string.IsNullOrWhiteSpace(customerName) ? open.CustomerName : customerName, merged,
-            open.Discount, userName, customerId: customerId ?? open.CustomerId);
+            open.Discount + Math.Max(0, discount), userName, customerId: customerId ?? open.CustomerId);
     }
 
     public List<Sale> GetOpenSales()

@@ -23,12 +23,17 @@ public sealed partial class BuildChoice(BuildGroup group, int index, OptionItem 
 /// <summary>Um grupo na tela de montar (ex.: "Complementos grátis · 2 de 3").</summary>
 public sealed partial class BuildGroup : ObservableObject
 {
-    public BuildGroup(OptionGroup source)
+    public BuildGroup(OptionGroup source, decimal basePrice)
     {
         Source = source;
+        _basePrice = basePrice;
         Items = source.Items.Select((item, i) => new BuildChoice(this, i, item)).ToList();
         Refresh();
     }
+
+    private readonly decimal _basePrice;
+    /// <summary>Escolha 1 obrigatória (ex.: tamanho): mostra o preço final, e não "+R$" ou "grátis".</summary>
+    private bool ShowsFinalPrice => Source.Max == 1 && Source.Min >= 1;
 
     public OptionGroup Source { get; }
     public List<BuildChoice> Items { get; }
@@ -71,7 +76,12 @@ public sealed partial class BuildGroup : ObservableObject
             // Grátis se não tem preço, ou se ainda cabe nos grátis do grupo.
             var position = item.IsChosen ? Chosen.IndexOf(item.Index) : count;
             item.IsFree = item.Price == 0 || position < Source.FreeCount;
-            item.PriceText = item.IsFree ? "grátis" : $"+ {item.Price:C}";
+            if (ShowsFinalPrice)
+            {
+                item.IsFree = false;
+                item.PriceText = (_basePrice + item.Price).ToString("C");
+            }
+            else item.PriceText = item.IsFree ? "grátis" : $"+ {item.Price:C}";
         }
         var parts = new List<string>();
         if (Source.Max > 1) parts.Add($"{count} de {Source.Max}");

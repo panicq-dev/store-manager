@@ -76,7 +76,7 @@ public partial class ProductDialog : DialogWindow
     {
         var groups = ProductOptions.Parse(_optionsJson);
         OptionsSummary.Text = groups.Count == 0
-            ? "Não tem. Ligue para montar na hora de vender (ex.: açaí com complementos)."
+            ? "Sem montagem. Use para escolher tamanho, complementos e adicionais na venda (ex.: açaí)."
             : string.Join(" · ", groups.Select(g => $"{g.Name} ({g.Items.Count})"));
         OptionsButtonText.Text = groups.Count == 0 ? "Configurar" : "Editar";
     }

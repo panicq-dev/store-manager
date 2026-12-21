@@ -64,7 +64,7 @@
               <DockPanel>
                 <TextBlock x:Name="TotalText" DockPanel.Dock="Right" FontWeight="Bold" VerticalAlignment="Center" Margin="16,0,0,0" />
                 <StackPanel Orientation="Horizontal">
-                  <ui:SymbolIcon Symbol="CartAdd24" FontSize="20" Margin="0,0,10,0" />
+                  <ui:SymbolIcon Symbol="Cart24" FontSize="20" Margin="0,0,10,0" />
                   <TextBlock x:Name="AddLabel" Text="Adicionar ao pedido" VerticalAlignment="Center" />
                 </StackPanel>
               </DockPanel>

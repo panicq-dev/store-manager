@@ -20,7 +20,7 @@ public partial class BuildItemDialog : DialogWindow
     {
         InitializeComponent();
         _product = product;
-        _groups = ProductOptions.Parse(product.OptionsJson).Select(g => new BuildGroup(g)).ToList();
+        _groups = ProductOptions.Parse(product.OptionsJson).Select(g => new BuildGroup(g, product.Price)).ToList();
         GroupsList.ItemsSource = _groups;
         NameText.Text = product.Name;
         BaseText.Text = $"A partir de {product.Price:C}" + (string.IsNullOrWhiteSpace(product.Description) ? "" : $" · {product.Description}");
