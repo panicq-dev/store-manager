@@ -9,7 +9,10 @@ using StoreManager.Desktop.Services;
 
 namespace StoreManager.Desktop.ViewModels;
 
-public enum Period { Hoje, Ontem, Semana, Mes, MesPassado }
+public enum Period { Hoje, Ontem, Semana, Mes, MesPassado, Personalizado }
+
+/// <summary>Opção de horário (null = sem limite).</summary>
+public sealed record HourOption(string Label, int? Hour);
 
 /// <summary>Linha com barra proporcional (mais vendidos, formas de pagamento).</summary>
 public sealed record BarRow(string Label, string Detail, string Value, double Ratio);
@@ -41,7 +44,49 @@ public sealed partial class SummaryViewModel(StoreService store) : ObservableObj
     [ObservableProperty] private string _expenseAmount = string.Empty;
     [ObservableProperty] private DateTime _expenseDate = DateTime.Today;
 
-    partial void OnPeriodChanged(Period value) => Load();
+    // Comparar à vontade: dois períodos quaisquer e, se quiser, só um horário do dia
+    [ObservableProperty] private DateTime _customFrom = DateTime.Today.AddDays(-6);
+    [ObservableProperty] private DateTime _customTo = DateTime.Today;
+    [ObservableProperty] private DateTime _compareFrom = DateTime.Today.AddDays(-13);
+    [ObservableProperty] private DateTime _compareTo = DateTime.Today.AddDays(-7);
+    [ObservableProperty] private HourOption _hourFrom = AllFromHours[0];
+    [ObservableProperty] private HourOption _hourTo = AllToHours[0];
+
+    private static readonly IReadOnlyList<HourOption> AllFromHours =
+        [new("Dia todo", null), .. Enumerable.Range(0, 24).Select(h => new HourOption($"{h}h", h))];
+    private static readonly IReadOnlyList<HourOption> AllToHours =
+        [new("Fim do dia", null), .. Enumerable.Range(1, 23).Select(h => new HourOption($"{h}h", h))];
+    public IReadOnlyList<HourOption> FromHours => AllFromHours;
+    public IReadOnlyList<HourOption> ToHours => AllToHours;
+
+    public bool IsCustom => Period == Period.Personalizado;
+
+    private bool _loading;
+    partial void OnPeriodChanged(Period value) { OnPropertyChanged(nameof(IsCustom)); Load(); }
+    partial void OnCustomFromChanged(DateTime value) => LoadIfCustom();
+    partial void OnCustomToChanged(DateTime value) => LoadIfCustom();
+    partial void OnCompareFromChanged(DateTime value) => LoadIfCustom();
+    partial void OnCompareToChanged(DateTime value) => LoadIfCustom();
+    partial void OnHourFromChanged(HourOption value) => Load();
+    partial void OnHourToChanged(HourOption value) => Load();
+    private void LoadIfCustom() { if (IsCustom) Load(); }
+
+    /// <summary>Atalho: o período de comparação vira o mesmo tamanho, logo antes.</summary>
+    [RelayCommand]
+    private void CompareWithPrevious()
+    {
+        var (from, to) = StoreService.PreviousPeriod(DateOnly.FromDateTime(CustomFrom), DateOnly.FromDateTime(CustomTo));
+        CompareFrom = from.ToDateTime(TimeOnly.MinValue);
+        CompareTo = to.ToDateTime(TimeOnly.MinValue);
+    }
+
+    /// <summary>Atalho: mesmos dias, uma semana antes (ex.: este sábado x sábado passado).</summary>
+    [RelayCommand]
+    private void CompareWithLastWeek()
+    {
+        CompareFrom = CustomFrom.AddDays(-7);
+        CompareTo = CustomTo.AddDays(-7);
+    }
 
     private (DateOnly From, DateOnly To) Range()
     {
@@ -53,30 +98,50 @@ public sealed partial class SummaryViewModel(StoreService store) : ObservableObj
             Period.Semana => (today.AddDays(-6), today),
             Period.Mes => (monthStart, today),
             Period.MesPassado => (monthStart.AddMonths(-1), monthStart.AddDays(-1)),
+            Period.Personalizado => Ordered(CustomFrom, CustomTo),
             _ => (today, today)
         };
     }
 
+    private static (DateOnly, DateOnly) Ordered(DateTime a, DateTime b)
+    {
+        var (x, y) = (DateOnly.FromDateTime(a), DateOnly.FromDateTime(b));
+        return x <= y ? (x, y) : (y, x);
+    }
+
     public void Load()
     {
+        if (_loading) return;
+        _loading = true;
+        try { LoadCore(); }
+        finally { _loading = false; }
+    }
+
+    private void LoadCore()
+    {
         var (from, to) = Range();
+        var h1 = HourFrom.Hour;
+        var h2 = HourTo.Hour;
+        if (h1 is not null && h2 is not null && h2 <= h1) h2 = null;
         var (pFrom, pTo) = Period switch
         {
+            Period.Personalizado => Ordered(CompareFrom, CompareTo),
             // mês atual compara com os mesmos dias do mês anterior; mês passado com o anterior a ele
             Period.Mes => (from.AddMonths(-1), to.AddMonths(-1)),
             Period.MesPassado => (from.AddMonths(-1), from.AddDays(-1)),
             _ => StoreService.PreviousPeriod(from, to)
         };
-        var now = store.Summarize(from, to);
-        var before = store.Summarize(pFrom, pTo);
+        var now = store.Summarize(from, to, h1, h2);
+        var before = store.Summarize(pFrom, pTo, h1, h2);
         Current = now;
         RevenueChange = StoreService.PercentChange(now.Revenue, before.Revenue);
         OrdersChange = StoreService.PercentChange(now.SalesCount, before.SalesCount);
         ProfitPositive = now.Profit >= 0;
         RangeText = from == to ? from.ToString("dddd, dd/MM/yyyy") : $"{from:dd/MM} até {to:dd/MM/yyyy}";
-        CompareText = pFrom == pTo ? $"comparado a {pFrom:dd/MM}" : $"comparado a {pFrom:dd/MM}–{pTo:dd/MM}";
+        CompareText = (pFrom == pTo ? $"comparado a {pFrom:dd/MM}" : $"comparado a {pFrom:dd/MM}–{pTo:dd/MM}")
+                      + (h1 is null && h2 is null ? string.Empty : $" · só das {h1 ?? 0}h às {h2 ?? 24}h");
 
-        BuildCharts(from, to, pFrom, pTo, now.Revenue, before.Revenue);
+        BuildCharts(from, to, pFrom, pTo, now.Revenue, before.Revenue, h1, h2);
 
         Top.Clear();
         var maxQty = now.TopProducts.Count == 0 ? 1 : now.TopProducts.Max(p => p.Quantity);
@@ -95,20 +160,33 @@ public sealed partial class SummaryViewModel(StoreService store) : ObservableObj
     private static readonly System.Globalization.CultureInfo PtBr = System.Globalization.CultureInfo.GetCultureInfo("pt-BR");
 
     /// <summary>Gráfico do período (atual x anterior) e dos últimos 6 meses.</summary>
-    private void BuildCharts(DateOnly from, DateOnly to, DateOnly pFrom, DateOnly pTo, decimal revenue, decimal previous)
+    private void BuildCharts(DateOnly from, DateOnly to, DateOnly pFrom, DateOnly pTo, decimal revenue, decimal previous, int? h1, int? h2)
     {
-        var a = store.RevenueSeries(from, to).Select(v => (double)v).ToList();
-        var b = store.RevenueSeries(pFrom, pTo).Select(v => (double)v).ToList();
+        var oneDay = from == to && pFrom == pTo;
+        var a = store.RevenueSeries(from, to, h1, h2).Select(v => (double)v).ToList();
+        var b = store.RevenueSeries(pFrom, pTo, h1, h2).Select(v => (double)v).ToList();
+        var mixed = (from == to) != (pFrom == pTo); // um dia contra vários dias: compara só o total
+        if (mixed)
+        {
+            a = [a.Sum()];
+            b = [b.Sum()];
+        }
         while (b.Count < a.Count) b.Add(0); // mês com menos dias
         if (b.Count > a.Count) b = b.Take(a.Count).ToList();
 
         List<string> labels, tips;
-        if (from == to)
+        if (mixed)
+        {
+            labels = ["Total"];
+            tips = ["Total de cada período"];
+            ChartTitle = "Total vendido";
+        }
+        else if (oneDay)
         {
             // Por hora: mostra só do primeiro ao último horário com venda (no mínimo 8h às 20h)
             var used = Enumerable.Range(0, 24).Where(h => a[h] > 0 || b[h] > 0).ToList();
-            var first = Math.Min(used.DefaultIfEmpty(8).Min(), 8);
-            var last = Math.Max(used.DefaultIfEmpty(20).Max(), 20);
+            var first = h1 ?? Math.Min(used.DefaultIfEmpty(8).Min(), 8);
+            var last = h2 is { } end ? end - 1 : Math.Max(used.DefaultIfEmpty(20).Max(), 20);
             a = a.Skip(first).Take(last - first + 1).ToList();
             b = b.Skip(first).Take(last - first + 1).ToList();
             labels = Enumerable.Range(first, a.Count).Select(h => $"{h}h").ToList();
