@@ -17,6 +17,78 @@ namespace StoreManager.Core.Data.Migrations
 #pragma warning disable 612, 618
             modelBuilder.HasAnnotation("ProductVersion", "10.0.16");
 
+            modelBuilder.Entity("StoreManager.Core.Data.CashMovement", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER");
+
+                    b.Property<double>("Amount")
+                        .HasColumnType("REAL");
+
+                    b.Property<int>("CashSessionId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("TEXT");
+
+                    b.Property<int>("Kind")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("Reason")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("UserName")
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CashSessionId");
+
+                    b.ToTable("CashMovements");
+                });
+
+            modelBuilder.Entity("StoreManager.Core.Data.CashSession", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER");
+
+                    b.Property<DateTime?>("ClosedAt")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("ClosedBy")
+                        .HasColumnType("TEXT");
+
+                    b.Property<double>("CountedCash")
+                        .HasColumnType("REAL");
+
+                    b.Property<double>("ExpectedCash")
+                        .HasColumnType("REAL");
+
+                    b.Property<string>("Notes")
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime>("OpenedAt")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("OpenedBy")
+                        .HasColumnType("TEXT");
+
+                    b.Property<double>("OpeningAmount")
+                        .HasColumnType("REAL");
+
+                    b.Property<double>("SalesTotal")
+                        .HasColumnType("REAL");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ClosedAt");
+
+                    b.ToTable("CashSessions");
+                });
+
             modelBuilder.Entity("StoreManager.Core.Data.Category", b =>
                 {
                     b.Property<int>("Id")
@@ -278,6 +350,15 @@ namespace StoreManager.Core.Data.Migrations
                     b.ToTable("Users");
                 });
 
+            modelBuilder.Entity("StoreManager.Core.Data.CashMovement", b =>
+                {
+                    b.HasOne("StoreManager.Core.Data.CashSession", null)
+                        .WithMany("Movements")
+                        .HasForeignKey("CashSessionId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("StoreManager.Core.Data.Product", b =>
                 {
                     b.HasOne("StoreManager.Core.Data.Category", "Category")
@@ -305,6 +386,11 @@ namespace StoreManager.Core.Data.Migrations
                         .HasForeignKey("SaleId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
+                });
+
+            modelBuilder.Entity("StoreManager.Core.Data.CashSession", b =>
+                {
+                    b.Navigation("Movements");
                 });
 
             modelBuilder.Entity("StoreManager.Core.Data.Category", b =>

@@ -11,6 +11,8 @@ public sealed class StoreDb(DbContextOptions<StoreDb> options) : DbContext(optio
     public DbSet<Sale> Sales => Set<Sale>();
     public DbSet<SaleItem> SaleItems => Set<SaleItem>();
     public DbSet<Customer> Customers => Set<Customer>();
+    public DbSet<CashSession> CashSessions => Set<CashSession>();
+    public DbSet<CashMovement> CashMovements => Set<CashMovement>();
     public DbSet<Expense> Expenses => Set<Expense>();
     public DbSet<User> Users => Set<User>();
     public DbSet<Setting> Settings => Set<Setting>();
@@ -46,6 +48,18 @@ public sealed class StoreDb(DbContextOptions<StoreDb> options) : DbContext(optio
             e.Property(i => i.UnitPrice).HasConversion<double>();
             e.Ignore(i => i.Total);
         });
+        b.Entity<CashSession>(e =>
+        {
+            e.Property(c => c.OpeningAmount).HasConversion<double>();
+            e.Property(c => c.ExpectedCash).HasConversion<double>();
+            e.Property(c => c.CountedCash).HasConversion<double>();
+            e.Property(c => c.SalesTotal).HasConversion<double>();
+            e.Ignore(c => c.IsOpen);
+            e.Ignore(c => c.Difference);
+            e.HasIndex(c => c.ClosedAt);
+            e.HasMany(c => c.Movements).WithOne().HasForeignKey(m => m.CashSessionId).OnDelete(DeleteBehavior.Cascade);
+        });
+        b.Entity<CashMovement>().Property(m => m.Amount).HasConversion<double>();
         b.Entity<Customer>(e =>
         {
             e.Property(c => c.Name).HasMaxLength(120);

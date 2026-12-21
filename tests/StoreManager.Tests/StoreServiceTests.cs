@@ -195,4 +195,38 @@ public sealed class StoreServiceTests : IDisposable
         Assert.Throws<StoreException>(() => PasswordRecovery.Reset(_store, _folder, "maria", code, "nova1"));
         Assert.NotNull(_store.Login("maria", "1234"));
     }
+
+    [Fact]
+    public void Cash_open_movements_and_close()
+    {
+        Assert.Null(_store.GetOpenCash());
+        _store.OpenCash(100m, "Ana");
+        Assert.Throws<StoreException>(() => _store.OpenCash(50m, "Ana"));
+        _store.SaveSale(null, OrderType.Balcao, null, [(null, "Açaí", 20m, 1)], 0, "Ana", PaymentMethod.Dinheiro, 50);
+        _store.SaveSale(null, OrderType.Balcao, null, [(null, "Pastel", 10m, 1)], 0, "Ana", PaymentMethod.Cartao, 0);
+        _store.AddCashMovement(CashMovementKind.Suprimento, 30m, "", "Ana");
+        _store.AddCashMovement(CashMovementKind.Sangria, 40m, "Depósito", "Ana");
+        Assert.Throws<StoreException>(() => _store.AddCashMovement(CashMovementKind.Sangria, 1000m, "x", "Ana"));
+
+        var report = _store.CashReport(_store.GetOpenCash()!);
+        Assert.Equal(20m, report.CashSales);
+        Assert.Equal(10m, report.CardSales);
+        Assert.Equal(110m, report.ExpectedCash); // 100 + 20 + 30 - 40
+
+        var closed = _store.CloseCash(105m, null, "Ana");
+        Assert.Equal(-5m, closed.Difference);
+        Assert.Equal(30m, closed.SalesTotal);
+        Assert.Null(_store.GetOpenCash());
+        Assert.Single(_store.GetClosedCash());
+    }
+
+    [Fact]
+    public void Summary_can_filter_by_hours()
+    {
+        _store.SaveSale(null, OrderType.Balcao, null, [(null, "Açaí", 10m, 1)], 0, "x", PaymentMethod.Pix, 0);
+        var today = DateOnly.FromDateTime(DateTime.Now);
+        var h = DateTime.Now.Hour;
+        Assert.Equal(10m, _store.Summarize(today, today, h, h + 1).Revenue);
+        Assert.Equal(0m, _store.Summarize(today, today, (h + 1) % 24, (h + 1) % 24 + 1).Revenue);
+    }
 }

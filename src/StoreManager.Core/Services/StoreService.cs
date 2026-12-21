@@ -257,6 +257,79 @@ public sealed class StoreService(string dbPath, string photosFolder)
         db.SaveChanges();
     }
 
+    // ---------- Caixa ----------
+
+    public CashSession? GetOpenCash()
+    {
+        using var db = Db();
+        return db.CashSessions.Include(c => c.Movements).FirstOrDefault(c => c.ClosedAt == null);
+    }
+
+    public CashSession OpenCash(decimal openingAmount, string? userName)
+    {
+        if (openingAmount < 0) throw new StoreException("O troco inicial não pode ser negativo.");
+        using var db = Db();
+        if (db.CashSessions.Any(c => c.ClosedAt == null)) throw new StoreException("O caixa já está aberto.");
+        var cash = new CashSession { OpeningAmount = Math.Round(openingAmount, 2), OpenedBy = userName };
+        db.CashSessions.Add(cash);
+        db.SaveChanges();
+        return cash;
+    }
+
+    public CashMovement AddCashMovement(CashMovementKind kind, decimal amount, string reason, string? userName)
+    {
+        if (amount <= 0) throw new StoreException("Digite um valor maior que zero.");
+        using var db = Db();
+        var cash = db.CashSessions.FirstOrDefault(c => c.ClosedAt == null) ?? throw new StoreException("Abra o caixa primeiro.");
+        if (kind == CashMovementKind.Sangria && amount > CashReport(cash).ExpectedCash)
+            throw new StoreException("Não dá para tirar mais do que tem na gaveta.");
+        var m = new CashMovement
+        {
+            CashSessionId = cash.Id, Kind = kind, Amount = Math.Round(amount, 2), UserName = userName,
+            Reason = string.IsNullOrWhiteSpace(reason) ? (kind == CashMovementKind.Sangria ? "Retirada" : "Reforço de troco") : reason.Trim()
+        };
+        db.CashMovements.Add(m);
+        db.SaveChanges();
+        return m;
+    }
+
+    /// <summary>Números do turno: vendas por forma de pagamento e quanto deve ter na gaveta.</summary>
+    public CashReportData CashReport(CashSession cash)
+    {
+        using var db = Db();
+        var end = cash.ClosedAt ?? DateTime.MaxValue;
+        var sales = db.Sales.Where(s => s.Status == SaleStatus.Paga && s.PaidAt >= cash.OpenedAt && s.PaidAt <= end).ToList();
+        var movements = db.CashMovements.Where(m => m.CashSessionId == cash.Id).OrderBy(m => m.CreatedAt).ToList();
+        decimal By(PaymentMethod m) => sales.Where(s => s.PaymentMethod == m).Sum(s => s.Total);
+        var cashSales = By(PaymentMethod.Dinheiro);
+        var supply = movements.Where(m => m.Kind == CashMovementKind.Suprimento).Sum(m => m.Amount);
+        var withdraw = movements.Where(m => m.Kind == CashMovementKind.Sangria).Sum(m => m.Amount);
+        return new CashReportData(cash.OpeningAmount, cashSales, By(PaymentMethod.Cartao), By(PaymentMethod.Pix),
+            supply, withdraw, cash.OpeningAmount + cashSales + supply - withdraw, sales.Count, sales.Sum(s => s.Total), movements);
+    }
+
+    public CashSession CloseCash(decimal counted, string? notes, string? userName)
+    {
+        if (counted < 0) throw new StoreException("O valor contado não pode ser negativo.");
+        using var db = Db();
+        var cash = db.CashSessions.FirstOrDefault(c => c.ClosedAt == null) ?? throw new StoreException("O caixa já está fechado.");
+        var report = CashReport(cash);
+        cash.ClosedAt = DateTime.Now;
+        cash.ClosedBy = userName;
+        cash.ExpectedCash = report.ExpectedCash;
+        cash.CountedCash = Math.Round(counted, 2);
+        cash.SalesTotal = report.SalesTotal;
+        cash.Notes = string.IsNullOrWhiteSpace(notes) ? null : notes.Trim();
+        db.SaveChanges();
+        return cash;
+    }
+
+    public List<CashSession> GetClosedCash(int count = 30)
+    {
+        using var db = Db();
+        return db.CashSessions.Where(c => c.ClosedAt != null).OrderByDescending(c => c.ClosedAt).Take(count).ToList();
+    }
+
     // ---------- Clientes ----------
 
     public List<CustomerInfo> GetCustomers(string? search = null)
@@ -351,9 +424,19 @@ public sealed class StoreService(string dbPath, string photosFolder)
 
     // ---------- Resumo ----------
 
-    public PeriodSummary Summarize(DateOnly from, DateOnly to)
+    /// <summary>Vendas pagas do período; com horário, só as feitas entre <paramref name="fromHour"/> e <paramref name="toHour"/> (exclusivo).</summary>
+    private List<Sale> PaidSales(DateOnly from, DateOnly to, int? fromHour, int? toHour) =>
+        GetSales(from, to).Where(s => s.Status == SaleStatus.Paga && InHours(s, fromHour, toHour)).ToList();
+
+    private static bool InHours(Sale s, int? fromHour, int? toHour)
     {
-        var sales = GetSales(from, to).Where(s => s.Status == SaleStatus.Paga).ToList();
+        var h = (s.PaidAt ?? s.CreatedAt).Hour;
+        return (fromHour is null || h >= fromHour) && (toHour is null || h < toHour);
+    }
+
+    public PeriodSummary Summarize(DateOnly from, DateOnly to, int? fromHour = null, int? toHour = null)
+    {
+        var sales = PaidSales(from, to, fromHour, toHour);
         var expenses = GetExpenses(from, to);
         var revenue = sales.Sum(s => s.Total);
         var spent = expenses.Sum(e => e.Amount);
@@ -372,9 +455,9 @@ public sealed class StoreService(string dbPath, string photosFolder)
     /// Faturamento em fatias para o gráfico: por hora quando o período é um dia só, senão por dia.
     /// A fatia N do período atual é comparada com a fatia N do anterior.
     /// </summary>
-    public List<decimal> RevenueSeries(DateOnly from, DateOnly to)
+    public List<decimal> RevenueSeries(DateOnly from, DateOnly to, int? fromHour = null, int? toHour = null)
     {
-        var sales = GetSales(from, to).Where(s => s.Status == SaleStatus.Paga).ToList();
+        var sales = PaidSales(from, to, fromHour, toHour);
         if (from == to)
         {
             var hours = new decimal[24];
@@ -414,6 +497,9 @@ public sealed class StoreService(string dbPath, string photosFolder)
         previous == 0 ? null : Math.Round((current - previous) / previous * 100, 1);
 }
 
+public sealed record CashReportData(
+    decimal Opening, decimal CashSales, decimal CardSales, decimal PixSales, decimal Supplies, decimal Withdrawals,
+    decimal ExpectedCash, int SalesCount, decimal SalesTotal, List<CashMovement> Movements);
 public sealed record CustomerInfo(Customer Customer, int Purchases, decimal Spent, DateTime? LastPurchase);
 public sealed record MonthTotal(DateOnly Month, decimal Revenue, decimal Expenses);
 public sealed record ProductTotal(string Name, int Quantity, decimal Revenue);

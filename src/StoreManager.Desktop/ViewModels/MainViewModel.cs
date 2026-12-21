@@ -6,7 +6,7 @@ using StoreManager.Desktop.Services;
 namespace StoreManager.Desktop.ViewModels;
 
 /// <summary>Telas do app.</summary>
-public enum Page { Vender, Pedidos, Clientes, Produtos, Resumo, Ajustes }
+public enum Page { Vender, Pedidos, Caixa, Clientes, Produtos, Resumo, Ajustes }
 
 /// <summary>Toda tela sabe se recarregar quando é aberta.</summary>
 public interface IPage
@@ -27,6 +27,7 @@ public sealed partial class MainViewModel : ObservableObject
         Payments = new PaymentGateway(store);
         Sell = new SellViewModel(store, session, this);
         Customers = new CustomersViewModel(store, session, this);
+        Cash = new CashViewModel(store, session, this);
         Orders = new OrdersViewModel(store, session, this);
         Products = new ProductsViewModel(store);
         Summary = new SummaryViewModel(store);
@@ -40,6 +41,7 @@ public sealed partial class MainViewModel : ObservableObject
     public PaymentGateway Payments { get; }
     public SellViewModel Sell { get; }
     public CustomersViewModel Customers { get; }
+    public CashViewModel Cash { get; }
     public OrdersViewModel Orders { get; }
     public ProductsViewModel Products { get; }
     public SummaryViewModel Summary { get; }
@@ -53,6 +55,10 @@ public sealed partial class MainViewModel : ObservableObject
     [ObservableProperty] private object? _currentPage;
     [ObservableProperty] private Page _page;
     [ObservableProperty] private int _openOrders;
+    /// <summary>Caixa aberto? (mostra um aviso no menu quando está fechado)</summary>
+    [ObservableProperty] private bool _cashOpen;
+
+    public void RefreshCash() => CashOpen = _store.GetOpenCash() is not null;
 
     /// <summary>Usado pelo menu (RadioButton ligado à página atual).</summary>
     partial void OnPageChanged(Page value) => Go(value);
@@ -60,12 +66,13 @@ public sealed partial class MainViewModel : ObservableObject
     [RelayCommand]
     public void Go(Page page)
     {
-        if (!IsAdmin && page is Page.Produtos or Page.Resumo) page = Page.Vender;
+        if (!IsAdmin && page is Page.Produtos or Page.Resumo or Page.Ajustes) page = Page.Vender;
         if (Page != page) { Page = page; return; }
         IPage target = page switch
         {
             Page.Pedidos => Orders,
             Page.Clientes => Customers,
+            Page.Caixa => Cash,
             Page.Produtos => Products,
             Page.Resumo => Summary,
             Page.Ajustes => Settings,
@@ -74,6 +81,7 @@ public sealed partial class MainViewModel : ObservableObject
         target.Load();
         CurrentPage = target;
         RefreshOpenOrders();
+        RefreshCash();
     }
 
     public void RefreshOpenOrders() => OpenOrders = _store.GetOpenSales().Count;

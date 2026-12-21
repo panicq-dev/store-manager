@@ -88,6 +88,41 @@ public sealed class Customer
     public DateTime CreatedAt { get; set; } = DateTime.Now;
 }
 
+/// <summary>Um turno de caixa: abre com o troco da gaveta e fecha com a contagem do dinheiro.</summary>
+public sealed class CashSession
+{
+    public int Id { get; set; }
+    public DateTime OpenedAt { get; set; } = DateTime.Now;
+    public string? OpenedBy { get; set; }
+    public decimal OpeningAmount { get; set; }
+    public DateTime? ClosedAt { get; set; }
+    public string? ClosedBy { get; set; }
+    /// <summary>Quanto deveria ter na gaveta ao fechar (troco + dinheiro das vendas + suprimentos − sangrias).</summary>
+    public decimal ExpectedCash { get; set; }
+    /// <summary>Quanto foi contado na gaveta ao fechar.</summary>
+    public decimal CountedCash { get; set; }
+    public decimal SalesTotal { get; set; }
+    public string? Notes { get; set; }
+    public List<CashMovement> Movements { get; set; } = [];
+
+    public bool IsOpen => ClosedAt is null;
+    public decimal Difference => CountedCash - ExpectedCash;
+}
+
+public enum CashMovementKind { Suprimento, Sangria }
+
+/// <summary>Dinheiro colocado (suprimento) ou tirado (sangria) da gaveta durante o turno.</summary>
+public sealed class CashMovement
+{
+    public int Id { get; set; }
+    public int CashSessionId { get; set; }
+    public CashMovementKind Kind { get; set; }
+    public decimal Amount { get; set; }
+    public string Reason { get; set; } = string.Empty;
+    public string? UserName { get; set; }
+    public DateTime CreatedAt { get; set; } = DateTime.Now;
+}
+
 /// <summary>Saída de dinheiro: compras, contas, salário...</summary>
 public sealed class Expense
 {

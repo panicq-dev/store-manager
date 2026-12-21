@@ -26,6 +26,7 @@
       <!-- Cada tela (ViewModel) é desenhada pela sua View -->
       <DataTemplate DataType="{x:Type vm:SellViewModel}"><views:SellView /></DataTemplate>
       <DataTemplate DataType="{x:Type vm:OrdersViewModel}"><views:OrdersView /></DataTemplate>
+      <DataTemplate DataType="{x:Type vm:CashViewModel}"><views:CashView /></DataTemplate>
       <DataTemplate DataType="{x:Type vm:CustomersViewModel}"><views:CustomersView /></DataTemplate>
       <DataTemplate DataType="{x:Type vm:ProductsViewModel}"><views:ProductsView /></DataTemplate>
       <DataTemplate DataType="{x:Type vm:SummaryViewModel}"><views:SummaryView /></DataTemplate>

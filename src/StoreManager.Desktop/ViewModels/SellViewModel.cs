@@ -243,6 +243,7 @@ public sealed partial class SellViewModel : ObservableObject, IPage
             Dialogs.Error("O pedido está vazio. Toque nos produtos para adicionar.");
             return;
         }
+        if (!EnsureCashOpen()) return;
         var title = EditingNumber is { } n ? $"Pedido #{n:000}" : "Pedido";
         var dialog = new PaymentDialog(Total, $"{_store.StoreName} - {title}", _main.Payments);
         if (dialog.ShowDialog() != true) return;
@@ -255,6 +256,30 @@ public sealed partial class SellViewModel : ObservableObject, IPage
                 : $"Venda #{sale.Number:000} registrada! ({Labels.Of(sale.PaymentMethod)})");
             Reset();
         });
+    }
+
+    /// <summary>Para receber, o caixa precisa estar aberto. Oferece abrir na hora.</summary>
+    private bool EnsureCashOpen()
+    {
+        if (_store.GetOpenCash() is not null) return true;
+        var text = Dialogs.Prompt("Abrir o caixa", "O caixa está fechado. Quanto tem de troco na gaveta agora?", "0,00", "Ex.: 100,00");
+        if (text is null) return false;
+        if (!decimal.TryParse(text.Replace("R$", "").Trim(), out var amount) || amount < 0)
+        {
+            Dialogs.Error("Digite o troco só com números, por exemplo 100 ou 50,00.");
+            return false;
+        }
+        try
+        {
+            _store.OpenCash(amount, _session.User?.Name);
+            _main.RefreshCash();
+            return true;
+        }
+        catch (StoreException ex)
+        {
+            Dialogs.Error(ex.Message);
+            return false;
+        }
     }
 
     [RelayCommand]

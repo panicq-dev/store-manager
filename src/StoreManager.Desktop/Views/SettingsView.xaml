@@ -12,7 +12,7 @@
             <Border Style="{StaticResource OverlineDash}" />
             <TextBlock Text="AJUSTES" Style="{StaticResource Overline}" />
           </StackPanel>
-          <TextBlock Text="Ajustes" Style="{StaticResource H1}" Margin="0,4,0,2" />
+          <TextBlock Text="Configurações" Style="{StaticResource H1}" Margin="0,4,0,2" />
           <TextBlock Text="{Binding Subtitle}" Style="{StaticResource Subtle}" FontSize="15" />
         </StackPanel>
       </DockPanel>
@@ -21,7 +21,7 @@
           <ColumnDefinition Width="*" /><ColumnDefinition Width="18" /><ColumnDefinition Width="*" />
         </Grid.ColumnDefinitions>
         <!-- Loja -->
-        <Border Style="{StaticResource Card}" Visibility="{Binding IsAdmin, Converter={StaticResource Show}}">
+        <Border Grid.ColumnSpan="3" Style="{StaticResource Card}" Visibility="{Binding IsAdmin, Converter={StaticResource Show}}">
           <StackPanel>
             <TextBlock Text="Sua loja" Style="{StaticResource H2}" />
             <TextBlock Text="Nome da loja" Style="{StaticResource Label}" />
@@ -29,14 +29,6 @@
               <Button DockPanel.Dock="Right" Style="{StaticResource PrimaryButton}" Content="Salvar" Margin="10,0,0,0" Command="{Binding SaveStoreCommand}" />
               <TextBox Style="{StaticResource Field}" Text="{Binding StoreName, UpdateSourceTrigger=PropertyChanged}" Tag="Ex.: Açaí da Vila" />
             </DockPanel>
-          </StackPanel>
-        </Border>
-        <!-- Aparência -->
-        <Border Grid.Column="2" Style="{StaticResource Card}">
-          <StackPanel>
-            <TextBlock Text="Aparência" Style="{StaticResource H2}" />
-            <TextBlock Text="O modo escuro cansa menos a vista à noite. Também dá para trocar no botão da lua, no menu." Style="{StaticResource Subtle}" Margin="0,6,0,16" />
-            <CheckBox Style="{StaticResource Switch}" IsChecked="{Binding Theme.IsDark}" Content="Modo escuro" FontWeight="SemiBold" />
           </StackPanel>
         </Border>
       </Grid>

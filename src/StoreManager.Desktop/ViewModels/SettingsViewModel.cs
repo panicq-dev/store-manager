@@ -16,7 +16,7 @@ public sealed partial class SettingsViewModel(StoreService store, Session sessio
     public ThemeService Theme => theme;
     public bool IsAdmin => session.IsAdmin;
     public string Subtitle => IsAdmin
-        ? "Nome da loja, aparência, maquininha e Pix, usuários e cópia de segurança."
+        ? "Nome da loja, maquininha e Pix, usuários e cópia de segurança. O modo escuro fica no botão da lua."
         : "Aparência do sistema. O resto quem mexe é o administrador.";
     public string DataFolder => AppPaths.Folder;
 
