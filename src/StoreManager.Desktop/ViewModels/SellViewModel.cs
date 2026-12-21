@@ -291,13 +291,21 @@ public sealed partial class SellViewModel : ObservableObject, IPage
         Try(() =>
         {
             var fromTab = EditingTab is not null; // a comanda já foi para a cozinha quando os itens foram lançados
+            // O que foi somado à comanda agora, antes de pagar, ainda não foi para a cozinha.
+            var tabNew = fromTab && EditingId is { } tabId
+                ? Kitchen.NewItems(_store.GetOpenSales().FirstOrDefault(x => x.Id == tabId)?.Items ?? [], Items()) : null;
             var sale = _store.SaveSale(EditingId, Type, CustomerName, Items(), Discount, _session.User?.Name, dialog.Method, dialog.Received,
                 LinkedCustomer?.Id, dialog.Provider, dialog.Reference);
             ShowToast(sale.Change > 0
                 ? $"Venda #{sale.Number:000} registrada! Troco: {sale.Change:C}"
                 : $"Venda #{sale.Number:000} registrada! ({Labels.Of(sale.PaymentMethod)})");
             Reset();
-            if (!fromTab && sale.KitchenPrints == 0) _main.AutoPrint(sale); // já impresso antes (ex.: pedido do WhatsApp): não repete
+            if (fromTab)
+            {
+                _store.CompleteSale(sale.Id); // comanda paga: o cliente já foi servido, não entra na fila da cozinha
+                if (tabNew is { Count: > 0 }) _main.AutoPrint(sale, tabNew);
+            }
+            else if (sale.KitchenPrints == 0) _main.AutoPrint(sale); // já impresso antes (ex.: pedido do WhatsApp): não repete
         });
     }
 
@@ -357,9 +365,12 @@ public sealed partial class SellViewModel : ObservableObject, IPage
         {
             Try(() =>
             {
+                var before = _store.FindOpenTab(current)?.Items ?? [];
+                var added = Kitchen.NewItems(before, Items());
                 var saved = _store.SaveSale(EditingId, Type, CustomerName, Items(), Discount, _session.User?.Name, customerId: LinkedCustomer?.Id);
                 ShowToast($"Comanda {current} salva. Total até agora: {saved.Total:C}");
                 Reset();
+                if (added.Count > 0) _main.AutoPrint(saved, added);
             });
             return;
         }

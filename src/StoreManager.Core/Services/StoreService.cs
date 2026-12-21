@@ -314,6 +314,12 @@ public sealed class StoreService(string dbPath, string photosFolder)
         db.SaveChanges();
     }
 
+    public int KitchenPrintCount(int id)
+    {
+        using var db = Db();
+        return db.Sales.Where(s => s.Id == id).Select(s => s.KitchenPrints).FirstOrDefault();
+    }
+
     /// <summary>Conta uma impressão do papel da cozinha. Devolve quantas já tinham saído antes.</summary>
     public int MarkKitchenPrinted(int id)
     {

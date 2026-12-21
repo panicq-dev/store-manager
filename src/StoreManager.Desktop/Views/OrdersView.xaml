@@ -65,7 +65,7 @@
                     <Grid>
                       <Grid.ColumnDefinitions><ColumnDefinition /><ColumnDefinition Width="8" /><ColumnDefinition Width="1.3*" /></Grid.ColumnDefinitions>
                       <Button Style="{StaticResource BaseButton}" Height="44" Command="{Binding DataContext.PrintCommand, ElementName=Root}" CommandParameter="{Binding}">
-                        <StackPanel Orientation="Horizontal"><ui:SymbolIcon Symbol="DocumentPrint24" FontSize="16" Margin="0,0,6,0" /><TextBlock Text="Imprimir" /></StackPanel>
+                        <StackPanel Orientation="Horizontal"><ui:SymbolIcon Symbol="Print24" FontSize="16" Margin="0,0,6,0" /><TextBlock Text="Imprimir" /></StackPanel>
                       </Button>
                       <Button Grid.Column="2" Style="{StaticResource SuccessButton}" Height="44" Command="{Binding DataContext.DoneCommand, ElementName=Root}" CommandParameter="{Binding}">
                         <StackPanel Orientation="Horizontal"><ui:SymbolIcon Symbol="CheckmarkCircle24" FontSize="18" Margin="0,0,6,0" /><TextBlock Text="Concluir" /></StackPanel>
@@ -180,7 +180,7 @@
                     <DockPanel>
                       <Button DockPanel.Dock="Right" Style="{StaticResource IconButton}" Margin="8,0,0,0"
                               Command="{Binding DataContext.PrintCommand, ElementName=Root}" CommandParameter="{Binding}" ToolTip="Imprimir para a cozinha">
-                        <ui:SymbolIcon Symbol="DocumentPrint24" FontSize="16" />
+                        <ui:SymbolIcon Symbol="Print24" FontSize="16" />
                       </Button>
                       <Button DockPanel.Dock="Right" Style="{StaticResource IconButton}" Foreground="{DynamicResource Danger}" Margin="8,0,0,0"
                               Command="{Binding DataContext.CancelCommand, ElementName=Root}" CommandParameter="{Binding}" ToolTip="Cancelar pedido">

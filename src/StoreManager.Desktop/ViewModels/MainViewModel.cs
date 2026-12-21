@@ -53,7 +53,7 @@ public sealed partial class MainViewModel : ObservableObject
         try { Printer.Print(sale, onlyNew); }
         catch (StoreException ex)
         {
-            Dialogs.Error($"A venda foi salva, mas o papel da cozinha não saiu. {ex.Message}\n\nDá para imprimir de novo em Pedidos > Em andamento.");
+            Dialogs.Error($"A venda foi salva, mas o papel da cozinha não saiu. {ex.Message}\n\nDá para imprimir de novo pelo botão de imprimir na aba Pedidos.");
         }
     }
 

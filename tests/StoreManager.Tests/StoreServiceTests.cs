@@ -294,4 +294,16 @@ public sealed class StoreServiceTests : IDisposable
         Assert.Empty(_store.GetInProgress());
         Assert.NotEqual(open.Id, paid.Id);
     }
+
+    [Fact]
+    public void Kitchen_gets_only_what_was_added_to_the_tab()
+    {
+        SaleItem[] before = [new() { ProductName = "Pastel", Quantity = 2, Options = "Carne" }, new() { ProductName = "Suco", Quantity = 1 }];
+        var added = Kitchen.NewItems(before,
+            [new SaleLine(1, "Pastel", 8, 3, "Carne"), new SaleLine(2, "Suco", 5, 1), new SaleLine(1, "Pastel", 8, 1, "Queijo", "bem frito")]);
+        Assert.Equal(2, added.Count);
+        Assert.Equal((1, "Carne"), (added[0].Quantity, added[0].Options));
+        Assert.Equal(("Queijo", "bem frito"), (added[1].Options, added[1].Notes));
+        Assert.Empty(Kitchen.NewItems(before, [new SaleLine(1, "Pastel", 8, 1, "Carne")]));
+    }
 }

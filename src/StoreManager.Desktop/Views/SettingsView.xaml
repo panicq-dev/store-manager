@@ -69,7 +69,7 @@
       <Border Style="{StaticResource Card}" Margin="0,0,0,18" Visibility="{Binding IsAdmin, Converter={StaticResource Show}}">
         <DockPanel>
           <Border DockPanel.Dock="Left" Width="48" Height="48" CornerRadius="14" Background="{DynamicResource PrimarySoft}" Margin="0,0,14,0" VerticalAlignment="Top">
-            <ui:SymbolIcon Symbol="DocumentPrint24" FontSize="24" Foreground="{DynamicResource PrimaryText}" />
+            <ui:SymbolIcon Symbol="Print24" FontSize="24" Foreground="{DynamicResource PrimaryText}" />
           </Border>
           <StackPanel>
             <TextBlock Text="Impressora da cozinha (papelzinho do pedido)" Style="{StaticResource H2}" />
@@ -88,13 +88,11 @@
                 </UniformGrid>
               </StackPanel>
             </Grid>
-            <DockPanel Margin="0,14,0,0">
-              <Button DockPanel.Dock="Right" Style="{StaticResource BaseButton}" Command="{Binding TestPrintCommand}">
-                <StackPanel Orientation="Horizontal"><ui:SymbolIcon Symbol="DocumentPrint24" FontSize="16" Margin="0,0,6,0" /><TextBlock Text="Imprimir teste" /></StackPanel>
-              </Button>
-              <CheckBox Style="{StaticResource Switch}" IsChecked="{Binding AutoPrint}" VerticalAlignment="Center"
-                        Content="Imprimir sozinho quando o pedido é pago, entra na comanda ou é aceito no WhatsApp" />
-            </DockPanel>
+            <CheckBox Style="{StaticResource Switch}" IsChecked="{Binding AutoPrint}" Margin="0,14,0,0"
+                      Content="Imprimir sozinho quando o pedido é pago, entra na comanda ou é aceito no WhatsApp" />
+            <Button Style="{StaticResource BaseButton}" Command="{Binding TestPrintCommand}" HorizontalAlignment="Left" Margin="0,12,0,0">
+              <StackPanel Orientation="Horizontal"><ui:SymbolIcon Symbol="Print24" FontSize="16" Margin="0,0,6,0" /><TextBlock Text="Imprimir teste" /></StackPanel>
+            </Button>
           </StackPanel>
         </DockPanel>
       </Border>
