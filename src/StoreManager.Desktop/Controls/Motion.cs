@@ -5,7 +5,7 @@ using System.Windows.Media.Animation;
 
 namespace StoreManager.Desktop.Controls;
 
-/// <summary>Animações das telas, ligadas direto no XAML. Nada se mexe se o Windows estiver com os efeitos de animação desligados.</summary>
+/// <summary>Animações das telas, ligadas direto no XAML. Com os efeitos de animação do Windows desligados, elas não rodam (os toques de botão em Styles.xaml continuam).</summary>
 public static class Motion
 {
     private static readonly IEasingFunction Ease = Frozen(new CubicEase { EasingMode = EasingMode.EaseOut });
@@ -74,6 +74,14 @@ public static class Motion
         scale.BeginAnimation(ScaleTransform.ScaleXProperty, To(1, 380, 1.22, spring: true));
         scale.BeginAnimation(ScaleTransform.ScaleYProperty, To(1, 380, 1.22, spring: true));
     }
+
+    // ---------- Swap: entra de novo quando o conteúdo troca (ex.: outro cliente escolhido) ----------
+    public static readonly DependencyProperty SwapProperty = Attach<object?>("Swap", null, (d, e) =>
+    {
+        if (d is FrameworkElement { IsLoaded: true } el && e.NewValue is not null) Rise(el, 0);
+    });
+    public static object? GetSwap(DependencyObject d) => d.GetValue(SwapProperty);
+    public static void SetSwap(DependencyObject d, object? value) => d.SetValue(SwapProperty, value);
 
     // ---------- Money: o valor em reais corre até o número novo ----------
     public static readonly DependencyProperty MoneyProperty = Attach<double>("Money", double.NaN, (d, e) =>

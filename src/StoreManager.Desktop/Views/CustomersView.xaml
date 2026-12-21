@@ -3,6 +3,7 @@
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
+    xmlns:c="clr-namespace:StoreManager.Desktop.Controls"
     x:Name="Root">
   <DockPanel>
     <DockPanel DockPanel.Dock="Top" Margin="0,0,0,22">
@@ -13,18 +14,19 @@
     </DockPanel>
 
     <!-- Vazio -->
-    <StackPanel DockPanel.Dock="Top" HorizontalAlignment="Center" Margin="0,60,0,0" Visibility="{Binding Total, Converter={StaticResource Hide}}">
+    <StackPanel DockPanel.Dock="Top" HorizontalAlignment="Center" Margin="0,60,0,0" Visibility="{Binding Total, Converter={StaticResource Hide}}" c:Motion.Enter="120">
       <Border Width="80" Height="80" CornerRadius="40" Background="{DynamicResource PrimarySoft}" HorizontalAlignment="Center">
         <ui:SymbolIcon Symbol="People24" FontSize="36" Foreground="{DynamicResource PrimaryText}" />
       </Border>
       <TextBlock Text="Nenhum cliente ainda" Style="{StaticResource H2}" FontSize="22" HorizontalAlignment="Center" Margin="0,14,0,4" />
       <TextBlock Style="{StaticResource Subtle}" HorizontalAlignment="Center" TextAlignment="Center"
                  Text="Cadastre quem compra sempre para ver o que cada um já levou." />
+      <Button Style="{StaticResource PrimaryButton}" HorizontalAlignment="Center" Margin="0,18,0,0" Command="{Binding NewCommand}" Content="Cadastrar o primeiro" />
     </StackPanel>
 
     <Grid Visibility="{Binding Total, Converter={StaticResource Show}}">
       <Grid.ColumnDefinitions>
-        <ColumnDefinition Width="400" /><ColumnDefinition Width="24" /><ColumnDefinition Width="*" />
+        <ColumnDefinition Width="360" /><ColumnDefinition Width="20" /><ColumnDefinition Width="*" />
       </Grid.ColumnDefinitions>
 
       <!-- Lista -->
@@ -39,7 +41,7 @@
                    ScrollViewer.HorizontalScrollBarVisibility="Disabled">
             <ListBox.ItemTemplate>
               <DataTemplate>
-                <DockPanel Margin="4,8">
+                <DockPanel Margin="4,8" c:Motion.Stagger="True">
                   <Border DockPanel.Dock="Left" Width="42" Height="42" CornerRadius="21" Background="{DynamicResource PrimarySoft}" Margin="0,0,12,0">
                     <TextBlock Text="{Binding Initial}" FontWeight="Bold" FontSize="17" Foreground="{DynamicResource PrimaryText}"
                                HorizontalAlignment="Center" VerticalAlignment="Center" />
@@ -60,12 +62,15 @@
 
       <!-- Detalhe -->
       <Border Grid.Column="2" Style="{StaticResource Card}" Padding="0" Visibility="{Binding Selected, Converter={StaticResource Show}}">
-        <DockPanel>
+        <DockPanel c:Motion.Swap="{Binding Selected}">
           <StackPanel DockPanel.Dock="Top" Margin="24,22,24,0">
             <DockPanel>
               <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Top">
-                <Button Style="{StaticResource BaseButton}" Margin="0,0,8,0" Command="{Binding EditCommand}">
-                  <StackPanel Orientation="Horizontal"><ui:SymbolIcon Symbol="Edit24" FontSize="16" Margin="0,0,6,0" /><TextBlock Text="Editar" /></StackPanel>
+                <Button Style="{StaticResource PrimaryButton}" Margin="0,0,8,0" Command="{Binding SellCommand}">
+                  <StackPanel Orientation="Horizontal"><ui:SymbolIcon Symbol="Cart24" FontSize="18" Margin="0,0,8,0" /><TextBlock Text="Vender" VerticalAlignment="Center" /></StackPanel>
+                </Button>
+                <Button Style="{StaticResource IconButton}" Margin="0,0,8,0" Command="{Binding EditCommand}" ToolTip="Editar cliente">
+                  <ui:SymbolIcon Symbol="Edit24" FontSize="16" />
                 </Button>
                 <Button Style="{StaticResource IconButton}" Foreground="{DynamicResource Danger}" Command="{Binding DeleteCommand}" ToolTip="Apagar cliente"
                         Visibility="{Binding IsAdmin, Converter={StaticResource Show}}">
@@ -104,13 +109,13 @@
               <Border Background="{DynamicResource SurfaceAlt}" CornerRadius="12" Padding="14,10" Margin="0,0,10,0">
                 <StackPanel>
                   <TextBlock Text="Já gastou" Style="{StaticResource Subtle}" FontSize="12" />
-                  <TextBlock Text="{Binding Selected.Spent, StringFormat=C}" FontSize="22" FontWeight="Bold" Foreground="{DynamicResource Success}" />
+                  <TextBlock c:Motion.Money="{Binding Selected.Spent}" FontSize="22" FontWeight="Bold" Foreground="{DynamicResource Success}" />
                 </StackPanel>
               </Border>
               <Border Background="{DynamicResource SurfaceAlt}" CornerRadius="12" Padding="14,10" Margin="0,0,10,0">
                 <StackPanel>
                   <TextBlock Text="Média por compra" Style="{StaticResource Subtle}" FontSize="12" />
-                  <TextBlock Text="{Binding AverageTicket, StringFormat=C}" FontSize="22" FontWeight="Bold" Foreground="{DynamicResource Ink}" />
+                  <TextBlock c:Motion.Money="{Binding AverageTicket}" FontSize="22" FontWeight="Bold" Foreground="{DynamicResource Ink}" />
                 </StackPanel>
               </Border>
               <Border Background="{DynamicResource SurfaceAlt}" CornerRadius="12" Padding="14,10">
@@ -120,10 +125,6 @@
                 </StackPanel>
               </Border>
             </UniformGrid>
-
-            <Button Style="{StaticResource PrimaryButton}" Height="50" Margin="0,16,0,0" HorizontalAlignment="Left" Padding="22,0" Command="{Binding SellCommand}">
-              <StackPanel Orientation="Horizontal"><ui:SymbolIcon Symbol="Cart24" FontSize="18" Margin="0,0,8,0" /><TextBlock Text="Vender para este cliente" VerticalAlignment="Center" /></StackPanel>
-            </Button>
 
             <TextBlock Text="O que já comprou" Style="{StaticResource H2}" FontSize="18" Margin="0,24,0,8" />
           </StackPanel>
@@ -145,13 +146,13 @@
                       </Border.Style>
                       <Grid>
                         <Grid.ColumnDefinitions>
-                          <ColumnDefinition Width="130" /><ColumnDefinition Width="60" /><ColumnDefinition Width="*" /><ColumnDefinition Width="160" /><ColumnDefinition Width="100" />
+                          <ColumnDefinition Width="130" /><ColumnDefinition Width="54" /><ColumnDefinition Width="*" /><ColumnDefinition Width="90" /><ColumnDefinition Width="90" />
                         </Grid.ColumnDefinitions>
                         <TextBlock Text="{Binding Date}" Style="{StaticResource Subtle}" VerticalAlignment="Center" />
                         <TextBlock Grid.Column="1" Text="{Binding Number}" FontWeight="Bold" Foreground="{DynamicResource Ink}" VerticalAlignment="Center" />
                         <TextBlock Grid.Column="2" Text="{Binding Items}" Style="{StaticResource Body}" TextTrimming="CharacterEllipsis" TextWrapping="NoWrap"
                                    VerticalAlignment="Center" Margin="0,0,12,0" ToolTip="{Binding Items}" />
-                        <TextBlock Grid.Column="3" Text="{Binding Method}" Style="{StaticResource Subtle}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+                        <TextBlock Grid.Column="3" Text="{Binding Method}" ToolTip="{Binding Method}" Style="{StaticResource Subtle}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
                         <TextBlock Grid.Column="4" Text="{Binding Total, StringFormat=C}" Style="{StaticResource Money}" FontSize="15" TextAlignment="Right" VerticalAlignment="Center" />
                       </Grid>
                     </Border>

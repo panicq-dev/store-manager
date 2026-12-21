@@ -4,48 +4,55 @@ O cliente manda um "oi" para o número da loja. O robô mostra o cardápio em li
 
 Usa a API oficial do WhatsApp da Meta (sem risco de bloqueio do número). A Meta cobra por mensagem desde 1/10/2026; veja os preços em developers.facebook.com/documentation/business-messaging/whatsapp/pricing.
 
-## 1. Subir o servidor na Vercel
+## Em cada loja (na instalação)
 
-1. Na Vercel: **Add New > Project**, escolha o repositório `store-manager` e em **Root Directory** coloque `whatsapp`.
-2. Em **Environment Variables**, crie:
-   - `DATABASE_URL`: o endereço de um banco Neon **só para o robô** (crie um projeto novo no Neon). Não use o banco do gerador de códigos: aqui ficam os tokens da Meta e os telefones e endereços dos clientes.
-   - `WA_VERIFY_TOKEN`: uma palavra que você inventa (ex.: `vendai-123`). Vai ser usada no passo 3.
-   - `WA_APP_SECRET`: a chave secreta do app da Meta (passo 2).
-3. **Deploy**. Anote o endereço, ex.: `https://vendai-whatsapp.vercel.app`.
+1. No Vendaí: **Configurações > Loja > Pedidos pelo WhatsApp > Configurar**.
+2. Digite o telefone da loja e toque em **Receber código por SMS** (telefone fixo: por ligação).
+3. Digite o código. Pronto: o cardápio vai sozinho e a loja já recebe pedidos.
 
-## 2. Criar o app na Meta
+Teste mandando "oi" de outro celular.
+
+Antes de ir, confira:
+
+- O número **não pode estar em uso no aplicativo do WhatsApp**. Se estiver, a conta dele no aplicativo precisa ser apagada antes (Configurações > Conta > Apagar conta), e as conversas se perdem. O mais tranquilo é usar um chip só para os pedidos.
+- Quem está com o telefone da loja precisa estar por perto para ler o código.
+- O Vendaí precisa estar ativado naquele computador: o servidor só aceita quem tem licença em dia.
+
+Trocou o computador da loja? Ative o Vendaí com o **mesmo nome de cliente** na licença e repita o passo 2. O número volta sem pedir código. Por isso, não use o mesmo nome em licenças de lojas diferentes.
+
+## Uma vez só (antes da primeira loja)
+
+### 1. Meta
 
 1. Em developers.facebook.com: **Meus apps > Criar app**, tipo **Empresa**, e adicione o produto **WhatsApp**.
-2. Em **WhatsApp > Configuração da API**: adicione o número da loja. Ele não pode estar ao mesmo tempo no aplicativo WhatsApp comum. Para testar, dá para usar o número de teste da Meta e cadastrar o seu celular em "Para".
-3. Anote a **Identificação do número de telefone** (Phone number ID).
-4. Em **Configurações do app > Básico**, copie a **Chave secreta do app** para o `WA_APP_SECRET` da Vercel (e faça o Redeploy).
-5. Token permanente: em business.facebook.com, **Configurações do negócio > Usuários do sistema**, crie um usuário administrador, **Gerar token** para o seu app, sem validade, com as permissões `whatsapp_business_messaging` e `whatsapp_business_management`. Dê a ele acesso à conta do WhatsApp da loja.
-6. Cadastre uma forma de pagamento na conta do WhatsApp Business (as mensagens são cobradas).
+2. Em **WhatsApp > Configuração da API**, anote a **Identificação da conta do WhatsApp Business** (`WA_WABA_ID`).
+3. Em **Configurações do app > Básico**, copie a **Chave secreta do app** (`WA_APP_SECRET`).
+4. Em business.facebook.com, **Configurações do negócio > Usuários do sistema**: crie um usuário administrador, dê a ele acesso à conta do WhatsApp e **gere um token** sem validade, com `whatsapp_business_messaging` e `whatsapp_business_management` (`WA_TOKEN`).
+5. Cadastre uma forma de pagamento na conta do WhatsApp Business. As mensagens de todas as lojas dessa conta são cobradas nela.
 
-## 3. Ligar o webhook
+### 2. Vercel
 
-Em **WhatsApp > Configuração > Webhook**:
+1. **Add New > Project**, escolha o repositório `store-manager` e em **Root Directory** coloque `whatsapp`.
+2. Em **Environment Variables**, crie `WA_WABA_ID`, `WA_APP_SECRET`, `WA_TOKEN` e mais duas:
+   - `DATABASE_URL`: um banco Neon **só para o robô**. Não use o do gerador de códigos: aqui ficam telefones e endereços de clientes.
+   - `WA_VERIFY_TOKEN`: uma palavra que você inventa.
+3. **Deploy** e anote o endereço.
 
-- URL de retorno: `https://SEU-ENDERECO.vercel.app/api/whatsapp`
-- Token de verificação: o mesmo `WA_VERIFY_TOKEN`
-- Clique em **Verificar e salvar** e assine o campo **messages**.
+### 3. Webhook
 
-## 4. Ligar no Vendaí
+Na Meta, em **WhatsApp > Configuração > Webhook**: URL `https://SEU-ENDERECO.vercel.app/api/whatsapp`, token de verificação igual ao `WA_VERIFY_TOKEN`, **Verificar e salvar**, e assine o campo **messages**.
 
-Engrenagem > **Pedidos pelo WhatsApp > Configurar**: cole o endereço da Vercel, a identificação do número e o token permanente, e clique em **Conectar**. Ao conectar, o servidor também liga o webhook à conta do WhatsApp da loja (`subscribed_apps`); sem isso a Meta não manda as mensagens. Se ele não conseguir achar a conta pelo token, o Vendaí pede a **Identificação da conta do WhatsApp Business** (fica na mesma tela da Meta). O cardápio da aba Produtos vai sozinho para o robô (e é reenviado quando muda).
+### 4. Endereço no Vendaí
 
-Teste mandando "oi" de outro celular. O Vendaí precisa estar aberto: com ele fechado por mais de 2 minutos, o robô avisa o cliente que a loja não está recebendo pedidos.
+Coloque o endereço da Vercel em `WhatsAppServer`, no arquivo `src/StoreManager.Desktop/Services/AppInfo.cs`, e gere o instalador. Sem isso, a tela pede o endereço em cada loja.
 
-Comandos do cliente: "cancelar" (desiste), "menu" (começa de novo).
+## Limites da Meta
 
-## Outras lojas (clientes seus)
+- Uma conta nova começa com **2 números** e sobe para 20 com a empresa verificada ou com o uso.
+- Colocar na sua conta números que são de **outras empresas** (seus clientes) é o caminho que a Meta reserva para **Tech Providers**: empresa verificada, análise do app e cada cliente com a conta e o pagamento dele. Sem isso, ela pode recusar o nome de exibição ou limitar a conta. Veja developers.facebook.com/documentation/business-messaging/whatsapp/solution-providers/get-started-for-tech-providers.
+- Se o número já estiver em outra conta da Meta ligada ao seu app, use **Usar um número que já está na Meta** na mesma tela, com a identificação do número, a da conta e o token.
 
-O mesmo servidor atende todas as lojas: cada número fica ligado a uma loja e a um Vendaí.
-
-- Uma conta nova da Meta começa com **2 números** e pode subir até 20.
-- Para atender números que estão na conta de **outra empresa** (seus clientes), a Meta exige que você seja **Tech Provider**: verificação da empresa, análise do app e acesso avançado às permissões `whatsapp_business_messaging` e `whatsapp_business_management`. Veja developers.facebook.com/documentation/business-messaging/whatsapp/solution-providers/get-started-for-tech-providers.
-
-Cada loja usa o número dela. O número precisa estar numa conta do WhatsApp Business ligada ao **seu** app da Meta, e o seu usuário do sistema precisa ter acesso a ela (o servidor confere a assinatura do seu app, então não dá para cada loja usar um app próprio). No Vendaí da loja, coloque o mesmo endereço da Vercel com o número e o token dela.
+O Vendaí precisa estar aberto: fechado por mais de 2 minutos, o robô avisa o cliente que a loja não está recebendo pedidos. O cliente pode mandar "cancelar" (desiste) ou "menu" (começa de novo).
 
 ## Dados
 

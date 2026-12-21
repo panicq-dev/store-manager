@@ -153,12 +153,12 @@ public sealed partial class SummaryViewModel(StoreService store) : ObservableObj
         Top.Clear();
         var maxQty = now.TopProducts.Count == 0 ? 1 : now.TopProducts.Max(p => p.Quantity);
         foreach (var p in now.TopProducts)
-            Top.Add(new BarRow(p.Name, $"{p.Quantity} vendido(s)", p.Revenue.ToString("C"), (double)p.Quantity / maxQty));
+            Top.Add(new BarRow(p.Name, p.Quantity == 1 ? "1 vendido" : $"{p.Quantity} vendidos", p.Revenue.ToString("C"), (double)p.Quantity / maxQty));
 
         Methods.Clear();
         var maxAmount = now.ByMethod.Max(m => m.Amount);
         foreach (var m in now.ByMethod)
-            Methods.Add(new BarRow(Labels.Of(m.Method), $"{m.Count} venda(s)", m.Amount.ToString("C"), maxAmount == 0 ? 0 : (double)(m.Amount / maxAmount)));
+            Methods.Add(new BarRow(Labels.Of(m.Method), m.Count == 1 ? "1 venda" : $"{m.Count} vendas", m.Amount.ToString("C"), maxAmount == 0 ? 0 : (double)(m.Amount / maxAmount)));
 
         Expenses.Clear();
         foreach (var e in store.GetExpenses(from, to)) Expenses.Add(e);

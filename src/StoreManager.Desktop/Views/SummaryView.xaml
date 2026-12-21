@@ -7,10 +7,9 @@
     x:Name="Root">
   <ScrollViewer VerticalScrollBarVisibility="Auto" Focusable="False">
     <StackPanel Margin="0,0,18,0">
-      <DockPanel Margin="0,0,0,22">
-          <TextBlock Text="Como vai a loja" Style="{StaticResource H1}" />
-      </DockPanel>
-      <WrapPanel Margin="0,0,0,6">
+      <DockPanel Margin="0,0,0,16">
+          <TextBlock Text="Resumo" Style="{StaticResource H1}" />
+      <WrapPanel HorizontalAlignment="Right" VerticalAlignment="Center">
           <RadioButton Style="{StaticResource Chip}" GroupName="period" Content="Hoje"
                        IsChecked="{Binding Period, Converter={StaticResource EnumIs}, ConverterParameter=Hoje}" />
           <RadioButton Style="{StaticResource Chip}" GroupName="period" Content="Ontem"
@@ -26,9 +25,9 @@
             <StackPanel Orientation="Horizontal"><ui:SymbolIcon Symbol="CalendarLtr24" FontSize="15" Margin="0,0,6,0" /><TextBlock Text="Comparar datas" /></StackPanel>
           </RadioButton>
       </WrapPanel>
-
+      </DockPanel>
       <!-- Comparar à vontade -->
-      <Border Style="{StaticResource Card}" Margin="0,6,0,12" Padding="18,14" Visibility="{Binding IsCustom, Converter={StaticResource Show}}">
+      <Border Style="{StaticResource Card}" c:Motion.Enter="0" Margin="0,0,0,14" Padding="18,14" Visibility="{Binding IsCustom, Converter={StaticResource Show}}">
         <StackPanel>
           <WrapPanel>
             <StackPanel Margin="0,0,24,8">
@@ -62,24 +61,24 @@
         </StackPanel>
       </Border>
 
+      <DockPanel Margin="0,0,0,14">
       <!-- Horário (vale para todos os períodos) -->
-      <StackPanel Orientation="Horizontal" Margin="2,4,0,10">
+      <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
         <ui:SymbolIcon Symbol="Clock24" FontSize="16" Foreground="{DynamicResource Muted}" Margin="0,0,6,0" />
         <TextBlock Text="Horário:" Style="{StaticResource Subtle}" FontWeight="SemiBold" VerticalAlignment="Center" Margin="0,0,8,0" />
         <ComboBox Width="120" Height="36" VerticalContentAlignment="Center" ItemsSource="{Binding FromHours}" SelectedItem="{Binding HourFrom}" DisplayMemberPath="Label" />
         <TextBlock Text="até" Style="{StaticResource Subtle}" VerticalAlignment="Center" Margin="8,0" />
         <ComboBox Width="120" Height="36" VerticalContentAlignment="Center" ItemsSource="{Binding ToHours}" SelectedItem="{Binding HourTo}" DisplayMemberPath="Label" />
-        <TextBlock Text="Útil para ver só a noite, por exemplo." Style="{StaticResource Subtle}" FontSize="12" VerticalAlignment="Center" Margin="10,0,0,0"
-                   Visibility="{Binding HourWarning, Converter={StaticResource Hide}}" />
-        <TextBlock Text="{Binding HourWarning}" Foreground="{DynamicResource Danger}" FontWeight="SemiBold" FontSize="12" VerticalAlignment="Center" Margin="10,0,0,0"
-                   Visibility="{Binding HourWarning, Converter={StaticResource Show}}" />
       </StackPanel>
-      <TextBlock Margin="2,0,0,16" Style="{StaticResource Subtle}">
+      <TextBlock VerticalAlignment="Center" Style="{StaticResource Subtle}">
         <Run Text="{Binding RangeText, Mode=OneWay}" FontWeight="SemiBold" Foreground="{DynamicResource Ink}" /><Run Text="  ·  " /><Run Text="{Binding CompareText, Mode=OneWay}" />
       </TextBlock>
+      </DockPanel>
+      <TextBlock c:Motion.Enter="0" Text="{Binding HourWarning}" Foreground="{DynamicResource Danger}" FontWeight="SemiBold" FontSize="12" VerticalAlignment="Center" Margin="0,0,0,14" TextAlignment="Right"
+                   Visibility="{Binding HourWarning, Converter={StaticResource Show}}" />
 
       <UniformGrid Columns="4" Margin="0,0,0,18">
-          <Border Style="{StaticResource Card}" Margin="0,0,14,0">
+          <Border Style="{StaticResource Card}" c:Motion.Enter="0" Margin="0,0,14,0">
             <StackPanel>
               <StackPanel Orientation="Horizontal">
                 <Border Width="34" Height="34" CornerRadius="10" Background="{DynamicResource PrimarySoft}" Margin="0,0,10,0">
@@ -87,11 +86,11 @@
                 </Border>
                 <TextBlock Text="Vendido" Style="{StaticResource Subtle}" FontWeight="SemiBold" VerticalAlignment="Center" />
               </StackPanel>
-              <TextBlock Text="{Binding Current.Revenue, StringFormat=C}" FontFamily="{StaticResource DisplayFont}" FontSize="28" FontWeight="Bold" Foreground="{DynamicResource Ink}" Margin="0,12,0,2" />
+              <TextBlock c:Motion.Money="{Binding Current.Revenue}" FontFamily="{StaticResource DisplayFont}" FontSize="28" FontWeight="Bold" Foreground="{DynamicResource Ink}" Margin="0,12,0,2" />
               <TextBlock Text="{Binding RevenueChange, Converter={StaticResource Change}}" FontWeight="SemiBold" Foreground="{DynamicResource Muted}" />
             </StackPanel>
           </Border>
-          <Border Style="{StaticResource Card}" Margin="0,0,14,0">
+          <Border Style="{StaticResource Card}" c:Motion.Enter="70" Margin="0,0,14,0">
             <StackPanel>
               <StackPanel Orientation="Horizontal">
                 <Border Width="34" Height="34" CornerRadius="10" Background="{DynamicResource PrimarySoft}" Margin="0,0,10,0">
@@ -99,11 +98,11 @@
                 </Border>
                 <TextBlock Text="Vendas" Style="{StaticResource Subtle}" FontWeight="SemiBold" VerticalAlignment="Center" />
               </StackPanel>
-              <TextBlock Text="{Binding Current.SalesCount}" FontFamily="{StaticResource DisplayFont}" FontSize="28" FontWeight="Bold" Foreground="{DynamicResource Ink}" Margin="0,12,0,2" />
+              <TextBlock Text="{Binding Current.SalesCount}" c:Motion.Pulse="{Binding Current.SalesCount}" FontFamily="{StaticResource DisplayFont}" FontSize="28" FontWeight="Bold" Foreground="{DynamicResource Ink}" Margin="0,12,0,2" />
               <TextBlock Text="{Binding OrdersChange, Converter={StaticResource Change}}" FontWeight="SemiBold" Foreground="{DynamicResource Muted}" />
             </StackPanel>
           </Border>
-          <Border Style="{StaticResource Card}" Margin="0,0,14,0">
+          <Border Style="{StaticResource Card}" c:Motion.Enter="140" Margin="0,0,14,0">
             <StackPanel>
               <StackPanel Orientation="Horizontal">
                 <Border Width="34" Height="34" CornerRadius="10" Background="{DynamicResource PrimarySoft}" Margin="0,0,10,0">
@@ -111,11 +110,11 @@
                 </Border>
                 <TextBlock Text="Ticket médio" Style="{StaticResource Subtle}" FontWeight="SemiBold" VerticalAlignment="Center" />
               </StackPanel>
-              <TextBlock Text="{Binding Current.AverageTicket, StringFormat=C}" FontFamily="{StaticResource DisplayFont}" FontSize="28" FontWeight="Bold" Foreground="{DynamicResource Ink}" Margin="0,12,0,2" />
+              <TextBlock c:Motion.Money="{Binding Current.AverageTicket}" FontFamily="{StaticResource DisplayFont}" FontSize="28" FontWeight="Bold" Foreground="{DynamicResource Ink}" Margin="0,12,0,2" />
               <TextBlock Text="média por venda" Style="{StaticResource Subtle}" FontSize="13" />
             </StackPanel>
           </Border>
-          <Border Style="{StaticResource Card}">
+          <Border Style="{StaticResource Card}" c:Motion.Enter="210">
             <StackPanel>
               <StackPanel Orientation="Horizontal">
                 <Border Width="34" Height="34" CornerRadius="10" Background="{DynamicResource PrimarySoft}" Margin="0,0,10,0">
@@ -123,7 +122,7 @@
                 </Border>
                 <TextBlock Text="Sobrou" Style="{StaticResource Subtle}" FontWeight="SemiBold" VerticalAlignment="Center" />
               </StackPanel>
-              <TextBlock Text="{Binding Current.Profit, StringFormat=C}" FontFamily="{StaticResource DisplayFont}" FontSize="28" FontWeight="Bold" Foreground="{DynamicResource Ink}" Margin="0,12,0,2" />
+              <TextBlock c:Motion.Money="{Binding Current.Profit}" FontFamily="{StaticResource DisplayFont}" FontSize="28" FontWeight="Bold" Foreground="{DynamicResource Ink}" Margin="0,12,0,2" />
               <TextBlock Style="{StaticResource Subtle}" FontSize="13"><Run Text="Já sem as despesas de" /> <Run Text="{Binding Current.Expenses, StringFormat=C, Mode=OneWay}" /></TextBlock>
             </StackPanel>
           </Border>
@@ -188,15 +187,16 @@
               <ItemsControl ItemsSource="{Binding Top}" Focusable="False">
                 <ItemsControl.ItemTemplate>
                   <DataTemplate>
-                    <StackPanel Margin="0,0,0,12">
+                    <StackPanel Margin="0,0,0,12" c:Motion.Stagger="True">
                       <DockPanel>
                         <TextBlock DockPanel.Dock="Right" Text="{Binding Value}" FontWeight="Bold" Foreground="{DynamicResource Ink}" />
                         <TextBlock Foreground="{DynamicResource Ink}" TextTrimming="CharacterEllipsis">
                           <Run Text="{Binding Label, Mode=OneWay}" FontWeight="SemiBold" /><Run Text="  " /><Run Text="{Binding Detail, Mode=OneWay}" Foreground="{DynamicResource Muted}" />
                         </TextBlock>
                       </DockPanel>
-                      <ProgressBar Minimum="0" Maximum="1" Value="{Binding Ratio, Mode=OneWay}" Height="8" Margin="0,6,0,0"
-                                   Foreground="{DynamicResource Primary}" Background="{DynamicResource PrimarySoft}" BorderThickness="0" />
+                      <Border Height="8" CornerRadius="4" Background="{DynamicResource SurfaceAlt}" Margin="0,6,0,0">
+                        <Border CornerRadius="4" Background="{DynamicResource Primary}" c:Motion.Fraction="{Binding Ratio}" />
+                      </Border>
                     </StackPanel>
                   </DataTemplate>
                 </ItemsControl.ItemTemplate>
@@ -212,15 +212,16 @@
               <ItemsControl ItemsSource="{Binding Methods}" Focusable="False">
                 <ItemsControl.ItemTemplate>
                   <DataTemplate>
-                    <StackPanel Margin="0,0,0,12">
+                    <StackPanel Margin="0,0,0,12" c:Motion.Stagger="True">
                       <DockPanel>
                         <TextBlock DockPanel.Dock="Right" Text="{Binding Value}" FontWeight="Bold" Foreground="{DynamicResource Ink}" />
                         <TextBlock Foreground="{DynamicResource Ink}" TextTrimming="CharacterEllipsis">
                           <Run Text="{Binding Label, Mode=OneWay}" FontWeight="SemiBold" /><Run Text="  " /><Run Text="{Binding Detail, Mode=OneWay}" Foreground="{DynamicResource Muted}" />
                         </TextBlock>
                       </DockPanel>
-                      <ProgressBar Minimum="0" Maximum="1" Value="{Binding Ratio, Mode=OneWay}" Height="8" Margin="0,6,0,0"
-                                   Foreground="{DynamicResource Primary}" Background="{DynamicResource PrimarySoft}" BorderThickness="0" />
+                      <Border Height="8" CornerRadius="4" Background="{DynamicResource SurfaceAlt}" Margin="0,6,0,0">
+                        <Border CornerRadius="4" Background="{DynamicResource Primary}" c:Motion.Fraction="{Binding Ratio}" />
+                      </Border>
                     </StackPanel>
                   </DataTemplate>
                 </ItemsControl.ItemTemplate>
@@ -233,26 +234,29 @@
       <!-- Despesas -->
       <Border Style="{StaticResource Card}">
         <StackPanel>
-          <TextBlock Text="Despesas" Style="{StaticResource H2}" />
-          <TextBlock Text="Compras, contas e pagamentos da loja." Style="{StaticResource Subtle}" Margin="0,4,0,14" />
+          <TextBlock Text="Despesas" Style="{StaticResource H2}" Margin="0,0,0,14" />
           <Grid>
-            <Grid.ColumnDefinitions>
-              <ColumnDefinition Width="*" /><ColumnDefinition Width="10" /><ColumnDefinition Width="170" /><ColumnDefinition Width="10" />
-              <ColumnDefinition Width="130" /><ColumnDefinition Width="10" /><ColumnDefinition Width="150" /><ColumnDefinition Width="10" /><ColumnDefinition Width="Auto" />
-            </Grid.ColumnDefinitions>
-            <TextBox Style="{StaticResource Field}" Tag="Com o quê? Gelo, aluguel..." Text="{Binding ExpenseDescription, UpdateSourceTrigger=PropertyChanged}" />
-            <ComboBox Grid.Column="2" Height="46" FontSize="15" VerticalContentAlignment="Center" ItemsSource="{Binding ExpenseCategories}" SelectedItem="{Binding ExpenseCategory}" />
-            <TextBox Grid.Column="4" Style="{StaticResource Field}" Tag="Valor (R$)" Text="{Binding ExpenseAmount, UpdateSourceTrigger=PropertyChanged}" />
-            <DatePicker Grid.Column="6" Height="46" FontSize="15" VerticalContentAlignment="Center" SelectedDate="{Binding ExpenseDate}" />
-            <Button Grid.Column="8" Style="{StaticResource PrimaryButton}" Command="{Binding AddExpenseCommand}">
-              <StackPanel Orientation="Horizontal"><ui:SymbolIcon Symbol="Add24" FontSize="16" Margin="0,0,6,0" /><TextBlock Text="Anotar" /></StackPanel>
-            </Button>
-          </Grid>
-          <TextBlock Text="Nenhuma despesa nesses dias." Style="{StaticResource Subtle}" Margin="0,16,0,0" Visibility="{Binding Expenses.Count, Converter={StaticResource Hide}}" />
-          <ItemsControl ItemsSource="{Binding Expenses}" Margin="0,12,0,0" Focusable="False">
+            <Grid.ColumnDefinitions><ColumnDefinition Width="340" /><ColumnDefinition Width="28" /><ColumnDefinition Width="*" /></Grid.ColumnDefinitions>
+            <Border Background="{DynamicResource SurfaceAlt}" CornerRadius="14" Padding="16" VerticalAlignment="Top">
+              <StackPanel>
+                <TextBox Style="{StaticResource Field}" Tag="Com o quê? Gelo, aluguel..." Text="{Binding ExpenseDescription, UpdateSourceTrigger=PropertyChanged}" />
+                <ComboBox Height="46" Margin="0,10,0,0" FontSize="15" VerticalContentAlignment="Center" ItemsSource="{Binding ExpenseCategories}" SelectedItem="{Binding ExpenseCategory}" />
+                <Grid Margin="0,10,0,0">
+                  <Grid.ColumnDefinitions><ColumnDefinition /><ColumnDefinition Width="10" /><ColumnDefinition Width="155" /></Grid.ColumnDefinitions>
+                  <TextBox Style="{StaticResource Field}" Tag="Valor (R$)" Text="{Binding ExpenseAmount, UpdateSourceTrigger=PropertyChanged}" />
+                  <DatePicker Grid.Column="2" SelectedDateFormat="Short" Height="46" FontSize="15" VerticalContentAlignment="Center" SelectedDate="{Binding ExpenseDate}" />
+                </Grid>
+                <Button Style="{StaticResource PrimaryButton}" Margin="0,12,0,0" Command="{Binding AddExpenseCommand}">
+                  <StackPanel Orientation="Horizontal"><ui:SymbolIcon Symbol="Add24" FontSize="16" Margin="0,0,6,0" /><TextBlock Text="Anotar despesa" /></StackPanel>
+                </Button>
+              </StackPanel>
+            </Border>
+            <StackPanel Grid.Column="2">
+          <TextBlock Text="Nenhuma despesa nesses dias." Style="{StaticResource Subtle}" Visibility="{Binding Expenses.Count, Converter={StaticResource Hide}}" />
+          <ItemsControl ItemsSource="{Binding Expenses}" Focusable="False">
             <ItemsControl.ItemTemplate>
               <DataTemplate>
-                <Border BorderBrush="{DynamicResource Line}" BorderThickness="0,0,0,1" Padding="0,10">
+                <Border BorderBrush="{DynamicResource Line}" BorderThickness="0,0,0,1" Padding="0,10" c:Motion.Stagger="True">
                   <Grid>
                     <Grid.ColumnDefinitions>
                       <ColumnDefinition Width="90" /><ColumnDefinition Width="*" /><ColumnDefinition Width="140" /><ColumnDefinition Width="120" /><ColumnDefinition Width="50" />
@@ -272,6 +276,8 @@
               </DataTemplate>
             </ItemsControl.ItemTemplate>
           </ItemsControl>
+            </StackPanel>
+          </Grid>
         </StackPanel>
       </Border>
     </StackPanel>

@@ -15,7 +15,6 @@
           <ui:SymbolIcon x:Name="LockIcon" Symbol="LockClosed24" FontSize="28" Foreground="{DynamicResource Danger}" />
         </Border>
         <StackPanel>
-          <TextBlock Text="LICENÇA" Style="{StaticResource Overline}" />
           <TextBlock x:Name="TitleText" Text="Sistema bloqueado" Style="{StaticResource H1}" FontSize="26" Margin="0,4,0,4" />
           <TextBlock x:Name="ReasonText" Style="{StaticResource Body}" TextWrapping="Wrap" />
         </StackPanel>

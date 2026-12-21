@@ -2,7 +2,8 @@
 // Cada loja tem uma chave própria, criada pelo app; aqui fica só o hash dela.
 import { hash, limpar, sql, tabelas } from '../lib/db.js';
 import { brl } from '../lib/cardapio.js';
-import { assinarContas, conferirNumero, enviar } from '../lib/wa.js';
+import { lerLicenca } from '../lib/licenca.js';
+import { acharNumero, assinarContas, confirmarCodigo, conferirNumero, criarNumero, enviar, pedirCodigo, registrar, telefoneBr } from '../lib/wa.js';
 
 const json = (dados, status = 200) => Response.json(dados, { status });
 const erro = (msg, status = 400) => json({ erro: msg }, status);
@@ -32,6 +33,54 @@ export async function GET(request) {
   return json({ loja: { nome: loja.nome, numero: loja.numero, aberto: loja.aberto }, pedidos });
 }
 
+/** Passo 1: cadastra o número e pede o código. Se ele já é desta loja, liga direto (ex.: trocou de computador). */
+async function pedirNumero(b, licenca, t) {
+  const q = sql();
+  const telefone = telefoneBr(b.telefone), nome = String(b.nome || '').trim().slice(0, 80);
+  if (!telefone) return erro('Confira o telefone. Ele precisa ter o DDD.');
+  if (nome.length < 3) return erro('O nome da loja precisa ter pelo menos 3 letras.');
+  const [{ n }] = await q`select count(*)::int as n from wa_codigos where maquina = ${licenca.maquina} and criado > now() - interval '1 day'`;
+  if (n >= 8) return erro('Muitos códigos pedidos hoje. Tente de novo amanhã.', 429);
+
+  const atual = await acharNumero(telefone);
+  if (atual?.code_verification_status === 'VERIFIED') {
+    const [dona] = await q`select licenca from wa_lojas where phone_id = ${atual.id}`;
+    const [meu] = await q`select id from wa_codigos where phone_id = ${atual.id} and maquina = ${licenca.maquina} and tentativas < 0`;
+    if (dona ? dona.licenca !== licenca.cliente : !meu) return erro('Esse número já está ligado a outra loja.', 409);
+    return ligar(atual.id, atual.display_phone_number, nome, licenca, t);
+  }
+  const phoneId = atual?.id || await criarNumero(telefone, nome);
+  await q`insert into wa_codigos (maquina, phone_id) values (${licenca.maquina}, ${phoneId})`;
+  await pedirCodigo(phoneId, !!b.ligacao);
+  return json({ ok: true, phone_id: phoneId });
+}
+
+/** Passo 2: confere o código que chegou no telefone e liga o número. Só no computador que pediu o código. */
+async function confirmarNumero(b, licenca, t) {
+  const q = sql();
+  const phoneId = String(b.phone_id || ''), codigo = String(b.codigo || '').replace(/\D/g, '');
+  if (codigo.length !== 6) return erro('O código tem 6 números.');
+  const [pedido] = await q`update wa_codigos set tentativas = tentativas + 1 where id = (
+      select id from wa_codigos where maquina = ${licenca.maquina} and phone_id = ${phoneId} and criado > now() - interval '1 hour'
+      order by id desc limit 1) and tentativas between 0 and 4 returning id`;
+  if (!pedido) return erro('Esse código venceu. Peça outro.');
+  await confirmarCodigo(phoneId, codigo);
+  // -1 = este computador provou que o número é dele; se o próximo passo falhar, dá para repetir sem outro código.
+  await q`update wa_codigos set tentativas = -1 where id = ${pedido.id}`;
+  return ligar(phoneId, null, String(b.nome || '').trim().slice(0, 80) || 'Loja', licenca, t);
+}
+
+async function ligar(phoneId, numero, nome, licenca, t) {
+  await registrar(phoneId);
+  numero ??= (await conferirNumero(phoneId, process.env.WA_TOKEN)).numero;
+  // wa_token vazio = usa o WA_TOKEN do servidor.
+  await sql()`insert into wa_lojas (phone_id, wa_token, token_hash, nome, numero, licenca) values (${phoneId}, '', ${hash(t)}, ${nome}, ${numero}, ${licenca.cliente})
+    on conflict (phone_id) do update set wa_token = '', token_hash = excluded.token_hash, nome = excluded.nome, numero = excluded.numero, licenca = excluded.licenca`;
+  const assinadas = await assinarContas(process.env.WA_TOKEN, process.env.WA_WABA_ID);
+  return json({ ok: true, conectado: true, numero,
+    aviso: assinadas.length ? null : 'O número foi ligado, mas a Meta ainda não manda as mensagens dele. Confira o WA_WABA_ID e o WA_TOKEN na Vercel.' });
+}
+
 export async function POST(request) {
   await tabelas();
   const acao = new URL(request.url).searchParams.get('acao');
@@ -49,11 +98,22 @@ export async function POST(request) {
     const nome = String(b.nome || info.nome || 'Loja').slice(0, 80);
     // Quem prova ter o token da Meta desse número passa a mandar nele (troca a chave antiga, se houver).
     await q`insert into wa_lojas (phone_id, wa_token, token_hash, nome, numero) values (${phoneId}, ${waToken}, ${hash(t)}, ${nome}, ${info.numero})
-            on conflict (phone_id) do update set wa_token = excluded.wa_token, token_hash = excluded.token_hash, nome = excluded.nome, numero = excluded.numero`;
+            on conflict (phone_id) do update set wa_token = excluded.wa_token, token_hash = excluded.token_hash, nome = excluded.nome, numero = excluded.numero, licenca = null`;
     const waba = /^\d{5,30}$/.test(String(b.waba_id || '').trim()) ? String(b.waba_id).trim() : null;
     const assinadas = await assinarContas(waToken, waba).catch(() => []);
     return json({ ok: true, numero: info.numero, assinado: assinadas.length > 0,
       aviso: assinadas.length ? null : 'Não consegui ligar o webhook à conta do WhatsApp dessa loja. Preencha o "ID da conta do WhatsApp Business" e conecte de novo.' });
+  }
+
+  if (acao === 'numero' || acao === 'codigo') {
+    const t = chave(request);
+    if (!t) return erro('Chave da loja inválida.', 401);
+    const licenca = lerLicenca(b.licenca);
+    if (!licenca) return erro('A licença deste computador não vale para ligar o WhatsApp. Confira se ela está em dia.', 403);
+    if (!process.env.WA_TOKEN || !process.env.WA_WABA_ID || !process.env.WA_APP_SECRET)
+      return erro('Falta configurar WA_TOKEN, WA_WABA_ID ou WA_APP_SECRET na Vercel.', 500);
+    try { return await (acao === 'numero' ? pedirNumero : confirmarNumero)(b, licenca, t); }
+    catch (e) { return erro('A Meta não aceitou: ' + e.message); }
   }
 
   const loja = await lojaDa(request);

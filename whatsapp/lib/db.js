@@ -25,6 +25,10 @@ export async function tabelas() {
     total numeric(10,2) not null, status text not null default 'novo', motivo text, criado timestamptz not null default now())`;
   await q`create index if not exists wa_pedidos_loja on wa_pedidos (loja_id, status)`;
   await q`create table if not exists wa_msgs (id text primary key, criado timestamptz not null default now())`;
+  // Quem cadastrou o número: o cliente da licença. É quem pode ligar o mesmo número em outro computador.
+  await q`alter table wa_lojas add column if not exists licenca text`;
+  await q`create table if not exists wa_codigos (
+    id bigserial primary key, maquina text not null, phone_id text not null, tentativas int not null default 0, criado timestamptz not null default now())`;
   pronto = true;
 }
 
@@ -32,6 +36,7 @@ export async function tabelas() {
 export async function limpar() {
   const q = sql();
   await q`delete from wa_msgs where criado < now() - interval '2 days'`;
+  await q`delete from wa_codigos where criado < now() - interval '2 days'`;
   await q`delete from wa_conversas where atualizado < now() - interval '2 days'`;
   await q`delete from wa_pedidos where criado < now() - interval '30 days'`;
 }

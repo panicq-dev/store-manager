@@ -80,10 +80,29 @@ public sealed class WhatsAppClient(HttpClient http, string baseUrl, string key)
     {
         var r = await Send(Request(HttpMethod.Post, "?acao=conectar",
             new { phone_id = phoneId.Trim(), wa_token = metaToken.Trim(), nome = storeName, waba_id = wabaId?.Trim() }), ct);
-        var number = r.TryGetProperty("numero", out var n) ? n.GetString() ?? "" : "";
-        var warning = r.TryGetProperty("aviso", out var a) && a.ValueKind == JsonValueKind.String ? a.GetString() : null;
-        return (number, warning);
+        return (Str(r, "numero") ?? "", Str(r, "aviso"));
     }
+
+    /// <summary>
+    /// Cadastra o telefone da loja e pede o código por SMS ou ligação. Devolve o ID do número; se ele já era desta loja,
+    /// liga na hora e devolve também o número.
+    /// </summary>
+    public async Task<(string? PhoneId, string? Number, string? Warning)> RequestCodeAsync(string license, string phone, string storeName, bool call,
+        CancellationToken ct = default)
+    {
+        var r = await Send(Request(HttpMethod.Post, "?acao=numero", new { licenca = license, telefone = phone, nome = storeName, ligacao = call }), ct);
+        return (Str(r, "phone_id"), Str(r, "numero"), Str(r, "aviso"));
+    }
+
+    /// <summary>Confere o código recebido no telefone e liga o número a esta loja.</summary>
+    public async Task<(string Number, string? Warning)> ConfirmCodeAsync(string license, string phoneId, string code, string storeName, CancellationToken ct = default)
+    {
+        var r = await Send(Request(HttpMethod.Post, "?acao=codigo", new { licenca = license, phone_id = phoneId, codigo = code, nome = storeName }), ct);
+        return (Str(r, "numero") ?? "", Str(r, "aviso"));
+    }
+
+    private static string? Str(JsonElement e, string name) =>
+        e.TryGetProperty(name, out var v) && v.ValueKind == JsonValueKind.String ? v.GetString() : null;
 
     public Task PublishMenuAsync(object menu, CancellationToken ct = default) => Send(Request(HttpMethod.Post, "?acao=cardapio", menu), ct);
 

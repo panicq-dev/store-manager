@@ -3,6 +3,7 @@
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
+    xmlns:c="clr-namespace:StoreManager.Desktop.Controls"
     x:Name="Root">
   <DockPanel>
       <DockPanel DockPanel.Dock="Top" Margin="0,0,0,22">
@@ -16,19 +17,21 @@
         </StackPanel>
           <TextBlock Text="Produtos" Style="{StaticResource H1}" />
       </DockPanel>
-      <Grid DockPanel.Dock="Top" Margin="0,0,0,12" MaxWidth="520" HorizontalAlignment="Left">
-        <TextBox Style="{StaticResource Field}" Padding="42,0,12,0" Tag="Buscar produto" Width="520"
+      <DockPanel DockPanel.Dock="Top" Margin="0,0,0,14">
+      <Grid Width="320" Margin="0,0,16,0">
+        <TextBox Style="{StaticResource Field}" Padding="42,0,12,0" Tag="Buscar produto"
                  Text="{Binding Search, UpdateSourceTrigger=PropertyChanged}" />
         <ui:SymbolIcon Symbol="Search24" FontSize="18" Foreground="{DynamicResource Muted}" HorizontalAlignment="Left" Margin="14,0,0,0" IsHitTestVisible="False" />
       </Grid>
-      <ListBox DockPanel.Dock="Top" Style="{StaticResource ChipList}" ItemsSource="{Binding Categories}" SelectedItem="{Binding Category}" Margin="0,0,0,10">
+      <ListBox Style="{StaticResource ChipList}" ItemsSource="{Binding Categories}" SelectedItem="{Binding Category}" VerticalAlignment="Center" Margin="0,8,0,0">
         <ListBox.ItemTemplate>
           <DataTemplate><TextBlock Text="{Binding Name}" /></DataTemplate>
         </ListBox.ItemTemplate>
       </ListBox>
+      </DockPanel>
 
       <Grid>
-        <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center" Visibility="{Binding Total, Converter={StaticResource Hide}}">
+        <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center" Visibility="{Binding Total, Converter={StaticResource Hide}}" c:Motion.Enter="120">
           <Border Width="80" Height="80" CornerRadius="40" Background="{DynamicResource PrimarySoft}" HorizontalAlignment="Center">
             <ui:SymbolIcon Symbol="Food24" FontSize="36" Foreground="{DynamicResource PrimaryText}" />
           </Border>
@@ -48,7 +51,7 @@
             <ItemsControl.ItemTemplate>
               <DataTemplate>
                 <Button Style="{StaticResource ProductCard}" Command="{Binding DataContext.EditCommand, ElementName=Root}" CommandParameter="{Binding}"
-                        ToolTip="Editar">
+                        ToolTip="Editar" c:Motion.Stagger="True">
                   <StackPanel>
                     <StackPanel.Style>
                       <Style TargetType="StackPanel">

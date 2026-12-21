@@ -4,4 +4,7 @@ namespace StoreManager.Desktop.Services;
 public static class AppInfo
 {
     public const string Name = "Vendaí";
+
+    /// <summary>Endereço do servidor do robô na Vercel (https://...). Preenchido, a instalação não pergunta o endereço.</summary>
+    public const string WhatsAppServer = "";
 }

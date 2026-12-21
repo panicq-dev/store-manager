@@ -4,6 +4,7 @@
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
     xmlns:s="clr-namespace:StoreManager.Desktop.Services"
+    xmlns:c="clr-namespace:StoreManager.Desktop.Controls"
     Title="{x:Static s:AppInfo.Name}" Icon="/Assets/app.ico"
     Width="900" Height="600" ResizeMode="NoResize"
     WindowStartupLocation="CenterScreen"
@@ -20,15 +21,15 @@
     <Border Grid.Column="0" Background="{DynamicResource Primary}">
       <Grid Margin="40">
         <StackPanel VerticalAlignment="Top" Margin="0,30,0,0">
-          <Border Width="76" Height="76" CornerRadius="20" Background="{DynamicResource OnPrimary}" HorizontalAlignment="Left" Padding="6">
+          <Border c:Motion.Enter="60" Width="76" Height="76" CornerRadius="20" Background="{DynamicResource OnPrimary}" HorizontalAlignment="Left" Padding="6">
             <Image Source="{StaticResource LogoMark}" />
           </Border>
-          <TextBlock Text="{x:Static s:AppInfo.Name}" FontFamily="{StaticResource DisplayFont}" FontSize="40" FontWeight="Bold"
+          <TextBlock Text="{x:Static s:AppInfo.Name}" FontFamily="{StaticResource DisplayFont}" c:Motion.Enter="140" FontSize="40" FontWeight="Bold"
                      Foreground="{DynamicResource OnPrimary}" Margin="0,24,0,0" />
-          <TextBlock Text="O caixa, os pedidos e o cardápio da sua loja." FontSize="16" Foreground="{DynamicResource OnPrimary}"
+          <TextBlock Text="O caixa, os pedidos e o cardápio da sua loja." c:Motion.Enter="220" FontSize="16" Foreground="{DynamicResource OnPrimary}"
                      Opacity="0.85" TextWrapping="Wrap" Margin="0,10,0,0" />
         </StackPanel>
-        <StackPanel VerticalAlignment="Bottom">
+        <StackPanel VerticalAlignment="Bottom" c:Motion.Enter="320">
           <Border x:Name="StoreChip" CornerRadius="12" Padding="12,8" Background="#33FFFFFF" HorizontalAlignment="Left" Margin="0,0,0,14" Visibility="Collapsed">
             <StackPanel Orientation="Horizontal">
               <ui:SymbolIcon Symbol="BuildingShop24" FontSize="18" Foreground="{DynamicResource OnPrimary}" Margin="0,0,8,0" />
@@ -37,7 +38,7 @@
                          ToolTip="{Binding Text, RelativeSource={RelativeSource Self}}" />
             </StackPanel>
           </Border>
-          <TextBlock Text="Funciona sem internet. Os dados ficam neste computador." Foreground="{DynamicResource OnPrimary}" Opacity="0.7" />
+          <TextBlock Text="Funciona sem internet. Os dados ficam neste computador." Foreground="{DynamicResource OnPrimary}" Opacity="0.7" TextWrapping="Wrap" />
         </StackPanel>
       </Grid>
     </Border>
@@ -52,8 +53,7 @@
 
       <StackPanel Width="360" VerticalAlignment="Center">
         <!-- Entrar -->
-        <StackPanel x:Name="LoginPanel">
-          <TextBlock Text="ENTRAR" Style="{StaticResource Overline}" />
+        <StackPanel x:Name="LoginPanel" c:Motion.Enter="120">
           <TextBlock Text="Bom te ver de novo" Style="{StaticResource H1}" FontSize="30" Margin="0,6,0,4" />
           <TextBlock Text="Entre com seu usuário e senha." Style="{StaticResource Subtle}" />
           <TextBlock Text="Usuário" Style="{StaticResource Label}" Margin="0,24,0,6" />
@@ -72,8 +72,7 @@
         </StackPanel>
 
         <!-- Esqueci a senha -->
-        <StackPanel x:Name="RecoverPanel" Visibility="Collapsed">
-          <TextBlock Text="TROCAR SENHA" Style="{StaticResource Overline}" />
+        <StackPanel x:Name="RecoverPanel" Visibility="Collapsed" c:Motion.Enter="120">
           <TextBlock Text="Esqueceu a senha?" Style="{StaticResource H1}" FontSize="30" Margin="0,6,0,4" />
           <TextBlock Style="{StaticResource Subtle}" TextWrapping="Wrap"
                      Text="Acontece. O Vendaí cria um código aqui no computador para você trocar." />
@@ -96,8 +95,7 @@
         </StackPanel>
 
         <!-- Primeira vez -->
-        <StackPanel x:Name="SetupPanel" Visibility="Collapsed">
-          <TextBlock Text="PRIMEIRA VEZ" Style="{StaticResource Overline}" />
+        <StackPanel x:Name="SetupPanel" Visibility="Collapsed" c:Motion.Enter="120">
           <TextBlock Text="Vamos criar sua loja" Style="{StaticResource H1}" FontSize="30" Margin="0,6,0,4" />
           <TextBlock Text="Você entra como administrador e depois cadastra a equipe." Style="{StaticResource Subtle}" />
           <TextBlock Text="Nome da loja" Style="{StaticResource Label}" Margin="0,18,0,6" />
@@ -127,7 +125,7 @@
           </Button>
         </StackPanel>
 
-        <Border x:Name="ErrorBox" Style="{StaticResource Toast}" Background="{DynamicResource DangerSoft}" BorderBrush="{DynamicResource Danger}"
+        <Border x:Name="ErrorBox" Style="{StaticResource Toast}" c:Motion.Enter="0" Background="{DynamicResource DangerSoft}" BorderBrush="{DynamicResource Danger}"
                 Margin="0,16,0,0" Visibility="Collapsed">
           <StackPanel Orientation="Horizontal">
             <ui:SymbolIcon Symbol="ErrorCircle24" FontSize="18" Foreground="{DynamicResource Danger}" Margin="0,0,8,0" />

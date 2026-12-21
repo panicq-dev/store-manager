@@ -1,11 +1,12 @@
 using System.Globalization;
 using System.Windows;
+using System.Windows.Controls;
 using StoreManager.Core.Services.WhatsApp;
 using StoreManager.Desktop.Services;
 
 namespace StoreManager.Desktop.Views.Dialogs;
 
-/// <summary>Ligar o número oficial do WhatsApp (Meta) ao Vendaí e dizer como a loja atende.</summary>
+/// <summary>Ligar o WhatsApp da loja (telefone, código do SMS e pronto) e dizer como ela atende.</summary>
 public partial class WhatsAppSettingsDialog : DialogWindow
 {
     private readonly WhatsAppService _wa;
@@ -15,78 +16,122 @@ public partial class WhatsAppSettingsDialog : DialogWindow
         InitializeComponent();
         _wa = wa;
         UrlBox.Text = wa.ServerUrl;
+        ServerPanel.Visibility = AppInfo.WhatsAppServer.Length > 0 ? Visibility.Collapsed : Visibility.Visible;
         OpenBox.IsChecked = wa.Open;
         DeliveryBox.IsChecked = wa.Delivery;
         FeeBox.Text = wa.Fee.ToString("0.00", CultureInfo.GetCultureInfo("pt-BR"));
-        ShowState(changing: false);
-        if (wa.Problem is { } p) Notice(p, ok: false);
+        Show(wa.Waiting is not null ? CodePanel : wa.Connected ? ReadyPanel : PhonePanel);
+        if (wa.Connected && wa.Problem is { } p) Notice(p, ok: false);
     }
 
-    private void ShowState(bool changing)
+    private void Show(StackPanel panel)
     {
-        var on = _wa.Connected && !changing;
-        ConnectedBox.Visibility = on ? Visibility.Visible : Visibility.Collapsed;
-        ConnectPanel.Visibility = on ? Visibility.Collapsed : Visibility.Visible;
-        DisconnectButton.Visibility = _wa.Connected ? Visibility.Visible : Visibility.Collapsed;
-        ConnectedText.Text = $"Conectado ao número {_wa.Number}";
+        foreach (var p in new[] { PhonePanel, CodePanel, ManualPanel, ReadyPanel })
+            p.Visibility = p == panel ? Visibility.Visible : Visibility.Collapsed;
+        NoticeBox.Visibility = Visibility.Collapsed;
+        NumberText.Text = _wa.Number;
+        CodeHint.Text = $"São 6 números, enviados para {_wa.Waiting?.Phone}. Pode levar um minuto.";
+        if (panel == CodePanel) CodeBox.Focus();
+        if (panel == PhonePanel) PhoneBox.Focus();
     }
 
-    private void OnChangeNumber(object sender, RoutedEventArgs e) => ShowState(changing: true);
+    private async void OnSms(object sender, RoutedEventArgs e) => await RequestCode(call: false);
+    private async void OnCall(object sender, RoutedEventArgs e) => await RequestCode(call: true);
+
+    private async Task RequestCode(bool call)
+    {
+        if (Server() is not { } url) return;
+        if (PhoneBox.Text.Count(char.IsDigit) < 10) { Notice("Digite o telefone com o DDD.", ok: false); return; }
+        await Run(call ? "Pedindo a ligação..." : "Mandando o código...", async () =>
+        {
+            var (connected, warning) = await _wa.RequestCodeAsync(url, PhoneBox.Text.Trim(), call);
+            CodeBox.Clear();
+            Show(connected ? ReadyPanel : CodePanel);
+            if (warning is not null) Notice(warning, ok: false);
+        });
+    }
+
+    /// <summary>Com os 6 números digitados, confere sozinho.</summary>
+    private void OnCodeChanged(object sender, TextChangedEventArgs e)
+    {
+        if (ConfirmButton.IsEnabled && CodeBox.Text.Count(char.IsDigit) == 6) OnConfirm(sender, e);
+    }
+
+    private async void OnConfirm(object sender, RoutedEventArgs e)
+    {
+        if (CodeBox.Text.Count(char.IsDigit) != 6) { Notice("O código tem 6 números.", ok: false); return; }
+        await Run("Ligando o número...", async () => Connected(await _wa.ConfirmCodeAsync(CodeBox.Text)));
+    }
 
     private async void OnConnect(object sender, RoutedEventArgs e)
     {
-        var url = UrlBox.Text.Trim();
-        if (!url.StartsWith("https://")) { Notice("Cole o endereço do servidor, começando com https://", ok: false); return; }
+        if (Server() is not { } url) return;
         if (!PhoneIdBox.Text.Trim().All(char.IsDigit) || PhoneIdBox.Text.Trim().Length < 5) { Notice("A identificação do número tem só números.", ok: false); return; }
         if (TokenBox.Password.Trim().Length < 20) { Notice("Cole o token de acesso da Meta.", ok: false); return; }
-        ConnectButton.IsEnabled = false;
-        Notice("Conferindo com a Meta...", ok: null);
-        try
+        await Run("Conferindo com a Meta...", async () =>
         {
-            if (!SaveOptions()) return;
-            var (number, warning) = await _wa.ConnectAsync(url, PhoneIdBox.Text, TokenBox.Password, WabaBox.Text);
-            TokenBox.Password = string.Empty;
-            ShowState(changing: warning is not null);
-            var problem = warning ?? _wa.Problem;
-            Notice(problem ?? $"Pronto! O número {number} já está atendendo. Mande um \"oi\" para ele de outro celular para testar.", ok: problem is null);
-        }
-        catch (WhatsAppException ex)
-        {
-            Notice(ex.Message, ok: false);
-        }
-        finally
-        {
-            ConnectButton.IsEnabled = true;
-        }
+            var warning = await _wa.ConnectAsync(url, PhoneIdBox.Text, TokenBox.Password, WabaBox.Text);
+            TokenBox.Clear();
+            Connected(warning);
+        });
     }
 
-    private bool SaveOptions()
+    private void Connected(string? warning)
     {
-        var text = FeeBox.Text.Replace("R$", "").Trim();
-        if (text.Length == 0) text = "0";
-        if (!decimal.TryParse(text, NumberStyles.Number, CultureInfo.GetCultureInfo("pt-BR"), out var fee) || fee < 0)
-        {
-            Notice("A taxa de entrega precisa ser um valor, tipo 5,00", ok: false);
-            return false;
-        }
-        _wa.Open = OpenBox.IsChecked == true;
-        _wa.Delivery = DeliveryBox.IsChecked == true;
-        _wa.Fee = fee;
-        return true;
+        Show(ReadyPanel);
+        if ((warning ?? _wa.Problem) is { } problem) Notice(problem, ok: false);
+    }
+
+    /// <summary>Trava os botões enquanto espera o servidor e mostra o erro, se houver.</summary>
+    private async Task Run(string waiting, Func<Task> work)
+    {
+        Button[] buttons = [SmsButton, CallButton, ConfirmButton, ConnectButton];
+        foreach (var b in buttons) b.IsEnabled = false;
+        Notice(waiting, ok: null);
+        try { await work(); }
+        catch (WhatsAppException ex) { Notice(ex.Message, ok: false); }
+        finally { foreach (var b in buttons) b.IsEnabled = true; }
+    }
+
+    private string? Server()
+    {
+        var url = UrlBox.Text.Trim().TrimEnd('/');
+        if (url.StartsWith("https://") && url.Length > 12) return url;
+        ServerPanel.Visibility = Visibility.Visible;
+        Show(PhonePanel);
+        Notice("Falta o endereço do servidor. Ele começa com https://", ok: false);
+        return null;
+    }
+
+    private void OnManual(object sender, RoutedEventArgs e) => Show(ManualPanel);
+    private void OnChangeNumber(object sender, RoutedEventArgs e) => Show(PhonePanel);
+
+    private void OnBack(object sender, RoutedEventArgs e)
+    {
+        _wa.ForgetCode();
+        Show(PhonePanel);
     }
 
     private async void OnSave(object sender, RoutedEventArgs e)
     {
-        if (!SaveOptions()) return;
+        var text = FeeBox.Text.Replace("R$", "").Trim();
+        if (!decimal.TryParse(text.Length == 0 ? "0" : text, NumberStyles.Number, CultureInfo.GetCultureInfo("pt-BR"), out var fee) || fee < 0)
+        {
+            Notice("A taxa de entrega precisa ser um valor, tipo 5,00", ok: false);
+            return;
+        }
+        _wa.Open = OpenBox.IsChecked == true;
+        _wa.Delivery = DeliveryBox.IsChecked == true;
+        _wa.Fee = fee;
         await _wa.RefreshAsync();
         DialogResult = true;
     }
 
     private async void OnDisconnect(object sender, RoutedEventArgs e)
     {
-        if (!StoreManager.Desktop.Services.Dialogs.Confirm("Desligar o WhatsApp?", "O Vendaí para de receber pedidos pelo WhatsApp. Para voltar, é só conectar de novo.", "Desligar", danger: true)) return;
+        if (!StoreManager.Desktop.Services.Dialogs.Confirm("Desligar o WhatsApp?", "O Vendaí para de receber pedidos pelo WhatsApp. Para voltar, é só ligar o número de novo.", "Desligar", danger: true)) return;
         await _wa.DisconnectAsync();
-        ShowState(changing: false);
+        Show(PhonePanel);
         Notice("WhatsApp desligado neste computador.", ok: true);
     }
 

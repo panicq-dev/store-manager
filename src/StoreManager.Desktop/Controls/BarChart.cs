@@ -19,7 +19,9 @@ public sealed record ChartData(IReadOnlyList<string> Labels, IReadOnlyList<doubl
 public sealed class BarChart : FrameworkElement
 {
     public static readonly DependencyProperty DataProperty = DependencyProperty.Register(nameof(Data), typeof(ChartData), typeof(BarChart),
-        new FrameworkPropertyMetadata(null, FrameworkPropertyMetadataOptions.AffectsRender, (d, _) => ((BarChart)d)._hover = -1));
+        new FrameworkPropertyMetadata(null, FrameworkPropertyMetadataOptions.AffectsRender, (d, _) => ((BarChart)d).Grow()));
+    /// <summary>Quanto das barras já subiu (0 a 1).</summary>
+    private static readonly DependencyProperty GrownProperty = Register("Grown", typeof(double), 1d);
     public static readonly DependencyProperty ABrushProperty = Register(nameof(ABrush), typeof(Brush), Brushes.SlateBlue);
     public static readonly DependencyProperty BBrushProperty = Register(nameof(BBrush), typeof(Brush), Brushes.LightGray);
     public static readonly DependencyProperty TextBrushProperty = Register(nameof(TextBrush), typeof(Brush), Brushes.Gray);
@@ -48,6 +50,13 @@ public sealed class BarChart : FrameworkElement
     {
         MinHeight = 160;
         Cursor = Cursors.Arrow;
+        IsVisibleChanged += (_, e) => { if (e.NewValue is true) Grow(); };
+    }
+
+    private void Grow()
+    {
+        _hover = -1;
+        if (Motion.Enabled) BeginAnimation(GrownProperty, Motion.To(1, 700, 0));
     }
 
     protected override void OnMouseMove(MouseEventArgs e)
@@ -98,6 +107,7 @@ public sealed class BarChart : FrameworkElement
             dc.DrawText(text, new Point(AxisWidth - 10 - text.Width, y - text.Height / 2));
         }
 
+        var grown = (double)GetValue(GrownProperty);
         var count = data.A.Count;
         if (_hover >= count) _hover = -1;
         var slot = (ActualWidth - AxisWidth) / count;
@@ -114,8 +124,8 @@ public sealed class BarChart : FrameworkElement
         for (var i = 0; i < count; i++)
         {
             var left = AxisWidth + i * slot + (slot - groupW) / 2;
-            if (hasB) Bar(dc, i < data.B!.Count ? data.B[i] : 0, left, barW, radius, top, plotH, BBrush);
-            Bar(dc, data.A[i], hasB ? left + barW + 2 : left, barW, radius, top, plotH, ABrush);
+            if (hasB) Bar(dc, i < data.B!.Count ? data.B[i] : 0, left, barW, radius, top, plotH, BBrush, grown);
+            Bar(dc, data.A[i], hasB ? left + barW + 2 : left, barW, radius, top, plotH, ABrush, grown);
 
             if (i % every == 0 || i == _hover)
             {
@@ -127,10 +137,10 @@ public sealed class BarChart : FrameworkElement
         if (_hover >= 0) Tip(dc, data, _hover, slot, plotH, dpi);
     }
 
-    private static void Bar(DrawingContext dc, double value, double x, double w, double r, double top, double plotH, Brush brush)
+    private static void Bar(DrawingContext dc, double value, double x, double w, double r, double top, double plotH, Brush brush, double grown)
     {
         if (value <= 0 || top <= 0) return;
-        var h = Math.Max(3, plotH * value / top);
+        var h = Math.Max(3, plotH * value / top) * grown;
         dc.DrawRoundedRectangle(brush, null, new Rect(x, TopPad + plotH - h, w, h), r, r);
     }
 
