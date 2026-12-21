@@ -18,7 +18,8 @@ public sealed record ChartData(IReadOnlyList<string> Labels, IReadOnlyList<doubl
 /// </summary>
 public sealed class BarChart : FrameworkElement
 {
-    public static readonly DependencyProperty DataProperty = Register(nameof(Data), typeof(ChartData), null);
+    public static readonly DependencyProperty DataProperty = DependencyProperty.Register(nameof(Data), typeof(ChartData), typeof(BarChart),
+        new FrameworkPropertyMetadata(null, FrameworkPropertyMetadataOptions.AffectsRender, (d, _) => ((BarChart)d)._hover = -1));
     public static readonly DependencyProperty ABrushProperty = Register(nameof(ABrush), typeof(Brush), Brushes.SlateBlue);
     public static readonly DependencyProperty BBrushProperty = Register(nameof(BBrush), typeof(Brush), Brushes.LightGray);
     public static readonly DependencyProperty TextBrushProperty = Register(nameof(TextBrush), typeof(Brush), Brushes.Gray);
@@ -98,6 +99,7 @@ public sealed class BarChart : FrameworkElement
         }
 
         var count = data.A.Count;
+        if (_hover >= count) _hover = -1;
         var slot = (ActualWidth - AxisWidth) / count;
         var hasB = data.B is not null;
         var groupW = Math.Min(slot * 0.72, hasB ? 56 : 34);
@@ -165,14 +167,15 @@ public sealed class BarChart : FrameworkElement
     private static FormattedText Text(string text, double size, Brush brush, Typeface face, double dpi) =>
         new(text, PtBr, FlowDirection.LeftToRight, face, size, brush, dpi);
 
-    /// <summary>Topo "redondo" do eixo (ex.: 437 → 500).</summary>
+    /// <summary>Topo do eixo com 4 marcas redondas (ex.: máximo 50 → 20, 40, 60, 80).</summary>
     private static double NiceTop(double max)
     {
         if (max <= 0) return 100;
-        var mag = Math.Pow(10, Math.Floor(Math.Log10(max)));
-        foreach (var step in new[] { 1, 1.2, 1.5, 2, 2.5, 3, 4, 5, 6, 8, 10 })
-            if (step * mag >= max) return step * mag;
-        return 10 * mag;
+        var raw = max / 4;
+        var mag = Math.Pow(10, Math.Floor(Math.Log10(raw)));
+        foreach (var step in new[] { 1, 2, 2.5, 5, 10 })
+            if (step * mag >= raw) return Math.Max(4, step * mag * 4);
+        return 40 * mag;
     }
 
     private static string Short(double v) => v switch

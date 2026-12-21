@@ -6,7 +6,7 @@
     xmlns:c="clr-namespace:StoreManager.Desktop.Controls"
     x:Name="Root">
   <ScrollViewer VerticalScrollBarVisibility="Auto" Focusable="False">
-    <StackPanel>
+    <StackPanel Margin="0,0,18,0">
       <DockPanel Margin="0,0,0,22">
         <StackPanel>
           <StackPanel Orientation="Horizontal">
@@ -33,7 +33,7 @@
         <Run Text="{Binding RangeText, Mode=OneWay}" FontWeight="SemiBold" Foreground="{DynamicResource Ink}" /><Run Text="  ·  " /><Run Text="{Binding CompareText, Mode=OneWay}" />
       </TextBlock>
 
-      <UniformGrid Columns="4" Margin="0,0,-14,18">
+      <UniformGrid Columns="4" Margin="0,0,0,18">
           <Border Style="{StaticResource Card}" Margin="0,0,14,0">
             <StackPanel>
               <StackPanel Orientation="Horizontal">
@@ -70,7 +70,7 @@
               <TextBlock Text="quanto cada cliente gasta" Style="{StaticResource Subtle}" FontSize="13" />
             </StackPanel>
           </Border>
-          <Border Style="{StaticResource Card}" Margin="0,0,14,0">
+          <Border Style="{StaticResource Card}">
             <StackPanel>
               <StackPanel Orientation="Horizontal">
                 <Border Width="34" Height="34" CornerRadius="10" Background="{DynamicResource PrimarySoft}" Margin="0,0,10,0">

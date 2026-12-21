@@ -73,7 +73,7 @@
             <Grid.ColumnDefinitions>
               <ColumnDefinition Width="*" /><ColumnDefinition Width="24" /><ColumnDefinition Width="380" />
             </Grid.ColumnDefinitions>
-            <ListBox ItemsSource="{Binding Users}" SelectedItem="{Binding SelectedUser}" BorderThickness="0" Background="Transparent">
+            <ListBox ItemsSource="{Binding Users}" SelectedItem="{Binding SelectedUser}" BorderThickness="0" Background="Transparent" ItemContainerStyle="{StaticResource ListItem}">
               <ListBox.ItemTemplate>
                 <DataTemplate>
                   <StackPanel Orientation="Horizontal" Margin="4,6">

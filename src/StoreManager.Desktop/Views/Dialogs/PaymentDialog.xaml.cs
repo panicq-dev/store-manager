@@ -387,6 +387,7 @@ public partial class PaymentDialog : DialogWindow
         StatusIcon.Symbol = status == Status.Ok ? SymbolRegular.CheckmarkCircle24 : SymbolRegular.ErrorCircle24;
         StatusIcon.SetResourceReference(ForegroundProperty, status == Status.Ok ? "Success" : "Danger");
         StatusBox.SetResourceReference(BackgroundProperty, status switch { Status.Ok => "SuccessSoft", Status.Error => "DangerSoft", _ => "PrimarySoft" });
+        StatusBox.SetResourceReference(BorderBrushProperty, status switch { Status.Ok => "Success", Status.Error => "Danger", _ => "PrimarySoft" });
         CancelChargeButton.Visibility = Show(canCancel && _cardOrder is not null);
     }
 

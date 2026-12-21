@@ -195,7 +195,7 @@
                 </Border>
                 <StackPanel VerticalAlignment="Center">
                   <TextBlock Text="{Binding LinkedCustomer.Name}" FontWeight="Bold" Foreground="{DynamicResource PrimaryText}" TextTrimming="CharacterEllipsis" />
-                  <TextBlock Text="Cliente cadastrado · a venda vai para o histórico dele" FontSize="12" Foreground="{DynamicResource PrimaryText}" Opacity="0.8" />
+                  <TextBlock Text="Vai para o histórico do cliente" FontSize="12" Foreground="{DynamicResource PrimaryText}" Opacity="0.8" TextTrimming="CharacterEllipsis" />
                 </StackPanel>
               </DockPanel>
             </Border>

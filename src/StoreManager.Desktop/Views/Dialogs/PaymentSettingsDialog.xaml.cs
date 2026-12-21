@@ -128,6 +128,7 @@ public partial class PaymentSettingsDialog : DialogWindow
         NoticeBox.Visibility = Visibility.Visible;
         NoticeText.Text = text;
         NoticeBox.SetResourceReference(BackgroundProperty, ok switch { true => "SuccessSoft", false => "DangerSoft", _ => "PrimarySoft" });
+        NoticeBox.SetResourceReference(BorderBrushProperty, ok switch { true => "Success", false => "Danger", _ => "PrimarySoft" });
     }
 
     private void OnCancel(object sender, RoutedEventArgs e) => DialogResult = false;
