@@ -182,4 +182,17 @@ public sealed class StoreServiceTests : IDisposable
         Assert.False(File.Exists(file));
         Assert.Throws<StoreException>(() => PasswordRecovery.Reset(_store, _folder, "maria", code, "outra"));
     }
+
+    [Fact]
+    public void Recovery_code_dies_after_five_wrong_tries()
+    {
+        _store.SaveUser(null, "Maria", "maria", "1234", true, true);
+        var file = PasswordRecovery.Create(_store, _folder, "maria");
+        var code = System.Text.RegularExpressions.Regex.Match(File.ReadAllText(file), @"\d{6}").Value;
+        var wrong = code == "111111" ? "222222" : "111111";
+        for (var i = 0; i < 5; i++)
+            Assert.Throws<StoreException>(() => PasswordRecovery.Reset(_store, _folder, "maria", wrong, "nova1"));
+        Assert.Throws<StoreException>(() => PasswordRecovery.Reset(_store, _folder, "maria", code, "nova1"));
+        Assert.NotNull(_store.Login("maria", "1234"));
+    }
 }

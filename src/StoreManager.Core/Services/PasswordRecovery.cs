@@ -12,7 +12,8 @@ public static class PasswordRecovery
     public const string FileName = "codigo-para-trocar-senha.txt";
     private static readonly TimeSpan Validity = TimeSpan.FromMinutes(15);
 
-    private sealed record Ticket(string Username, string Code, DateTime ExpiresAt);
+    private sealed record Ticket(string Username, string Code, DateTime ExpiresAt, int Tries = 0);
+    private const int MaxTries = 5;
 
     private static string Hidden(string folder) => Path.Combine(folder, ".recuperacao.json");
 
@@ -48,7 +49,17 @@ public static class PasswordRecovery
         if (ticket.ExpiresAt < DateTime.Now)
             throw new StoreException("O código venceu. Gere outro.");
         if (!CryptographicOperations.FixedTimeEquals(System.Text.Encoding.UTF8.GetBytes(ticket.Code), System.Text.Encoding.UTF8.GetBytes(code.Trim())))
-            throw new StoreException("Código errado. Confira no arquivo que abriu.");
+        {
+            var tries = ticket.Tries + 1;
+            if (tries >= MaxTries)
+            {
+                File.Delete(Hidden(folder));
+                File.Delete(Path.Combine(folder, FileName));
+                throw new StoreException("Código errado muitas vezes. Gere um código novo.");
+            }
+            File.WriteAllText(Hidden(folder), JsonSerializer.Serialize(ticket with { Tries = tries }));
+            throw new StoreException($"Código errado. Confira no arquivo que abriu ({MaxTries - tries} tentativa(s) restante(s)).");
+        }
         store.ResetPassword(username, newPassword);
         File.Delete(Hidden(folder));
         File.Delete(Path.Combine(folder, FileName));
