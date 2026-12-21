@@ -116,7 +116,7 @@ public sealed partial class OrdersViewModel(StoreService store, Session session,
         try
         {
             var warning = await main.WhatsApp.NotifyAsync(id, delivery ? "saiu" : "pronto");
-            if (warning is not null) Dialogs.Error(warning);
+            if (warning is not null) Dialogs.Info("WhatsApp", warning);
             else Dialogs.Info("Cliente avisado", delivery ? "Ele recebeu no WhatsApp que o pedido saiu para entrega." : "Ele recebeu no WhatsApp que o pedido está pronto para retirar.");
         }
         catch (Core.Services.WhatsApp.WhatsAppException ex) { Dialogs.Error(ex.Message); }

@@ -8,7 +8,11 @@ using StoreManager.Core.Data;
 
 namespace StoreManager.Core.Services.WhatsApp;
 
-public sealed class WhatsAppException(string message) : Exception(message);
+public sealed class WhatsAppException(string message, bool network = false) : Exception(message)
+{
+    /// <summary>Sem resposta do servidor (internet caiu, demorou demais): não dá para saber se ele recebeu.</summary>
+    public bool Network { get; } = network;
+}
 
 /// <summary>Um item do pedido feito pelo WhatsApp (preço já conferido pelo servidor).</summary>
 public sealed record WaItem(int? Pid, string Nome, string? Opcoes, decimal Preco, int Qtd);
@@ -57,7 +61,7 @@ public sealed class WhatsAppClient(HttpClient http, string baseUrl, string key)
         try { res = await http.SendAsync(req, ct); }
         catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException && !ct.IsCancellationRequested)
         {
-            throw new WhatsAppException("Sem conexão com o servidor do WhatsApp. Confira a internet.");
+            throw new WhatsAppException("Sem conexão com o servidor do WhatsApp. Confira a internet.", network: true);
         }
         using (res)
         {
@@ -89,6 +93,8 @@ public sealed class WhatsAppClient(HttpClient http, string baseUrl, string key)
     public async Task<string?> SetStatusAsync(long id, string status, string? reason = null, CancellationToken ct = default)
     {
         var r = await Send(Request(HttpMethod.Post, "?acao=status", new { id, status, motivo = reason }), ct);
+        if (r.TryGetProperty("repetido", out var rep) && rep.ValueKind == JsonValueKind.True)
+            return "Esse aviso já tinha sido enviado antes. Não mandei de novo para não cobrar outra mensagem.";
         return r.TryGetProperty("aviso", out var a) ? a.GetString() : null;
     }
 }

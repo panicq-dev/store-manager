@@ -119,6 +119,13 @@ public sealed partial class WhatsAppService : ObservableObject
                 _lastMenuAt = DateTime.Now;
             }
             var poll = await client.PollAsync();
+            // Aceitos aqui cujo aviso não chegou ao servidor: tenta de novo e não mostra como novos.
+            foreach (var p in poll.Pedidos.Where(p => AckPending(p.Id)).ToList())
+            {
+                try { await client.SetStatusAsync(p.Id, "aceito"); _store.SetSetting($"wa.ack.{p.Id}", string.Empty); }
+                catch (WhatsAppException ex) when (!ex.Network) { _store.SetSetting($"wa.ack.{p.Id}", string.Empty); }
+                poll.Pedidos.Remove(p);
+            }
             var arrived = poll.Pedidos.Where(p => Pending.All(x => x.Id != p.Id)).ToList();
             foreach (var gone in Pending.Where(x => poll.Pedidos.All(p => p.Id != x.Id)).ToList()) Pending.Remove(gone);
             foreach (var p in arrived) Pending.Add(p);
@@ -142,26 +149,36 @@ public sealed partial class WhatsAppService : ObservableObject
     }
 
     /// <summary>
-    /// Aceita: primeiro cria o pedido em aberto no sistema, depois avisa o cliente. Se o aviso não sair por falta de
-    /// conexão, o pedido criado é desfeito (o cliente não fica com um "sim" que a loja não tem).
+    /// Aceita: primeiro cria o pedido em aberto no sistema, depois avisa o cliente. Se o servidor recusar, o pedido
+    /// criado é desfeito. Se a resposta não vier (internet), o pedido fica e o "aceito" é reenviado sozinho até chegar
+    /// (o servidor não manda a mensagem duas vezes).
     /// </summary>
     public async Task<(Sale Sale, string? Warning)> AcceptAsync(WaOrder order, string? userName)
     {
         var sale = WhatsAppMenu.Accept(_store, order, userName);
-        string? warning;
+        _store.SetSetting($"wa.sale.{sale.Id}", order.Id.ToString(CultureInfo.InvariantCulture));
+        _store.SetSetting($"wa.ack.{order.Id}", "1");
+        Pending.Remove(order);
         try
         {
-            warning = await Client().SetStatusAsync(order.Id, "aceito");
+            var warning = await Client().SetStatusAsync(order.Id, "aceito");
+            _store.SetSetting($"wa.ack.{order.Id}", string.Empty);
+            return (sale, warning);
+        }
+        catch (WhatsAppException ex) when (ex.Network)
+        {
+            return (sale, "A internet falhou ao avisar o cliente. O Vendaí vai tentar de novo sozinho.");
         }
         catch
         {
+            _store.SetSetting($"wa.ack.{order.Id}", string.Empty);
+            _store.SetSetting($"wa.sale.{sale.Id}", string.Empty);
             _store.CancelSale(sale.Id);
             throw;
         }
-        _store.SetSetting($"wa.sale.{sale.Id}", order.Id.ToString(CultureInfo.InvariantCulture));
-        Pending.Remove(order);
-        return (sale, warning);
     }
+
+    private bool AckPending(long orderId) => _store.GetSetting($"wa.ack.{orderId}") == "1";
 
     /// <summary>Pedido do WhatsApp ligado a esta venda (para avisar "pronto" ou "saiu para entrega").</summary>
     public long? OrderIdOf(int saleId) =>

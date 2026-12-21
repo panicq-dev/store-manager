@@ -68,9 +68,13 @@ export async function POST(request) {
   if (acao === 'status') {
     const status = String(b.status);
     if (!['aceito', 'recusado', 'pronto', 'saiu'].includes(status)) return erro('Status inválido.');
+    const [atual] = await q`select status from wa_pedidos where id = ${Number(b.id)} and loja_id = ${loja.id}`;
+    if (!atual) return erro('Pedido não encontrado.', 404);
+    // Repetir o mesmo aviso (ex.: o app não recebeu a resposta e tentou de novo) não manda outra mensagem.
+    if (atual.status === status) return json({ ok: true, repetido: true });
+    if (['aceito', 'recusado'].includes(status) && atual.status !== 'novo') return erro('Esse pedido já foi respondido.', 409);
     const [p] = await q`update wa_pedidos set status = ${status}, motivo = ${b.motivo ? String(b.motivo).slice(0, 200) : null}
                         where id = ${Number(b.id)} and loja_id = ${loja.id} returning numero, cliente, total, tipo`;
-    if (!p) return erro('Pedido não encontrado.', 404);
     const texto = {
       aceito: `✅ A ${loja.nome} aceitou seu pedido *#${p.numero}* (${brl(p.total)}). Já estamos preparando!`,
       recusado: `😕 A ${loja.nome} não conseguiu aceitar seu pedido *#${p.numero}*.${b.motivo ? ` Motivo: ${b.motivo}` : ''}`,
