@@ -392,7 +392,7 @@ public sealed partial class SellViewModel : ObservableObject, IPage
                 ? $"Comanda {number} aberta. Total: {sale.Total:C}"
                 : $"Itens lançados na comanda {number}. Total até agora: {sale.Total:C}");
             Reset();
-            _main.AutoPrint(sale, added);
+            _main.AutoPrint(sale, opening ? null : added); // comanda nova: papel normal; depois, só "MAIS ITENS"
         });
     }
 
