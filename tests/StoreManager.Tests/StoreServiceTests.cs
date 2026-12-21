@@ -306,4 +306,18 @@ public sealed class StoreServiceTests : IDisposable
         Assert.Equal(("Queijo", "bem frito"), (added[1].Options, added[1].Notes));
         Assert.Empty(Kitchen.NewItems(before, [new SaleLine(1, "Pastel", 8, 1, "Carne")]));
     }
+
+    [Fact]
+    public void Pdf_has_valid_xref()
+    {
+        var jpeg = new byte[] { 0xFF, 0xD8, 0xFF, 0xD9 };
+        var pdf = SimplePdf.FromJpeg(jpeg, 10, 20, 226.77, 300);
+        var text = System.Text.Encoding.Latin1.GetString(pdf);
+        Assert.StartsWith("%PDF-1.4", text);
+        var start = int.Parse(text[(text.LastIndexOf("startxref\n") + 10)..].Split('\n')[0]);
+        Assert.StartsWith("xref", text[start..]);
+        var entries = text[start..].Split('\n').Skip(3).Take(5).Select(l => int.Parse(l[..10])).ToList();
+        for (var n = 0; n < 5; n++) Assert.StartsWith($"{n + 1} 0 obj", text[entries[n]..]);
+        File.WriteAllBytes(Path.Combine(Path.GetTempPath(), "vendai-teste.pdf"), pdf);
+    }
 }

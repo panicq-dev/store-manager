@@ -73,7 +73,7 @@
           </Border>
           <StackPanel>
             <TextBlock Text="Impressora da cozinha (papelzinho do pedido)" Style="{StaticResource H2}" />
-            <TextBlock Text="Impressora térmica de cupom. O papel sai com o número grande, os itens e os complementos, sem preço." Style="{StaticResource Subtle}" Margin="0,4,0,0" TextWrapping="Wrap" />
+            <TextBlock Text="Impressora térmica de cupom. O papel sai com o número grande, os itens e os complementos, sem preço. Sem impressora, escolha &quot;Salvar em PDF&quot;: o papel vai para Documentos\Vendaí\Pedidos." Style="{StaticResource Subtle}" Margin="0,4,0,0" TextWrapping="Wrap" />
             <Grid Margin="0,12,0,0">
               <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="16" /><ColumnDefinition Width="220" /></Grid.ColumnDefinitions>
               <StackPanel>

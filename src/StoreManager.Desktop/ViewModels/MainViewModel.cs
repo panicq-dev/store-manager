@@ -50,7 +50,7 @@ public sealed partial class MainViewModel : ObservableObject
     public void AutoPrint(Core.Data.Sale sale, IReadOnlyList<Core.Data.SaleItem>? onlyNew = null)
     {
         if (!Printer.AutoPrint) return;
-        try { Printer.Print(sale, onlyNew); }
+        try { Printer.Print(sale, onlyNew, open: false); }
         catch (StoreException ex)
         {
             Dialogs.Error($"A venda foi salva, mas o papel da cozinha não saiu. {ex.Message}\n\nDá para imprimir de novo pelo botão de imprimir na aba Pedidos.");

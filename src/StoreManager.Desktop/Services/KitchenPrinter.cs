@@ -4,6 +4,7 @@ using System.Windows.Controls;
 using System.Windows.Documents;
 using System.Windows.Markup;
 using System.Windows.Media;
+using System.Windows.Media.Imaging;
 using StoreManager.Core.Data;
 using StoreManager.Core.Services;
 using StoreManager.Desktop.Converters;
@@ -21,7 +22,16 @@ public sealed class KitchenPrinter(StoreService store)
     /// <summary>Imprimir sozinho quando o pedido é pago.</summary>
     public bool AutoPrint { get => store.GetSetting("print.auto") == "1"; set => store.SetSetting("print.auto", value ? "1" : "0"); }
 
-    public static List<string> Printers()
+    /// <summary>Opção da lista para quem não tem impressora: o papel vira um PDF.</summary>
+    public const string PdfChoice = "Salvar em PDF (sem impressora)";
+
+    public static string PdfFolder => System.IO.Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments), "Vendaí", "Pedidos");
+
+    public bool UsesPdf => string.IsNullOrWhiteSpace(PrinterName) || PrinterName == PdfChoice;
+
+    public static List<string> Printers() => [PdfChoice, .. InstalledPrinters()];
+
+    private static List<string> InstalledPrinters()
     {
         try
         {
@@ -37,16 +47,17 @@ public sealed class KitchenPrinter(StoreService store)
         }
     }
 
-    /// <summary>Imprime o pedido. Lança <see cref="StoreException"/> com uma mensagem clara se não der.</summary>
     /// <summary>
     /// Imprime o pedido. Com <paramref name="onlyNew"/>, imprime só os itens que acabaram de entrar na comanda
     /// (marcado "MAIS ITENS"), sem repetir o que a cozinha já recebeu. Só conta a via depois que imprimiu.
     /// </summary>
-    public void Print(Sale sale, IReadOnlyList<SaleItem>? onlyNew = null)
+    /// <param name="open">No modo PDF, abre o arquivo na tela (desligado na impressão automática).</param>
+    public void Print(Sale sale, IReadOnlyList<SaleItem>? onlyNew = null, bool open = true)
     {
         if (onlyNew is { Count: 0 }) return;
         var copy = onlyNew is null ? store.KitchenPrintCount(sale.Id) : 0;
-        PrintPage(Build(sale, copy, onlyNew), sale.TabNumber is { } t ? $"Comanda {t}" : $"Pedido #{sale.Number:000}");
+        var name = $"{DateTime.Now:yyyy-MM-dd-HHmmss}-" + (sale.TabNumber is { } t ? $"comanda-{t}" : $"pedido-{sale.Number:000}");
+        PrintPage(Build(sale, copy, onlyNew), sale.TabNumber is { } t2 ? $"Comanda {t2}" : $"Pedido #{sale.Number:000}", name, open);
         store.MarkKitchenPrinted(sale.Id);
     }
 
@@ -60,7 +71,7 @@ public sealed class KitchenPrinter(StoreService store)
         ]
     };
 
-    public void PrintTest() => PrintPage(Build(TestSale(), 0), "Teste");
+    public void PrintTest() => PrintPage(Build(TestSale(), 0), "Teste", $"{DateTime.Now:yyyy-MM-dd-HHmmss}-teste", open: true);
 
     /// <summary>O papel de exemplo, do tamanho real, para ver na tela.</summary>
     public FrameworkElement PreviewTest()
@@ -71,11 +82,14 @@ public sealed class KitchenPrinter(StoreService store)
     }
 
     /// <summary>Uma página só, da altura exata do conteúdo (a térmica não solta papel em branco).</summary>
-    private void PrintPage(FrameworkElement content, string title)
+    private void PrintPage(FrameworkElement content, string title, string fileName, bool open)
     {
+        if (UsesPdf)
+        {
+            SavePdf(content, fileName, open);
+            return;
+        }
         var name = PrinterName;
-        if (string.IsNullOrWhiteSpace(name))
-            throw new StoreException("Escolha a impressora da cozinha em Configurações (engrenagem) > Impressora da cozinha.");
         try
         {
             using var server = new LocalPrintServer();
@@ -106,6 +120,37 @@ public sealed class KitchenPrinter(StoreService store)
         }
         catch (StoreException) { throw; }
         catch (Exception ex) { throw new StoreException("Não consegui imprimir: " + ex.Message); }
+    }
+
+    /// <summary>Sem impressora: desenha o papel e grava um PDF (uma página do tamanho do papel) em Documentos\\Vendaí\\Pedidos.</summary>
+    private void SavePdf(FrameworkElement content, string fileName, bool open)
+    {
+        try
+        {
+            var width = PaperMm * 96 / 25.4;
+            var paper = new Border { Width = width, Background = Brushes.White, Padding = new Thickness(4), Child = content };
+            paper.Measure(new Size(width, double.PositiveInfinity));
+            var height = Math.Ceiling(paper.DesiredSize.Height);
+            paper.Arrange(new Rect(0, 0, width, height));
+            paper.UpdateLayout();
+            const double scale = 3; // nítido na tela e no papel
+            var bitmap = new RenderTargetBitmap((int)Math.Ceiling(width * scale), (int)Math.Ceiling(height * scale), 96 * scale, 96 * scale, PixelFormats.Pbgra32);
+            bitmap.Render(paper);
+            var jpeg = new JpegBitmapEncoder { QualityLevel = 92 };
+            jpeg.Frames.Add(BitmapFrame.Create(new FormatConvertedBitmap(bitmap, PixelFormats.Rgb24, null, 0)));
+            using var image = new System.IO.MemoryStream();
+            jpeg.Save(image);
+
+            System.IO.Directory.CreateDirectory(PdfFolder);
+            var path = System.IO.Path.Combine(PdfFolder, fileName + ".pdf");
+            System.IO.File.WriteAllBytes(path, Core.Services.SimplePdf.FromJpeg(image.ToArray(), bitmap.PixelWidth, bitmap.PixelHeight,
+                width * 72 / 96, height * 72 / 96));
+            if (open) System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(path) { UseShellExecute = true });
+        }
+        catch (Exception ex) when (ex is not StoreException)
+        {
+            throw new StoreException("Não consegui salvar o PDF do papel: " + ex.Message);
+        }
     }
 
     private FrameworkElement Build(Sale sale, int copy, IReadOnlyList<SaleItem>? onlyNew = null)

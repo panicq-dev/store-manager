@@ -31,7 +31,7 @@ public sealed partial class SettingsViewModel(StoreService store, Session sessio
 
     public string? PrinterName
     {
-        get => main.Printer.PrinterName is { Length: > 0 } n ? n : null;
+        get => main.Printer.PrinterName is { Length: > 0 } n ? n : KitchenPrinter.PdfChoice;
         set
         {
             if (_loadingPrinters || value is null) return; // recarregar a lista não pode apagar a escolha salva
