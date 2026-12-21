@@ -3,6 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; connect-src https://*.neon.tech; img-src data:; base-uri 'none'; form-action 'none'">
 <title>Gerador de códigos do Vendaí</title>
 <meta name="claude:search" content="Ferramenta para gerar o código de ativação mensal do Vendaí, um sistema de loja. Você escolhe a chave privada, digita o nome da loja, o código do computador e a validade, e copia o código para mandar ao cliente. Funciona no celular e a chave não sai do aparelho.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -49,9 +50,11 @@ details summary{cursor:pointer;font-weight:700;min-height:44px;display:flex;alig
   <h1>Código de ativação</h1>
   <p>Gere aqui o código mensal de uma loja e mande pelo WhatsApp. A chave privada não sai deste aparelho: o código é feito aqui mesmo.</p>
   <div id="sync" class="status"></div>
-  <form id="login" style="display:none">
-    <label for="senha">Senha do gerador</label>
-    <div class="row"><input id="senha" type="password" autocomplete="current-password" style="flex:1 1 200px"><button type="submit">Entrar</button></div>
+  <form id="dbForm" style="display:none">
+    <label for="dbUrl">Endereço do banco (Neon)</label>
+    <input id="dbUrl" type="password" autocomplete="off" placeholder="postgresql://...neon.tech/neondb?sslmode=require">
+    <div class="hint">Cole uma vez. Fica guardado só neste aparelho, e a lista de lojas passa a ficar no Neon.</div>
+    <div class="row" style="margin-top:8px"><button type="submit">Conectar</button><button id="dbOff" type="button">Usar sem banco</button></div>
   </form>
 
   <section>
@@ -313,44 +316,73 @@ $('listLoad').addEventListener('click', () => {
     $('listMsg').textContent = `${list.length} loja(s) carregada(s).`;
   } catch { $('listMsg').textContent = 'Essa lista não está certa. Cole exatamente o que foi copiado.'; }
 });
-// ---------- Lista de lojas no banco (Vercel + Neon) ----------
-// Aberta na Vercel, a página guarda a lista no Neon por /api/lojas. Em outro lugar, fica só neste aparelho.
+// ---------- Lista de lojas no Neon ----------
+// O endereço do banco é colado uma vez e fica só neste aparelho. Quem preferir pode escrevê-lo aqui
+// (atenção: numa página pública, qualquer um que abrir consegue ler e apagar a lista).
+const NEON_URL = '';
+const dbUrl = () => NEON_URL || get('sm.db') || '';
 const syncMsg = (t, ok) => { $('sync').textContent = t; $('sync').className = 'status ' + (ok ? 'ok' : 'bad'); };
 const fromRow = r => ({ name: r.nome, pc: r.pc, iso: r.vence, until: br(new Date(r.vence + 'T12:00:00')), code: r.codigo });
-async function api(method, body) {
-  const r = await fetch('/api/lojas', { method, headers: { 'content-type': 'application/json', 'x-senha': get('sm.senha') || '' }, body: body ? JSON.stringify(body) : undefined });
-  const data = await r.json().catch(() => null);
-  if (r.status === 404 || (!data && r.ok)) throw Object.assign(new Error('sem servidor'), { local: true });
-  if (r.status === 401) throw Object.assign(new Error(data?.erro || 'Senha errada.'), { auth: true });
-  if (!r.ok) throw new Error(data?.erro || 'Erro no servidor.');
-  return data;
+// Consulta pela API HTTP do Neon (a mesma que o driver oficial usa).
+async function q(query, params = []) {
+  const cs = dbUrl();
+  const host = new URL(cs.replace(/^postgres(ql)?:/, 'https:')).hostname;
+  const r = await fetch('https://' + host.replace(/^[^.]+\./, 'api.') + '/sql', {
+    method: 'POST',
+    headers: { 'Neon-Connection-String': cs, 'Neon-Raw-Text-Output': 'true', 'content-type': 'application/json' },
+    body: JSON.stringify({ query, params })
+  });
+  const d = await r.json().catch(() => null);
+  if (!r.ok) throw new Error(d?.message || 'O banco recusou.');
+  return d.rows;
+}
+let tablesOk = false;
+async function tables() {
+  if (tablesOk) return;
+  await q(`create table if not exists lojas (pc text primary key, nome text not null, vence date not null, codigo text not null, atualizado timestamptz not null default now())`);
+  await q(`create table if not exists codigos (id bigserial primary key, pc text not null, nome text not null, vence date not null, codigo text not null, criado timestamptz not null default now())`);
+  tablesOk = true;
+}
+async function save(row) {
+  await tables();
+  await q(`insert into lojas (pc, nome, vence, codigo) values ($1, $2, $3, $4)
+           on conflict (pc) do update set nome = excluded.nome, vence = excluded.vence, codigo = excluded.codigo, atualizado = now()`,
+    [row.pc, row.nome, row.vence, row.codigo]);
+  await q(`insert into codigos (pc, nome, vence, codigo) values ($1, $2, $3, $4)`, [row.pc, row.nome, row.vence, row.codigo]);
 }
 const pending = () => { try { return JSON.parse(get('sm.pend') || '[]'); } catch { return []; } };
 async function sync() {
+  if (!dbUrl()) {
+    $('dbForm').style.display = get('sm.nodb') ? 'none' : 'block';
+    syncMsg(get('sm.nodb') ? 'Lista só neste aparelho.' : '', true);
+    return;
+  }
+  $('dbForm').style.display = 'none';
   try {
-    for (const p of pending()) { await api('POST', p); set('sm.pend', JSON.stringify(pending().slice(1))); }
-    const rows = await api('GET');
-    set('sm.server', '1');
+    for (const p of pending()) { await save(p); set('sm.pend', JSON.stringify(pending().slice(1))); }
+    await tables();
+    const rows = await q(`select pc, nome, to_char(vence, 'YYYY-MM-DD') as vence, codigo from lojas order by vence`);
     set('sm.hist', JSON.stringify(rows.map(fromRow)));
-    $('login').style.display = 'none';
     syncMsg(`Lista salva no banco · ${rows.length} loja(s).`, true);
     drawHist();
   } catch (e) {
-    if (e.local) { syncMsg(''); return; }
-    set('sm.server', '1');
-    if (e.auth) { $('login').style.display = 'block'; syncMsg(get('sm.senha') ? 'Senha errada.' : 'Entre com a senha do gerador para ver suas lojas.', false); }
-    else syncMsg(e instanceof TypeError ? 'Sem internet agora: os códigos novos ficam guardados e vão para o banco depois.' : e.message, false);
+    syncMsg(e instanceof TypeError ? 'Sem conexão com o banco agora: os códigos novos ficam guardados e vão depois.' : 'Banco: ' + e.message, false);
+    // Endereço errado ou senha trocada: deixa colar de novo.
+    if (!(e instanceof TypeError)) $('dbForm').style.display = 'block';
   }
 }
 async function send(row) {
-  if (!get('sm.server')) return;
-  try { await api('POST', row); syncMsg('Código salvo no banco.', true); }
-  catch (e) {
-    set('sm.pend', JSON.stringify([...pending(), row]));
-    syncMsg(e.auth ? 'Entre com a senha para salvar no banco.' : 'Não salvou no banco agora; vai de novo quando abrir a página.', false);
-  }
+  if (!dbUrl()) return;
+  try { await save(row); syncMsg('Código salvo no banco.', true); }
+  catch { set('sm.pend', JSON.stringify([...pending(), row])); syncMsg('Não salvou no banco agora; vai de novo quando abrir a página.', false); }
 }
-$('login').addEventListener('submit', e => { e.preventDefault(); set('sm.senha', $('senha').value); $('senha').value = ''; sync(); });
+$('dbForm').addEventListener('submit', e => {
+  e.preventDefault();
+  const v = $('dbUrl').value.trim();
+  if (!/^postgres(ql)?:\/\/.+neon\.tech/.test(v)) return syncMsg('Cole o endereço completo do Neon (começa com postgresql://).', false);
+  set('sm.db', v); $('dbUrl').value = ''; tablesOk = false; sync();
+});
+$('dbOff').addEventListener('click', () => { set('sm.nodb', '1'); sync(); });
 
 showKey();
 drawHist();

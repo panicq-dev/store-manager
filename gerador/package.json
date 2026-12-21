@@ -1,9 +1,0 @@
-{
-  "name": "vendai-gerador",
-  "private": true,
-  "type": "module",
-  "description": "Gerador de códigos de ativação do Vendaí (Vercel + Neon). A chave privada nunca vem para cá.",
-  "dependencies": {
-    "@neondatabase/serverless": "1.2.2"
-  }
-}
