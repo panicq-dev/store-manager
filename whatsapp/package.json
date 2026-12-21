@@ -1,0 +1,8 @@
+{
+  "name": "vendai-whatsapp",
+  "private": true,
+  "type": "module",
+  "engines": { "node": ">=20" },
+  "scripts": { "test": "node --test test/*.test.js" },
+  "dependencies": { "@neondatabase/serverless": "^1.0.0" }
+}
