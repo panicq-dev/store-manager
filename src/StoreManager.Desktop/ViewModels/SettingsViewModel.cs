@@ -64,6 +64,9 @@ public sealed partial class SettingsViewModel(StoreService store, Session sessio
     private void PreviewTicket() => new Views.Dialogs.TicketPreviewDialog(main.Printer.PreviewTest()).ShowDialog();
 
     [RelayCommand]
+    private void RefreshPrinters() => LoadPrinters();
+
+    [RelayCommand]
     private void TestPrint()
     {
         try

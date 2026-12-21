@@ -78,7 +78,12 @@
               <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="16" /><ColumnDefinition Width="220" /></Grid.ColumnDefinitions>
               <StackPanel>
                 <TextBlock Text="Impressora" Style="{StaticResource Label}" Margin="0,0,0,6" />
-                <ComboBox ItemsSource="{Binding Printers}" SelectedItem="{Binding PrinterName}" Height="44" FontSize="14" VerticalContentAlignment="Center" />
+                <DockPanel>
+                  <Button DockPanel.Dock="Right" Style="{StaticResource IconButton}" Margin="8,0,0,0" Command="{Binding RefreshPrintersCommand}" ToolTip="Procurar impressoras de novo">
+                    <ui:SymbolIcon Symbol="ArrowSync24" FontSize="16" />
+                  </Button>
+                  <ComboBox ItemsSource="{Binding Printers}" SelectedItem="{Binding PrinterName}" Height="44" FontSize="14" VerticalContentAlignment="Center" />
+                </DockPanel>
               </StackPanel>
               <StackPanel Grid.Column="2">
                 <TextBlock Text="Largura do papel" Style="{StaticResource Label}" Margin="0,0,0,6" />

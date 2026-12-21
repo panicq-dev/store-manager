@@ -39,12 +39,19 @@ public sealed class KitchenPrinter(StoreService store)
             return server.GetPrintQueues([EnumeratedPrintQueueTypes.Local, EnumeratedPrintQueueTypes.Connections])
                 .Select(q => q.FullName).OrderBy(n => n).ToList();
         }
-        catch (Exception)
+        catch (Exception first)
         {
-            // Plano B: a lista do Windows pelo jeito antigo.
+            Log("lista (local+conexões)", first);
             try { using var server = new LocalPrintServer(); return server.GetPrintQueues().Select(q => q.FullName).OrderBy(n => n).ToList(); }
-            catch (Exception) { return []; }
+            catch (Exception second) { Log("lista (todas)", second); return []; }
         }
+    }
+
+    /// <summary>Guarda o erro em impressora-erros.txt na pasta de dados, para diagnosticar no PC do cliente.</summary>
+    private static void Log(string where, Exception ex)
+    {
+        try { System.IO.File.AppendAllText(System.IO.Path.Combine(AppPaths.Folder, "impressora-erros.txt"), $"{DateTime.Now:yyyy-MM-dd HH:mm:ss} {where}: {ex}\n\n"); }
+        catch (Exception) { }
     }
 
     /// <summary>
@@ -119,7 +126,7 @@ public sealed class KitchenPrinter(StoreService store)
             dialog.PrintDocument(doc.DocumentPaginator, title);
         }
         catch (StoreException) { throw; }
-        catch (Exception ex) { throw new StoreException("Não consegui imprimir: " + ex.Message); }
+        catch (Exception ex) { Log("imprimir", ex); throw new StoreException("Não consegui imprimir: " + ex.Message); }
     }
 
     /// <summary>Sem impressora: desenha o papel e grava um PDF (uma página do tamanho do papel) em Documentos\\Vendaí\\Pedidos.</summary>
