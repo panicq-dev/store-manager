@@ -4,7 +4,8 @@
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
     xmlns:vm="clr-namespace:StoreManager.Desktop.ViewModels"
-    Title="{Binding StoreName}"
+    xmlns:s="clr-namespace:StoreManager.Desktop.Services"
+    Title="{Binding StoreName}" Icon="/Assets/app.ico"
     Width="1366" Height="800" MinWidth="1180" MinHeight="700"
     WindowStartupLocation="CenterScreen" WindowState="Maximized"
     FontFamily="{StaticResource AppFont}" FontSize="14"
@@ -25,9 +26,7 @@
 
       <!-- Menu lateral -->
       <DockPanel Grid.Column="0" Margin="12,4,12,16">
-        <Border DockPanel.Dock="Top" Width="44" Height="44" CornerRadius="14" Background="{DynamicResource Primary}" Margin="0,0,0,12">
-          <ui:SymbolIcon Symbol="BuildingShop24" FontSize="22" Foreground="{DynamicResource OnPrimary}" />
-        </Border>
+        <Image DockPanel.Dock="Top" Width="44" Height="44" Margin="0,0,0,12" Source="{StaticResource LogoMark}" ToolTip="{x:Static s:AppInfo.Name}" />
 
         <StackPanel DockPanel.Dock="Bottom" HorizontalAlignment="Center">
           <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Margin="0,0,0,10">

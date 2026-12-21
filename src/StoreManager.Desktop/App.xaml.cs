@@ -44,7 +44,7 @@ public partial class App : Application
         }
         catch (Exception ex)
         {
-            MessageBox.Show($"Não consegui abrir o banco da loja em {AppPaths.Database}.\n\n{ex.Message}", "Store Manager",
+            MessageBox.Show($"Não consegui abrir o banco da loja em {AppPaths.Database}.\n\n{ex.Message}", AppInfo.Name,
                 MessageBoxButton.OK, MessageBoxImage.Error);
             Shutdown(1);
             return;

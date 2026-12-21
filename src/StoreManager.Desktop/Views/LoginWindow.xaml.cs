@@ -26,7 +26,11 @@ public partial class LoginWindow : FluentWindow
         _setup = !store.HasUsers();
         LoginPanel.Visibility = _setup ? Visibility.Collapsed : Visibility.Visible;
         SetupPanel.Visibility = _setup ? Visibility.Visible : Visibility.Collapsed;
-        if (!_setup) BrandName.Text = store.StoreName;
+        if (!_setup)
+        {
+            StoreText.Text = store.StoreName;
+            StoreChip.Visibility = Visibility.Visible;
+        }
         UserBox.Text = prefs.LastUser ?? string.Empty;
         UpdateThemeIcon();
         Loaded += (_, _) =>

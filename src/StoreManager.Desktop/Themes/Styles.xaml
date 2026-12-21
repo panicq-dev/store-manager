@@ -2,6 +2,23 @@
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml">
+  <!-- Logo: "v" de venda (também um "certo") com o pingo do "í" em amarelo -->
+  <DrawingImage x:Key="LogoMark">
+    <DrawingImage.Drawing>
+      <DrawingGroup>
+        <GeometryDrawing Brush="#4B1F66">
+          <GeometryDrawing.Geometry><RectangleGeometry Rect="0,0,512,512" RadiusX="118" RadiusY="118" /></GeometryDrawing.Geometry>
+        </GeometryDrawing>
+        <GeometryDrawing Geometry="M128,196 L232,380 L336,196">
+          <GeometryDrawing.Pen><Pen Brush="White" Thickness="70" StartLineCap="Round" EndLineCap="Round" LineJoin="Round" /></GeometryDrawing.Pen>
+        </GeometryDrawing>
+        <GeometryDrawing Brush="#FFC83D">
+          <GeometryDrawing.Geometry><EllipseGeometry Center="388,132" RadiusX="46" RadiusY="46" /></GeometryDrawing.Geometry>
+        </GeometryDrawing>
+      </DrawingGroup>
+    </DrawingImage.Drawing>
+  </DrawingImage>
+
 
   <FontFamily x:Key="AppFont">Segoe UI Variable Text, Segoe UI</FontFamily>
   <FontFamily x:Key="DisplayFont">Segoe UI Variable Display, Segoe UI</FontFamily>

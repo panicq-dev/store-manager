@@ -4,7 +4,7 @@
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
     xmlns:d="clr-namespace:StoreManager.Desktop.Views.Dialogs"
-    Title="Ativar o Store Manager">
+    Title="Ativar o Vendaí">
   <Border Style="{StaticResource DialogCard}" Width="600">
     <StackPanel>
       <DockPanel Margin="0,0,0,18">

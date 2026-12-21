@@ -3,7 +3,8 @@
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
-    Title="Store Manager"
+    xmlns:s="clr-namespace:StoreManager.Desktop.Services"
+    Title="{x:Static s:AppInfo.Name}" Icon="/Assets/app.ico"
     Width="900" Height="600" ResizeMode="NoResize"
     WindowStartupLocation="CenterScreen"
     FontFamily="{StaticResource AppFont}" FontSize="14"
@@ -19,15 +20,24 @@
     <Border Grid.Column="0" Background="{DynamicResource Primary}">
       <Grid Margin="40">
         <StackPanel VerticalAlignment="Top" Margin="0,30,0,0">
-          <Border Width="64" Height="64" CornerRadius="18" Background="{DynamicResource OnPrimary}" HorizontalAlignment="Left" Opacity="0.95">
-            <ui:SymbolIcon Symbol="BuildingShop24" FontSize="34" Foreground="{DynamicResource Primary}" />
+          <Border Width="76" Height="76" CornerRadius="20" Background="{DynamicResource OnPrimary}" HorizontalAlignment="Left" Padding="6">
+            <Image Source="{StaticResource LogoMark}" />
           </Border>
-          <TextBlock x:Name="BrandName" Text="Store Manager" FontFamily="{StaticResource DisplayFont}" FontSize="34" FontWeight="Bold"
-                     Foreground="{DynamicResource OnPrimary}" TextWrapping="Wrap" Margin="0,26,0,0" />
+          <TextBlock Text="{x:Static s:AppInfo.Name}" FontFamily="{StaticResource DisplayFont}" FontSize="40" FontWeight="Bold"
+                     Foreground="{DynamicResource OnPrimary}" Margin="0,24,0,0" />
           <TextBlock Text="Vendas, produtos e caixa da sua loja, num lugar só." FontSize="16" Foreground="{DynamicResource OnPrimary}"
                      Opacity="0.85" TextWrapping="Wrap" Margin="0,10,0,0" />
         </StackPanel>
-        <TextBlock VerticalAlignment="Bottom" Text="Tudo fica salvo neste computador." Foreground="{DynamicResource OnPrimary}" Opacity="0.7" />
+        <StackPanel VerticalAlignment="Bottom">
+          <Border x:Name="StoreChip" CornerRadius="12" Padding="12,8" Background="#33FFFFFF" HorizontalAlignment="Left" Margin="0,0,0,14" Visibility="Collapsed">
+            <StackPanel Orientation="Horizontal">
+              <ui:SymbolIcon Symbol="BuildingShop24" FontSize="18" Foreground="{DynamicResource OnPrimary}" Margin="0,0,8,0" />
+              <TextBlock x:Name="StoreText" FontSize="15" FontWeight="SemiBold" Foreground="{DynamicResource OnPrimary}" VerticalAlignment="Center"
+                         TextTrimming="CharacterEllipsis" MaxWidth="260" />
+            </StackPanel>
+          </Border>
+          <TextBlock Text="Tudo fica salvo neste computador." Foreground="{DynamicResource OnPrimary}" Opacity="0.7" />
+        </StackPanel>
       </Grid>
     </Border>
 

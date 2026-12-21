@@ -9,8 +9,12 @@
     <AssemblyName>StoreManager</AssemblyName>
     <StartupObject>StoreManager.Desktop.Program</StartupObject>
     <ApplicationManifest>app.manifest</ApplicationManifest>
+    <ApplicationIcon>Assets\app.ico</ApplicationIcon>
     <RuntimeIdentifier Condition="'$(RuntimeIdentifier)' == ''">win-x64</RuntimeIdentifier>
   </PropertyGroup>
+  <ItemGroup>
+    <Resource Include="Assets\app.ico" />
+  </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\StoreManager.Core\StoreManager.Core.csproj" />
   </ItemGroup>
