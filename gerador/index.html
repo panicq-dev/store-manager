@@ -317,7 +317,7 @@ $('listLoad').addEventListener('click', () => {
   try {
     const list = JSON.parse($('listText').value);
     if (!Array.isArray(list) || list.some(h => !h.name || !h.pc)) throw 0;
-    set('sm.hist', JSON.stringify(list)); $('listText').value = ''; drawHist(); sync();
+    set('sm.hist', JSON.stringify(list)); set('sm.merge', '1'); $('listText').value = ''; drawHist(); sync();
     $('listMsg').textContent = `${list.length} loja(s) carregada(s).`;
   } catch { $('listMsg').textContent = 'Essa lista não está certa. Cole exatamente o que foi copiado.'; }
 });
@@ -370,9 +370,11 @@ async function sync() {
     let rows = await list();
     // Lojas que só estão neste aparelho (ou com vencimento mais novo aqui) sobem antes de trocar a lista.
     const inDb = new Map(rows.map(r => [r.pc, r.vence]));
-    const local = history().filter(h => h.pc && h.iso && h.code && (!inDb.has(h.pc) || h.iso > inDb.get(h.pc)));
+    // Só logo depois de conectar ou de colar uma lista: senão uma loja tirada em outro aparelho voltaria.
+    const local = !get('sm.merge') ? [] : history().filter(h => h.pc && h.iso && h.code && (!inDb.has(h.pc) || h.iso > inDb.get(h.pc)));
     for (const h of local) await save({ pc: h.pc, nome: h.name, vence: h.iso, codigo: h.code });
     if (local.length) rows = await list();
+    del('sm.merge');
     set('sm.hist', JSON.stringify(rows.map(fromRow)));
     syncMsg(`Lista salva no banco · ${rows.length} loja(s).`, true);
     drawHist();
@@ -391,7 +393,7 @@ $('dbForm').addEventListener('submit', e => {
   e.preventDefault();
   const v = $('dbUrl').value.trim();
   if (!/^postgres(ql)?:\/\/.+neon\.tech/.test(v)) return syncMsg('Cole o endereço completo do Neon (começa com postgresql://).', false);
-  set('sm.db', v); $('dbUrl').value = ''; tablesOk = false; sync();
+  set('sm.db', v); set('sm.merge', '1'); $('dbUrl').value = ''; tablesOk = false; sync();
 });
 $('dbOff').addEventListener('click', () => { set('sm.nodb', '1'); sync(); });
 $('dbShow').addEventListener('click', () => { del('sm.nodb'); $('dbForm').style.display = 'block'; $('dbUrl').focus(); });
