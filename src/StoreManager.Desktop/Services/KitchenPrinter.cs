@@ -150,13 +150,15 @@ public sealed class KitchenPrinter(StoreService store)
 
             System.IO.Directory.CreateDirectory(PdfFolder);
             var path = System.IO.Path.Combine(PdfFolder, fileName + ".pdf");
+            for (var n = 2; System.IO.File.Exists(path); n++) path = System.IO.Path.Combine(PdfFolder, $"{fileName}-{n}.pdf");
             System.IO.File.WriteAllBytes(path, Core.Services.SimplePdf.FromJpeg(image.ToArray(), bitmap.PixelWidth, bitmap.PixelHeight,
                 width * 72 / 96, height * 72 / 96));
             if (open) System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(path) { UseShellExecute = true });
         }
         catch (Exception ex) when (ex is not StoreException)
         {
-            throw new StoreException("Não consegui salvar o PDF do papel: " + ex.Message);
+            Log("pdf", ex);
+            throw new StoreException($"Não consegui salvar o PDF do papel na pasta {PdfFolder}. Confira se a pasta Documentos existe e tem espaço.");
         }
     }
 

@@ -72,7 +72,9 @@ public sealed partial class SettingsViewModel(StoreService store, Session sessio
         try
         {
             main.Printer.PrintTest();
-            Dialogs.Info("Teste enviado", "Confira o papel na impressora. Se saiu cortado dos lados, troque a largura do papel.");
+            Dialogs.Info("Teste enviado", main.Printer.UsesPdf
+                ? $"PDF salvo em {KitchenPrinter.PdfFolder}."
+                : "Confira o papel na impressora. Se saiu cortado dos lados, troque a largura do papel.");
         }
         catch (StoreException ex) { Dialogs.Error(ex.Message); }
     }
