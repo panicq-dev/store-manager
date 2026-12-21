@@ -5,7 +5,7 @@ public enum PixProviderKind { Nenhum, MercadoPago, PagBank }
 public enum CardProviderKind { Manual, MercadoPago }
 
 /// <summary>
-/// O que foi configurado em Ajustes > Maquininha. As chaves de acesso passam por
+/// O que foi configurado em Configurações (engrenagem) > Maquininha e Pix. As chaves de acesso passam por
 /// <c>protect</c>/<c>unprotect</c> (no Windows, ficam cifradas para o usuário do PC).
 /// </summary>
 public sealed class PaymentSettings

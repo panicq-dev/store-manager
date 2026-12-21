@@ -79,7 +79,7 @@ public abstract class PaymentApi(HttpClient http, string token)
     protected async Task<JsonNode> SendAsync(HttpMethod method, string url, JsonNode? body, CancellationToken ct, bool idempotent = false)
     {
         if (string.IsNullOrWhiteSpace(token))
-            throw new PaymentException($"Falta a chave de acesso do {Company}. Coloque em Ajustes > Maquininha.");
+            throw new PaymentException($"Falta a chave de acesso do {Company}. Coloque em Configurações (engrenagem) > Maquininha e Pix.");
         using var request = new HttpRequestMessage(method, url);
         request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token.Trim());
         request.Headers.Accept.Add(new MediaTypeWithQualityHeaderValue("application/json"));
@@ -110,7 +110,7 @@ public abstract class PaymentApi(HttpClient http, string token)
 
             if (response.IsSuccessStatusCode) return json ?? new JsonObject();
             if (response.StatusCode is HttpStatusCode.Unauthorized or HttpStatusCode.Forbidden)
-                throw new PaymentException($"O {Company} recusou a chave de acesso. Confira em Ajustes > Maquininha.");
+                throw new PaymentException($"O {Company} recusou a chave de acesso. Confira em Configurações (engrenagem) > Maquininha e Pix.");
             throw new PaymentException($"O {Company} respondeu com erro: {ErrorText(json) ?? ((int)response.StatusCode).ToString()}");
         }
     }
@@ -146,7 +146,7 @@ public sealed class MercadoPagoClient(HttpClient http, string accessToken, strin
     public async Task<PixCharge> CreatePixAsync(decimal amount, string description, string reference, CancellationToken ct = default)
     {
         if (string.IsNullOrWhiteSpace(payerEmail))
-            throw new PaymentException("Coloque um e-mail em Ajustes > Maquininha. O Mercado Pago pede um para gerar o Pix.");
+            throw new PaymentException("Coloque um e-mail em Configurações (engrenagem) > Maquininha e Pix. O Mercado Pago pede um para gerar o Pix.");
         var expires = DateTimeOffset.Now.AddMinutes(15);
         var body = new JsonObject
         {
@@ -201,7 +201,7 @@ public sealed class MercadoPagoClient(HttpClient http, string accessToken, strin
     public async Task<string> SendToTerminalAsync(decimal amount, string reference, CardKind kind, CancellationToken ct = default)
     {
         if (string.IsNullOrWhiteSpace(terminalId))
-            throw new PaymentException("Escolha a maquininha em Ajustes > Maquininha.");
+            throw new PaymentException("Escolha a maquininha em Configurações (engrenagem) > Maquininha e Pix.");
         var body = new JsonObject
         {
             ["type"] = "point",
@@ -263,7 +263,7 @@ public sealed class PagBankClient(HttpClient http, string token, bool sandbox, s
     {
         var doc = new string(taxId.Where(char.IsDigit).ToArray());
         if (string.IsNullOrWhiteSpace(email) || doc.Length is not (11 or 14))
-            throw new PaymentException("Coloque o e-mail e o CPF ou CNPJ em Ajustes > Maquininha. O PagBank pede os dois para gerar o Pix.");
+            throw new PaymentException("Coloque o e-mail e o CPF ou CNPJ em Configurações (engrenagem) > Maquininha e Pix. O PagBank pede os dois para gerar o Pix.");
         var cents = (int)Math.Round(amount * 100);
         var expires = DateTimeOffset.Now.AddMinutes(15);
         var body = new JsonObject
