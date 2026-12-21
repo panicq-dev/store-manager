@@ -17,8 +17,10 @@ public class DialogWindow : Window
         SizeToContent = SizeToContent.WidthAndHeight;
         WindowStartupLocation = WindowStartupLocation.CenterOwner;
         FontSize = 14;
-        Owner = Application.Current.Windows.OfType<Window>().FirstOrDefault(w => w.IsActive) ?? Application.Current.MainWindow;
-        if (Owner == this || Owner?.IsVisible != true) { Owner = null; WindowStartupLocation = WindowStartupLocation.CenterScreen; }
+        // A primeira janela do app (ex.: ativação) vira a MainWindow: não pode ser dona dela mesma.
+        var owner = Application.Current.Windows.OfType<Window>().FirstOrDefault(w => w.IsActive && w != this) ?? Application.Current.MainWindow;
+        if (owner is not null && owner != this && owner.IsVisible) Owner = owner;
+        else WindowStartupLocation = WindowStartupLocation.CenterScreen;
         Language = System.Windows.Markup.XmlLanguage.GetLanguage("pt-BR");
         PreviewKeyDown += (_, e) =>
         {

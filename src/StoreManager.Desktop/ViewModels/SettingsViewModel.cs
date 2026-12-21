@@ -89,7 +89,7 @@ public sealed partial class SettingsViewModel(StoreService store, Session sessio
         var license = new LicenseService(store);
         if (new Views.Dialogs.ActivationWindow(license, license.Current(), renewing: true).ShowDialog() != true) return;
         LoadLicense();
-        main.LicenseNotice = null;
+        main.LicenseNotice = App.LicenseNotice(license.Current());
         Dialogs.Info("Pronto!", $"Código ativado. {LicenseSummary}.");
     }
 

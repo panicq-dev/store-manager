@@ -77,6 +77,8 @@ public partial class App : Application
         return true;
     }
 
+    public static string? LicenseNotice(LicenseInfo info) => Notice(info);
+
     private static string? Notice(LicenseInfo info) => !info.EndingSoon ? null : info.DaysLeft == 0
         ? "A mensalidade vence hoje. Amanhã o sistema trava até ativar o código novo."
         : $"A mensalidade vence em {info.DaysLeft} dia(s), em {info.Expires:dd/MM}. Depois disso o sistema trava até ativar o código novo.";

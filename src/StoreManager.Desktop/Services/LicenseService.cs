@@ -51,6 +51,8 @@ public sealed class LicenseService(StoreService store)
         try
         {
             Directory.CreateDirectory(AppPaths.Folder);
+            // Arquivo oculto não aceita WriteAllText: tira o atributo, grava e oculta de novo.
+            if (File.Exists(SeenFile)) File.SetAttributes(SeenFile, FileAttributes.Normal);
             File.WriteAllText(SeenFile, text);
             File.SetAttributes(SeenFile, FileAttributes.Hidden);
         }
