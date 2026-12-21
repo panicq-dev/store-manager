@@ -22,6 +22,21 @@ public sealed record SaleCard(Sale Sale, long? WhatsAppId = null)
     public string Items => string.Join(", ", Sale.Items.Select(i =>
         $"{i.Quantity}x {i.ProductName}" + (i.Options is { Length: > 0 } o ? $" ({o})" : string.Empty)));
     public int? Tab => Sale.TabNumber;
+    public string Title => Sale.TabNumber is { } t ? $"Comanda {t}" : Number;
+    /// <summary>Itens um por linha, com os complementos e a observação (para a cozinha).</summary>
+    public string Detail => string.Join("\n", Sale.Items.Select(i =>
+        $"{i.Quantity}x {i.ProductName}"
+        + (i.Options is { Length: > 0 } o ? "\n   " + o.Replace(" · ", "\n   ") : string.Empty)
+        + (i.Notes is { Length: > 0 } n ? $"\n   Obs: {n}" : string.Empty)));
+    /// <summary>Há quanto tempo foi pago (fila da cozinha).</summary>
+    public string Waiting
+    {
+        get
+        {
+            var span = DateTime.Now - (Sale.PaidAt ?? Sale.CreatedAt);
+            return span.TotalMinutes < 1 ? "agora" : span.TotalHours < 1 ? $"há {(int)span.TotalMinutes} min" : $"há {(int)span.TotalHours}h{span.Minutes:00}";
+        }
+    }
     /// <summary>Há quanto tempo a comanda está aberta. Ex.: "há 25 min".</summary>
     public string Elapsed
     {
@@ -45,6 +60,12 @@ public sealed record SaleCard(Sale Sale, long? WhatsAppId = null)
 public sealed partial class OrdersViewModel(StoreService store, Session session, MainViewModel main) : ObservableObject, IPage
 {
     public ObservableCollection<SaleCard> Open { get; } = [];
+    /// <summary>Pagos que a cozinha ainda está fazendo.</summary>
+    public ObservableCollection<SaleCard> InProgress { get; } = [];
+
+    /// <summary>Último concluído, para poder desfazer.</summary>
+    [ObservableProperty, NotifyPropertyChangedFor(nameof(LastDoneText))] private SaleCard? _lastDone;
+    public string LastDoneText => LastDone is null ? string.Empty : $"{LastDone.Title} concluído.";
     /// <summary>Comandas abertas (pedidos com número de comanda).</summary>
     public ObservableCollection<SaleCard> Tabs { get; } = [];
 
@@ -60,6 +81,8 @@ public sealed partial class OrdersViewModel(StoreService store, Session session,
     {
         Open.Clear();
         Tabs.Clear();
+        InProgress.Clear();
+        foreach (var s in store.GetInProgress()) InProgress.Add(new SaleCard(s, main.WhatsApp.OrderIdOf(s.Id)));
         foreach (var s in store.GetOpenSales())
             (s.TabNumber is null ? Open : Tabs).Add(new SaleCard(s, main.WhatsApp.OrderIdOf(s.Id)));
         var sorted = Tabs.OrderBy(t => t.Tab).ToList();
@@ -106,6 +129,38 @@ public sealed partial class OrdersViewModel(StoreService store, Session session,
         store.CancelSale(card.Sale.Id);
         Load();
         main.RefreshOpenOrders();
+    }
+
+    [RelayCommand]
+    private async Task Done(SaleCard card)
+    {
+        store.CompleteSale(card.Sale.Id);
+        LastDone = card;
+        Load();
+        if (card.WhatsAppId is not null && Dialogs.Confirm("Avisar o cliente?",
+                card.Sale.Type == OrderType.Delivery ? "Mandar no WhatsApp que o pedido saiu para entrega?" : "Mandar no WhatsApp que o pedido está pronto para retirar?",
+                "Avisar no WhatsApp"))
+            await NotifyWhatsApp(card);
+    }
+
+    [RelayCommand]
+    private void UndoDone()
+    {
+        if (LastDone is null) return;
+        store.CompleteSale(LastDone.Sale.Id, done: false);
+        LastDone = null;
+        Load();
+    }
+
+    [RelayCommand]
+    private void Print(SaleCard card)
+    {
+        try
+        {
+            main.Printer.Print(card.Sale);
+            Load();
+        }
+        catch (StoreException ex) { Dialogs.Error(ex.Message); }
     }
 
     [RelayCommand]

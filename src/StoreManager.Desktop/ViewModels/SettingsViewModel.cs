@@ -26,6 +26,38 @@ public sealed partial class SettingsViewModel(StoreService store, Session sessio
     [ObservableProperty] private string _paymentSummary = string.Empty;
     [ObservableProperty] private string _whatsAppSummary = string.Empty;
 
+    // ---------- Impressora da cozinha ----------
+    public ObservableCollection<string> Printers { get; } = [];
+
+    public string? PrinterName
+    {
+        get => main.Printer.PrinterName is { Length: > 0 } n ? n : null;
+        set { main.Printer.PrinterName = value ?? string.Empty; OnPropertyChanged(); }
+    }
+
+    public bool Paper58 { get => main.Printer.PaperMm == 58; set { if (value) { main.Printer.PaperMm = 58; OnPropertyChanged(nameof(Paper80)); } } }
+    public bool Paper80 { get => main.Printer.PaperMm == 80; set { if (value) { main.Printer.PaperMm = 80; OnPropertyChanged(nameof(Paper58)); } } }
+    public bool AutoPrint { get => main.Printer.AutoPrint; set => main.Printer.AutoPrint = value; }
+
+    private void LoadPrinters()
+    {
+        Printers.Clear();
+        foreach (var p in KitchenPrinter.Printers()) Printers.Add(p);
+        if (PrinterName is { } current && !Printers.Contains(current)) Printers.Add(current);
+        OnPropertyChanged(nameof(PrinterName));
+    }
+
+    [RelayCommand]
+    private void TestPrint()
+    {
+        try
+        {
+            main.Printer.PrintTest();
+            Dialogs.Info("Teste enviado", "Confira o papel na impressora. Se saiu cortado dos lados, troque a largura do papel.");
+        }
+        catch (StoreException ex) { Dialogs.Error(ex.Message); }
+    }
+
     private void LoadWhatsAppSummary()
     {
         var wa = main.WhatsApp;
@@ -40,6 +72,7 @@ public sealed partial class SettingsViewModel(StoreService store, Session sessio
     {
         new Views.Dialogs.WhatsAppSettingsDialog(main.WhatsApp).ShowDialog();
         LoadWhatsAppSummary();
+        LoadPrinters();
     }
 
     // Formulário de usuário

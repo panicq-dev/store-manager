@@ -25,6 +25,7 @@ public sealed partial class MainViewModel : ObservableObject
         Session = session;
         Theme = theme;
         Payments = new PaymentGateway(store);
+        Printer = new KitchenPrinter(store);
         WhatsApp = new WhatsAppService(store);
         WhatsApp.Pending.CollectionChanged += (_, _) => OnPropertyChanged(nameof(WhatsAppNotice));
         WhatsApp.Start();
@@ -43,6 +44,18 @@ public sealed partial class MainViewModel : ObservableObject
     public ThemeService Theme { get; }
     public PaymentGateway Payments { get; }
     public WhatsAppService WhatsApp { get; }
+    public KitchenPrinter Printer { get; }
+
+    /// <summary>Se "imprimir sozinho" estiver ligado, manda o papel para a cozinha. A venda nunca falha por causa disso.</summary>
+    public void AutoPrint(Core.Data.Sale sale, IReadOnlyList<Core.Data.SaleItem>? onlyNew = null)
+    {
+        if (!Printer.AutoPrint) return;
+        try { Printer.Print(sale, onlyNew); }
+        catch (StoreException ex)
+        {
+            Dialogs.Error($"A venda foi salva, mas o papel da cozinha não saiu. {ex.Message}\n\nDá para imprimir de novo em Pedidos > Em andamento.");
+        }
+    }
 
     /// <summary>Faixa verde no topo quando há pedido do WhatsApp esperando resposta.</summary>
     public string? WhatsAppNotice => WhatsApp.Pending.Count switch
@@ -59,6 +72,7 @@ public sealed partial class MainViewModel : ObservableObject
         var dialog = new Views.Dialogs.WhatsAppOrderDialog(WhatsApp, WhatsApp.Pending[0], Session.User?.Name);
         if (dialog.ShowDialog() == true && dialog.Sale is { } sale)
         {
+            AutoPrint(sale);
             RefreshOpenOrders();
             if (Page == Page.Pedidos) Orders.Load();
             Dialogs.Info("Pedido aceito!", dialog.Warning is { } w

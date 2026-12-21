@@ -15,11 +15,68 @@
             <TextBlock Text="PEDIDOS" Style="{StaticResource Overline}" />
           </StackPanel>
           <TextBlock Text="Pedidos" Style="{StaticResource H1}" Margin="0,4,0,2" />
-          <TextBlock Text="Comandas abertas, pedidos guardados e as vendas de hoje." Style="{StaticResource Subtle}" FontSize="15" />
+          <TextBlock Text="Pedidos em andamento na cozinha, comandas abertas, pedidos guardados e as vendas de hoje." Style="{StaticResource Subtle}" FontSize="15" />
         </StackPanel>
       </DockPanel>
       <ScrollViewer VerticalScrollBarVisibility="Auto" Focusable="False">
         <StackPanel>
+          <!-- Em andamento: pagos que a cozinha ainda está fazendo -->
+          <DockPanel Margin="0,0,0,12">
+            <TextBlock DockPanel.Dock="Right" VerticalAlignment="Center" FontSize="15" Foreground="{DynamicResource Muted}"
+                       Text="{Binding InProgress.Count, StringFormat={}{0} na fila}" />
+            <StackPanel Orientation="Horizontal">
+              <ui:SymbolIcon Symbol="Food24" FontSize="22" Foreground="{DynamicResource PrimaryText}" Margin="0,0,8,0" />
+              <TextBlock Text="Em andamento" Style="{StaticResource H2}" VerticalAlignment="Center" />
+            </StackPanel>
+          </DockPanel>
+          <Border Style="{StaticResource Toast}" Margin="0,0,0,12" Visibility="{Binding LastDone, Converter={StaticResource Show}}">
+            <DockPanel>
+              <Button DockPanel.Dock="Right" Style="{StaticResource BaseButton}" Content="Desfazer" Command="{Binding UndoDoneCommand}" Padding="14,4" />
+              <TextBlock Text="{Binding LastDoneText}" Style="{StaticResource Body}" VerticalAlignment="Center" />
+            </DockPanel>
+          </Border>
+          <Border Style="{StaticResource Card}" Margin="0,0,0,24" Visibility="{Binding InProgress.Count, Converter={StaticResource Hide}}">
+            <TextBlock Style="{StaticResource Subtle}" TextWrapping="Wrap"
+                       Text="Nada na cozinha agora. Quando um pedido é pago, ele aparece aqui até alguém tocar em &quot;Concluir&quot;." />
+          </Border>
+          <ItemsControl ItemsSource="{Binding InProgress}" Margin="0,0,0,12" Focusable="False">
+            <ItemsControl.ItemsPanel>
+              <ItemsPanelTemplate><WrapPanel /></ItemsPanelTemplate>
+            </ItemsControl.ItemsPanel>
+            <ItemsControl.ItemTemplate>
+              <DataTemplate>
+                <Border Style="{StaticResource Card}" Width="300" Margin="0,0,14,14" BorderBrush="{DynamicResource Primary}" BorderThickness="2">
+                  <StackPanel>
+                    <DockPanel>
+                      <TextBlock DockPanel.Dock="Right" Text="{Binding Waiting}" Style="{StaticResource Subtle}" FontWeight="SemiBold" VerticalAlignment="Center" />
+                      <TextBlock Text="{Binding Title}" FontSize="24" FontWeight="Bold" Foreground="{DynamicResource Ink}" />
+                    </DockPanel>
+                    <Border Style="{StaticResource Pill}" HorizontalAlignment="Left" Margin="0,6,0,0">
+                      <TextBlock Text="{Binding Type}" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource PrimaryText}" />
+                    </Border>
+                    <TextBlock Text="{Binding Customer}" Style="{StaticResource Body}" FontWeight="SemiBold" Margin="0,8,0,0" TextWrapping="Wrap"
+                               Visibility="{Binding Customer, Converter={StaticResource Show}}" />
+                    <TextBlock Text="{Binding Detail}" Style="{StaticResource Body}" Margin="0,10,0,12" TextWrapping="Wrap" />
+                    <Button Style="{StaticResource BaseButton}" Height="38" Margin="0,0,0,8" HorizontalAlignment="Stretch"
+                            Command="{Binding DataContext.NotifyWhatsAppCommand, ElementName=Root}" CommandParameter="{Binding}"
+                            Visibility="{Binding WhatsAppNotify, Converter={StaticResource Show}}">
+                      <StackPanel Orientation="Horizontal"><ui:SymbolIcon Symbol="ChatMultiple24" FontSize="16" Margin="0,0,6,0" Foreground="{DynamicResource Success}" /><TextBlock Text="{Binding WhatsAppNotify}" /></StackPanel>
+                    </Button>
+                    <Grid>
+                      <Grid.ColumnDefinitions><ColumnDefinition /><ColumnDefinition Width="8" /><ColumnDefinition Width="1.3*" /></Grid.ColumnDefinitions>
+                      <Button Style="{StaticResource BaseButton}" Height="44" Command="{Binding DataContext.PrintCommand, ElementName=Root}" CommandParameter="{Binding}">
+                        <StackPanel Orientation="Horizontal"><ui:SymbolIcon Symbol="DocumentPrint24" FontSize="16" Margin="0,0,6,0" /><TextBlock Text="Imprimir" /></StackPanel>
+                      </Button>
+                      <Button Grid.Column="2" Style="{StaticResource SuccessButton}" Height="44" Command="{Binding DataContext.DoneCommand, ElementName=Root}" CommandParameter="{Binding}">
+                        <StackPanel Orientation="Horizontal"><ui:SymbolIcon Symbol="CheckmarkCircle24" FontSize="18" Margin="0,0,6,0" /><TextBlock Text="Concluir" /></StackPanel>
+                      </Button>
+                    </Grid>
+                  </StackPanel>
+                </Border>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+
           <!-- Comandas abertas -->
           <DockPanel Margin="0,0,0,12">
             <Grid DockPanel.Dock="Right" Width="230">
@@ -121,6 +178,10 @@
                       <StackPanel Orientation="Horizontal"><ui:SymbolIcon Symbol="ChatMultiple24" FontSize="16" Margin="0,0,6,0" Foreground="{DynamicResource Success}" /><TextBlock Text="{Binding WhatsAppNotify}" /></StackPanel>
                     </Button>
                     <DockPanel>
+                      <Button DockPanel.Dock="Right" Style="{StaticResource IconButton}" Margin="8,0,0,0"
+                              Command="{Binding DataContext.PrintCommand, ElementName=Root}" CommandParameter="{Binding}" ToolTip="Imprimir para a cozinha">
+                        <ui:SymbolIcon Symbol="DocumentPrint24" FontSize="16" />
+                      </Button>
                       <Button DockPanel.Dock="Right" Style="{StaticResource IconButton}" Foreground="{DynamicResource Danger}" Margin="8,0,0,0"
                               Command="{Binding DataContext.CancelCommand, ElementName=Root}" CommandParameter="{Binding}" ToolTip="Cancelar pedido">
                         <ui:SymbolIcon Symbol="Delete24" FontSize="16" />

@@ -236,6 +236,12 @@ namespace StoreManager.Core.Data.Migrations
                     b.Property<double>("Discount")
                         .HasColumnType("REAL");
 
+                    b.Property<DateTime?>("DoneAt")
+                        .HasColumnType("TEXT");
+
+                    b.Property<int>("KitchenPrints")
+                        .HasColumnType("INTEGER");
+
                     b.Property<int>("Number")
                         .HasColumnType("INTEGER");
 

@@ -53,6 +53,10 @@ public sealed class Sale
     public SaleStatus Status { get; set; } = SaleStatus.Aberta;
     public DateTime CreatedAt { get; set; } = DateTime.Now;
     public DateTime? PaidAt { get; set; }
+    /// <summary>Quando a cozinha terminou. Pago e sem isso = "em andamento" na aba Pedidos.</summary>
+    public DateTime? DoneAt { get; set; }
+    /// <summary>Quantas vezes o papel da cozinha já saiu (para marcar "2ª via").</summary>
+    public int KitchenPrints { get; set; }
     public decimal Discount { get; set; }
     public decimal Total { get; set; }
     public PaymentMethod? PaymentMethod { get; set; }

@@ -297,6 +297,34 @@ public sealed class StoreService(string dbPath, string photosFolder)
             .OrderByDescending(s => s.CreatedAt).ToList();
     }
 
+    /// <summary>Pagos que a cozinha ainda não terminou, os mais antigos primeiro (inclusive de outros dias).</summary>
+    public List<Sale> GetInProgress()
+    {
+        using var db = Db();
+        return db.Sales.Include(s => s.Items).Where(s => s.Status == SaleStatus.Paga && s.DoneAt == null)
+            .OrderBy(s => s.PaidAt).ToList();
+    }
+
+    /// <summary>Marca como pronto (ou desfaz, com <paramref name="done"/> falso).</summary>
+    public void CompleteSale(int id, bool done = true)
+    {
+        using var db = Db();
+        var sale = db.Sales.Find(id) ?? throw new StoreException("Pedido não encontrado.");
+        sale.DoneAt = done ? DateTime.Now : null;
+        db.SaveChanges();
+    }
+
+    /// <summary>Conta uma impressão do papel da cozinha. Devolve quantas já tinham saído antes.</summary>
+    public int MarkKitchenPrinted(int id)
+    {
+        using var db = Db();
+        var sale = db.Sales.Find(id) ?? throw new StoreException("Pedido não encontrado.");
+        var before = sale.KitchenPrints;
+        sale.KitchenPrints++;
+        db.SaveChanges();
+        return before;
+    }
+
     public void CancelSale(int id)
     {
         using var db = Db();

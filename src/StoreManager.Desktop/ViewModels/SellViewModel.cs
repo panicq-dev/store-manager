@@ -290,12 +290,14 @@ public sealed partial class SellViewModel : ObservableObject, IPage
         if (dialog.ShowDialog() != true) return;
         Try(() =>
         {
+            var fromTab = EditingTab is not null; // a comanda já foi para a cozinha quando os itens foram lançados
             var sale = _store.SaveSale(EditingId, Type, CustomerName, Items(), Discount, _session.User?.Name, dialog.Method, dialog.Received,
                 LinkedCustomer?.Id, dialog.Provider, dialog.Reference);
             ShowToast(sale.Change > 0
                 ? $"Venda #{sale.Number:000} registrada! Troco: {sale.Change:C}"
                 : $"Venda #{sale.Number:000} registrada! ({Labels.Of(sale.PaymentMethod)})");
             Reset();
+            if (!fromTab && sale.KitchenPrints == 0) _main.AutoPrint(sale); // já impresso antes (ex.: pedido do WhatsApp): não repete
         });
     }
 
@@ -371,6 +373,7 @@ public sealed partial class SellViewModel : ObservableObject, IPage
         Try(() =>
         {
             var opening = EditingId is not null || _store.FindOpenTab(number) is null;
+            var added = Items().Select(l => new SaleItem { ProductName = l.Name, Quantity = l.Quantity, Options = l.Options, Notes = l.Notes }).ToList();
             var sale = EditingId is not null
                 ? _store.SaveSale(EditingId, Type, CustomerName, Items(), Discount, _session.User?.Name, customerId: LinkedCustomer?.Id, tabNumber: number)
                 : _store.AddToTab(number, Items(), Type, CustomerName, _session.User?.Name, LinkedCustomer?.Id, Discount);
@@ -378,6 +381,7 @@ public sealed partial class SellViewModel : ObservableObject, IPage
                 ? $"Comanda {number} aberta. Total: {sale.Total:C}"
                 : $"Itens lançados na comanda {number}. Total até agora: {sale.Total:C}");
             Reset();
+            _main.AutoPrint(sale, added);
         });
     }
 

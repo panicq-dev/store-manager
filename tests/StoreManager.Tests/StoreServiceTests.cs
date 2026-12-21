@@ -276,4 +276,22 @@ public sealed class StoreServiceTests : IDisposable
         var second = _store.AddToTab(30, [new SaleLine(p.Id, p.Name, 10m, 1)], OrderType.Mesa, null, null, discount: 1m);
         Assert.Equal(27m, second.Total);
     }
+
+    [Fact]
+    public void Paid_order_stays_in_progress_until_done()
+    {
+        var p = _store.SaveProduct(null, "Pastel", null, 8, null, false, true, null);
+        var open = _store.SaveSale(null, OrderType.Balcao, null, [new SaleLine(p.Id, "Pastel", 8, 1)], 0, "caixa");
+        var paid = _store.SaveSale(null, OrderType.Balcao, null, [new SaleLine(p.Id, "Pastel", 8, 2)], 0, "caixa", PaymentMethod.Pix);
+        Assert.Equal([paid.Id], _store.GetInProgress().Select(s => s.Id));
+        Assert.Equal(0, _store.MarkKitchenPrinted(paid.Id));
+        Assert.Equal(1, _store.MarkKitchenPrinted(paid.Id));
+        _store.CompleteSale(paid.Id);
+        Assert.Empty(_store.GetInProgress());
+        _store.CompleteSale(paid.Id, done: false);
+        Assert.Single(_store.GetInProgress());
+        _store.CancelSale(paid.Id);
+        Assert.Empty(_store.GetInProgress());
+        Assert.NotEqual(open.Id, paid.Id);
+    }
 }
