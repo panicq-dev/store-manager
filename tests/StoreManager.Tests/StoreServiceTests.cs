@@ -123,4 +123,50 @@ public sealed class StoreServiceTests : IDisposable
         Assert.Equal(50m, StoreService.PercentChange(150, 100));
         Assert.Null(StoreService.PercentChange(10, 0));
     }
+
+    [Fact]
+    public void Customer_history_and_totals()
+    {
+        var ana = _store.SaveCustomer(null, " Ana ", "11 99999-0000", null, null);
+        _store.SaveSale(null, OrderType.Balcao, null, [(null, "Açaí", 10m, 2)], 0, "x", PaymentMethod.Pix, 0, customerId: ana.Id);
+        _store.SaveSale(null, OrderType.Balcao, "Outro nome", [(null, "Pastel", 7m, 1)], 0, "x", PaymentMethod.Cartao, 0, customerId: ana.Id);
+        _store.SaveSale(null, OrderType.Balcao, null, [(null, "Suco", 5m, 1)], 0, "x", PaymentMethod.Dinheiro, 5);
+
+        var info = Assert.Single(_store.GetCustomers("ana"));
+        Assert.Equal(2, info.Purchases);
+        Assert.Equal(27m, info.Spent);
+        Assert.Single(_store.GetCustomers("9999"));
+        var history = _store.GetCustomerSales(ana.Id);
+        Assert.Equal(2, history.Count);
+        Assert.Contains(history, s => s.CustomerName == "Ana");
+
+        _store.DeleteCustomer(ana.Id);
+        Assert.Empty(_store.GetCustomers());
+        Assert.Equal(3, _store.GetSales(DateOnly.FromDateTime(DateTime.Now), DateOnly.FromDateTime(DateTime.Now)).Count);
+    }
+
+    [Fact]
+    public void Payment_reference_is_saved()
+    {
+        var sale = _store.SaveSale(null, OrderType.Balcao, null, [(null, "Açaí", 10m, 1)], 0, "x", PaymentMethod.Pix, 0,
+            paymentProvider: "Mercado Pago", paymentReference: "123");
+        Assert.Equal("Mercado Pago", sale.PaymentProvider);
+        Assert.Equal("123", sale.PaymentReference);
+    }
+
+    [Fact]
+    public void Revenue_series_by_hour_and_by_day()
+    {
+        _store.SaveSale(null, OrderType.Balcao, null, [(null, "Açaí", 10m, 1)], 0, "x", PaymentMethod.Pix, 0);
+        var today = DateOnly.FromDateTime(DateTime.Now);
+        var hours = _store.RevenueSeries(today, today);
+        Assert.Equal(24, hours.Count);
+        Assert.Equal(10m, hours[DateTime.Now.Hour]);
+        var days = _store.RevenueSeries(today.AddDays(-6), today);
+        Assert.Equal(7, days.Count);
+        Assert.Equal(10m, days[6]);
+        var months = _store.LastMonths(6, today);
+        Assert.Equal(6, months.Count);
+        Assert.Equal(10m, months[^1].Revenue);
+    }
 }

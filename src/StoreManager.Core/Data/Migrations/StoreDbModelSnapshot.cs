@@ -36,6 +36,37 @@ namespace StoreManager.Core.Data.Migrations
                     b.ToTable("Categories");
                 });
 
+            modelBuilder.Entity("StoreManager.Core.Data.Customer", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("Address")
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(120)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Notes")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Phone")
+                        .HasMaxLength(40)
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Name");
+
+                    b.ToTable("Customers");
+                });
+
             modelBuilder.Entity("StoreManager.Core.Data.Expense", b =>
                 {
                     b.Property<int>("Id")
@@ -121,6 +152,9 @@ namespace StoreManager.Core.Data.Migrations
                     b.Property<DateTime>("CreatedAt")
                         .HasColumnType("TEXT");
 
+                    b.Property<int?>("CustomerId")
+                        .HasColumnType("INTEGER");
+
                     b.Property<string>("CustomerName")
                         .HasColumnType("TEXT");
 
@@ -136,6 +170,12 @@ namespace StoreManager.Core.Data.Migrations
                     b.Property<int?>("PaymentMethod")
                         .HasColumnType("INTEGER");
 
+                    b.Property<string>("PaymentProvider")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("PaymentReference")
+                        .HasColumnType("TEXT");
+
                     b.Property<int>("Status")
                         .HasColumnType("INTEGER");
 
@@ -149,6 +189,8 @@ namespace StoreManager.Core.Data.Migrations
                         .HasColumnType("TEXT");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("CustomerId");
 
                     b.HasIndex("Status");
 
@@ -244,6 +286,16 @@ namespace StoreManager.Core.Data.Migrations
                         .OnDelete(DeleteBehavior.SetNull);
 
                     b.Navigation("Category");
+                });
+
+            modelBuilder.Entity("StoreManager.Core.Data.Sale", b =>
+                {
+                    b.HasOne("StoreManager.Core.Data.Customer", "Customer")
+                        .WithMany()
+                        .HasForeignKey("CustomerId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.Navigation("Customer");
                 });
 
             modelBuilder.Entity("StoreManager.Core.Data.SaleItem", b =>

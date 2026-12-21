@@ -42,6 +42,9 @@ public sealed class Sale
     public OrderType Type { get; set; }
     /// <summary>Mesa, nome do cliente ou endereço, conforme o tipo.</summary>
     public string? CustomerName { get; set; }
+    /// <summary>Cliente cadastrado (quando a venda foi ligada a um). A venda fica no histórico dele.</summary>
+    public int? CustomerId { get; set; }
+    public Customer? Customer { get; set; }
     public SaleStatus Status { get; set; } = SaleStatus.Aberta;
     public DateTime CreatedAt { get; set; } = DateTime.Now;
     public DateTime? PaidAt { get; set; }
@@ -50,6 +53,10 @@ public sealed class Sale
     public PaymentMethod? PaymentMethod { get; set; }
     public decimal AmountReceived { get; set; }
     public decimal Change { get; set; }
+    /// <summary>Quando o pagamento passou pela integração: "Mercado Pago" ou "PagBank".</summary>
+    public string? PaymentProvider { get; set; }
+    /// <summary>Código do pagamento na empresa da maquininha (para conferir depois).</summary>
+    public string? PaymentReference { get; set; }
     public string? UserName { get; set; }
     public List<SaleItem> Items { get; set; } = [];
 
@@ -68,6 +75,17 @@ public sealed class SaleItem
     public int Quantity { get; set; }
     public string? Notes { get; set; }
     public decimal Total => UnitPrice * Quantity;
+}
+
+/// <summary>Cliente cadastrado. As vendas ligadas a ele formam o histórico.</summary>
+public sealed class Customer
+{
+    public int Id { get; set; }
+    public string Name { get; set; } = string.Empty;
+    public string? Phone { get; set; }
+    public string? Address { get; set; }
+    public string? Notes { get; set; }
+    public DateTime CreatedAt { get; set; } = DateTime.Now;
 }
 
 /// <summary>Saída de dinheiro: compras, contas, salário...</summary>

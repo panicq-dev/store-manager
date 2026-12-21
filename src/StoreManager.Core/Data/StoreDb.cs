@@ -10,6 +10,7 @@ public sealed class StoreDb(DbContextOptions<StoreDb> options) : DbContext(optio
     public DbSet<Product> Products => Set<Product>();
     public DbSet<Sale> Sales => Set<Sale>();
     public DbSet<SaleItem> SaleItems => Set<SaleItem>();
+    public DbSet<Customer> Customers => Set<Customer>();
     public DbSet<Expense> Expenses => Set<Expense>();
     public DbSet<User> Users => Set<User>();
     public DbSet<Setting> Settings => Set<Setting>();
@@ -36,12 +37,20 @@ public sealed class StoreDb(DbContextOptions<StoreDb> options) : DbContext(optio
             e.Property(s => s.AmountReceived).HasConversion<double>();
             e.Property(s => s.Change).HasConversion<double>();
             e.Ignore(s => s.Subtotal);
+            e.HasOne(s => s.Customer).WithMany().HasForeignKey(s => s.CustomerId).OnDelete(DeleteBehavior.SetNull);
+            e.HasIndex(s => s.CustomerId);
             e.HasMany(s => s.Items).WithOne().HasForeignKey(i => i.SaleId).OnDelete(DeleteBehavior.Cascade);
         });
         b.Entity<SaleItem>(e =>
         {
             e.Property(i => i.UnitPrice).HasConversion<double>();
             e.Ignore(i => i.Total);
+        });
+        b.Entity<Customer>(e =>
+        {
+            e.Property(c => c.Name).HasMaxLength(120);
+            e.Property(c => c.Phone).HasMaxLength(40);
+            e.HasIndex(c => c.Name);
         });
         b.Entity<Expense>().Property(x => x.Amount).HasConversion<double>();
         b.Entity<User>().HasIndex(u => u.Username).IsUnique();

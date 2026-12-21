@@ -173,7 +173,8 @@ public sealed class StoreService(string dbPath, string photosFolder)
 
     /// <summary>Salva a venda (nova ou já aberta). Se <paramref name="payment"/> vier, ela fica paga.</summary>
     public Sale SaveSale(int? id, OrderType type, string? customerName, IEnumerable<(int? ProductId, string Name, decimal UnitPrice, int Quantity)> items,
-        decimal discount, string? userName, PaymentMethod? payment = null, decimal amountReceived = 0)
+        decimal discount, string? userName, PaymentMethod? payment = null, decimal amountReceived = 0,
+        int? customerId = null, string? paymentProvider = null, string? paymentReference = null)
     {
         var lines = items.Where(i => i.Quantity > 0).ToList();
         if (lines.Count == 0) throw new StoreException("O pedido está vazio. Toque em um produto para adicionar.");
@@ -195,6 +196,13 @@ public sealed class StoreService(string dbPath, string photosFolder)
         }
         sale.Type = type;
         sale.CustomerName = string.IsNullOrWhiteSpace(customerName) ? null : customerName.Trim();
+        sale.CustomerId = null;
+        if (customerId is { } cid)
+        {
+            var customer = db.Customers.Find(cid) ?? throw new StoreException("Cliente não encontrado.");
+            sale.CustomerId = cid;
+            sale.CustomerName ??= customer.Name;
+        }
         foreach (var l in lines)
             sale.Items.Add(new SaleItem { ProductId = l.ProductId, ProductName = l.Name, UnitPrice = l.UnitPrice, Quantity = l.Quantity });
         sale.Discount = Math.Max(0, Math.Round(discount, 2));
@@ -209,6 +217,8 @@ public sealed class StoreService(string dbPath, string photosFolder)
             sale.Change = sale.AmountReceived - sale.Total;
             sale.Status = SaleStatus.Paga;
             sale.PaidAt = DateTime.Now;
+            sale.PaymentProvider = paymentProvider;
+            sale.PaymentReference = paymentReference;
         }
         db.SaveChanges();
         return sale;
@@ -236,6 +246,67 @@ public sealed class StoreService(string dbPath, string photosFolder)
         sale.Status = SaleStatus.Cancelada;
         db.SaveChanges();
     }
+
+    // ---------- Clientes ----------
+
+    public List<CustomerInfo> GetCustomers(string? search = null)
+    {
+        using var db = Db();
+        var term = search?.Trim() ?? string.Empty;
+        var customers = db.Customers.ToList()
+            .Where(c => term.Length == 0
+                        || c.Name.Contains(term, StringComparison.CurrentCultureIgnoreCase)
+                        || (c.Phone ?? string.Empty).Contains(term))
+            .ToList();
+        var stats = db.Sales.Where(s => s.CustomerId != null && s.Status == SaleStatus.Paga)
+            .Select(s => new { s.CustomerId, s.Total, s.CreatedAt })
+            .AsEnumerable()
+            .GroupBy(s => s.CustomerId!.Value)
+            .ToDictionary(g => g.Key, g => (Count: g.Count(), Total: g.Sum(x => x.Total), Last: g.Max(x => x.CreatedAt)));
+        return customers
+            .Select(c => stats.TryGetValue(c.Id, out var st)
+                ? new CustomerInfo(c, st.Count, st.Total, st.Last)
+                : new CustomerInfo(c, 0, 0, null))
+            .OrderByDescending(c => c.LastPurchase ?? DateTime.MinValue).ThenBy(c => c.Customer.Name)
+            .ToList();
+    }
+
+    public Customer SaveCustomer(int? id, string name, string? phone, string? address, string? notes)
+    {
+        name = name.Trim();
+        if (name.Length < 2) throw new StoreException("Digite o nome do cliente.");
+        using var db = Db();
+        var c = id is null ? new Customer() : db.Customers.Find(id) ?? throw new StoreException("Cliente não encontrado.");
+        if (id is null) db.Customers.Add(c);
+        c.Name = name;
+        c.Phone = Clean(phone);
+        c.Address = Clean(address);
+        c.Notes = Clean(notes);
+        db.SaveChanges();
+        return c;
+    }
+
+    /// <summary>Apaga o cadastro. As vendas continuam, só perdem o vínculo.</summary>
+    public void DeleteCustomer(int id)
+    {
+        using var db = Db();
+        if (db.Customers.Find(id) is { } c)
+        {
+            foreach (var s in db.Sales.Where(s => s.CustomerId == id)) s.CustomerId = null;
+            db.Customers.Remove(c);
+            db.SaveChanges();
+        }
+    }
+
+    /// <summary>Todas as vendas do cliente (abertas, pagas e canceladas), da mais nova para a mais velha.</summary>
+    public List<Sale> GetCustomerSales(int customerId)
+    {
+        using var db = Db();
+        return db.Sales.Include(s => s.Items).Where(s => s.CustomerId == customerId)
+            .OrderByDescending(s => s.CreatedAt).ToList();
+    }
+
+    private static string? Clean(string? text) => string.IsNullOrWhiteSpace(text) ? null : text.Trim();
 
     // ---------- Despesas ----------
 
@@ -287,6 +358,40 @@ public sealed class StoreService(string dbPath, string photosFolder)
                 .ToList());
     }
 
+    /// <summary>
+    /// Faturamento em fatias para o gráfico: por hora quando o período é um dia só, senão por dia.
+    /// A fatia N do período atual é comparada com a fatia N do anterior.
+    /// </summary>
+    public List<decimal> RevenueSeries(DateOnly from, DateOnly to)
+    {
+        var sales = GetSales(from, to).Where(s => s.Status == SaleStatus.Paga).ToList();
+        if (from == to)
+        {
+            var hours = new decimal[24];
+            foreach (var s in sales) hours[(s.PaidAt ?? s.CreatedAt).Hour] += s.Total;
+            return [.. hours];
+        }
+        var days = new decimal[to.DayNumber - from.DayNumber + 1];
+        foreach (var s in sales) days[s.BusinessDate.DayNumber - from.DayNumber] += s.Total;
+        return [.. days];
+    }
+
+    /// <summary>Faturamento e despesas de cada um dos últimos meses (o atual por último).</summary>
+    public List<MonthTotal> LastMonths(int count, DateOnly today)
+    {
+        var first = new DateOnly(today.Year, today.Month, 1).AddMonths(-(count - 1));
+        var last = new DateOnly(today.Year, today.Month, 1).AddMonths(1).AddDays(-1);
+        var sales = GetSales(first, last).Where(s => s.Status == SaleStatus.Paga).ToList();
+        var expenses = GetExpenses(first, last);
+        return Enumerable.Range(0, count).Select(i =>
+        {
+            var m = first.AddMonths(i);
+            return new MonthTotal(m,
+                sales.Where(s => s.BusinessDate.Year == m.Year && s.BusinessDate.Month == m.Month).Sum(s => s.Total),
+                expenses.Where(e => e.Date.Year == m.Year && e.Date.Month == m.Month).Sum(e => e.Amount));
+        }).ToList();
+    }
+
     /// <summary>Período anterior do mesmo tamanho (ex.: hoje → ontem; estes 7 dias → os 7 antes).</summary>
     public static (DateOnly From, DateOnly To) PreviousPeriod(DateOnly from, DateOnly to)
     {
@@ -299,6 +404,8 @@ public sealed class StoreService(string dbPath, string photosFolder)
         previous == 0 ? null : Math.Round((current - previous) / previous * 100, 1);
 }
 
+public sealed record CustomerInfo(Customer Customer, int Purchases, decimal Spent, DateTime? LastPurchase);
+public sealed record MonthTotal(DateOnly Month, decimal Revenue, decimal Expenses);
 public sealed record ProductTotal(string Name, int Quantity, decimal Revenue);
 public sealed record MethodTotal(PaymentMethod Method, decimal Amount, int Count);
 

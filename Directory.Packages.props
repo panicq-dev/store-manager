@@ -7,7 +7,10 @@
     <!-- Banco local -->
     <PackageVersion Include="Microsoft.EntityFrameworkCore.Sqlite" Version="10.0.16" />
     <PackageVersion Include="Microsoft.EntityFrameworkCore.Design" Version="10.0.16" />
+    <!-- QR Code do Pix -->
+    <PackageVersion Include="QRCoder" Version="1.10.0" />
     <!-- Desktop -->
+    <PackageVersion Include="System.Security.Cryptography.ProtectedData" Version="10.0.16" />
     <PackageVersion Include="CommunityToolkit.Mvvm" Version="8.4.2" />
     <PackageVersion Include="WPF-UI" Version="4.3.0" />
     <PackageVersion Include="Velopack" Version="1.2.161" />
