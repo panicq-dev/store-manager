@@ -3,6 +3,7 @@
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
+    xmlns:c="clr-namespace:StoreManager.Desktop.Controls"
     x:Name="Root">
   <ScrollViewer VerticalScrollBarVisibility="Auto" Focusable="False">
     <StackPanel>
@@ -82,6 +83,53 @@
             </StackPanel>
           </Border>
       </UniformGrid>
+
+      <!-- Gráficos -->
+      <Grid Margin="0,0,0,18">
+        <Grid.ColumnDefinitions>
+          <ColumnDefinition Width="3*" /><ColumnDefinition Width="18" /><ColumnDefinition Width="2*" />
+        </Grid.ColumnDefinitions>
+        <Border Style="{StaticResource Card}">
+          <StackPanel>
+            <DockPanel>
+              <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Top">
+                <Border Width="12" Height="12" CornerRadius="3" Background="{DynamicResource PrimarySoft}" Margin="0,0,6,0" />
+                <TextBlock Text="{Binding ChartLegendB}" Style="{StaticResource Subtle}" FontSize="12" Margin="0,0,14,0" />
+                <Border Width="12" Height="12" CornerRadius="3" Background="{DynamicResource Primary}" Margin="0,0,6,0" />
+                <TextBlock Text="{Binding ChartLegendA}" Style="{StaticResource Subtle}" FontSize="12" FontWeight="SemiBold" />
+              </StackPanel>
+              <StackPanel>
+                <TextBlock Text="{Binding ChartTitle}" Style="{StaticResource H2}" />
+                <TextBlock Text="{Binding ChartVerdict}" Style="{StaticResource Subtle}" Margin="0,4,0,0" />
+              </StackPanel>
+            </DockPanel>
+            <c:BarChart Data="{Binding PeriodChart}" Height="240" Margin="0,16,0,0"
+                        ABrush="{DynamicResource Primary}" BBrush="{DynamicResource PrimarySoft}" TextBrush="{DynamicResource Muted}"
+                        GridBrush="{DynamicResource Line}" TipBrush="{DynamicResource Surface}" InkBrush="{DynamicResource Ink}" />
+            <TextBlock Text="Passe o mouse nas barras para ver os valores." Style="{StaticResource Subtle}" FontSize="12" Margin="0,6,0,0" />
+          </StackPanel>
+        </Border>
+        <Border Grid.Column="2" Style="{StaticResource Card}">
+          <StackPanel>
+            <DockPanel>
+              <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Top">
+                <Border Width="12" Height="12" CornerRadius="3" Background="{DynamicResource Success}" Margin="0,0,6,0" />
+                <TextBlock Text="Vendido" Style="{StaticResource Subtle}" FontSize="12" Margin="0,0,14,0" />
+                <Border Width="12" Height="12" CornerRadius="3" Background="{DynamicResource Danger}" Margin="0,0,6,0" />
+                <TextBlock Text="Despesas" Style="{StaticResource Subtle}" FontSize="12" />
+              </StackPanel>
+              <StackPanel>
+                <TextBlock Text="Últimos 6 meses" Style="{StaticResource H2}" />
+                <TextBlock Text="Quanto entrou e quanto saiu em cada mês." Style="{StaticResource Subtle}" Margin="0,4,0,0" />
+              </StackPanel>
+            </DockPanel>
+            <c:BarChart Data="{Binding MonthsChart}" Height="240" Margin="0,16,0,0"
+                        ABrush="{DynamicResource Success}" BBrush="{DynamicResource Danger}" TextBrush="{DynamicResource Muted}"
+                        GridBrush="{DynamicResource Line}" TipBrush="{DynamicResource Surface}" InkBrush="{DynamicResource Ink}" />
+            <TextBlock Text="Passe o mouse para ver quanto sobrou no mês." Style="{StaticResource Subtle}" FontSize="12" Margin="0,6,0,0" />
+          </StackPanel>
+        </Border>
+      </Grid>
 
       <Grid Margin="0,0,0,18">
         <Grid.ColumnDefinitions>

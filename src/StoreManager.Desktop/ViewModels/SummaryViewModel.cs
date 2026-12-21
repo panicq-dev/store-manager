@@ -3,6 +3,7 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using StoreManager.Core.Data;
 using StoreManager.Core.Services;
+using StoreManager.Desktop.Controls;
 using StoreManager.Desktop.Converters;
 using StoreManager.Desktop.Services;
 
@@ -22,6 +23,12 @@ public sealed partial class SummaryViewModel(StoreService store) : ObservableObj
     [ObservableProperty] private decimal? _revenueChange;
     [ObservableProperty] private decimal? _ordersChange;
     [ObservableProperty] private bool _profitPositive = true;
+    [ObservableProperty] private ChartData? _periodChart;
+    [ObservableProperty] private ChartData? _monthsChart;
+    [ObservableProperty] private string _chartTitle = string.Empty;
+    [ObservableProperty] private string _chartLegendA = string.Empty;
+    [ObservableProperty] private string _chartLegendB = string.Empty;
+    [ObservableProperty] private string _chartVerdict = string.Empty;
 
     public ObservableCollection<BarRow> Top { get; } = [];
     public ObservableCollection<BarRow> Methods { get; } = [];
@@ -69,6 +76,8 @@ public sealed partial class SummaryViewModel(StoreService store) : ObservableObj
         RangeText = from == to ? from.ToString("dddd, dd/MM/yyyy") : $"{from:dd/MM} até {to:dd/MM/yyyy}";
         CompareText = pFrom == pTo ? $"comparado a {pFrom:dd/MM}" : $"comparado a {pFrom:dd/MM}–{pTo:dd/MM}";
 
+        BuildCharts(from, to, pFrom, pTo, now.Revenue, before.Revenue);
+
         Top.Clear();
         var maxQty = now.TopProducts.Count == 0 ? 1 : now.TopProducts.Max(p => p.Quantity);
         foreach (var p in now.TopProducts)
@@ -81,6 +90,59 @@ public sealed partial class SummaryViewModel(StoreService store) : ObservableObj
 
         Expenses.Clear();
         foreach (var e in store.GetExpenses(from, to)) Expenses.Add(e);
+    }
+
+    private static readonly System.Globalization.CultureInfo PtBr = System.Globalization.CultureInfo.GetCultureInfo("pt-BR");
+
+    /// <summary>Gráfico do período (atual x anterior) e dos últimos 6 meses.</summary>
+    private void BuildCharts(DateOnly from, DateOnly to, DateOnly pFrom, DateOnly pTo, decimal revenue, decimal previous)
+    {
+        var a = store.RevenueSeries(from, to).Select(v => (double)v).ToList();
+        var b = store.RevenueSeries(pFrom, pTo).Select(v => (double)v).ToList();
+        while (b.Count < a.Count) b.Add(0); // mês com menos dias
+        if (b.Count > a.Count) b = b.Take(a.Count).ToList();
+
+        List<string> labels, tips;
+        if (from == to)
+        {
+            // Por hora: mostra só do primeiro ao último horário com venda (no mínimo 8h às 20h)
+            var used = Enumerable.Range(0, 24).Where(h => a[h] > 0 || b[h] > 0).ToList();
+            var first = Math.Min(used.DefaultIfEmpty(8).Min(), 8);
+            var last = Math.Max(used.DefaultIfEmpty(20).Max(), 20);
+            a = a.Skip(first).Take(last - first + 1).ToList();
+            b = b.Skip(first).Take(last - first + 1).ToList();
+            labels = Enumerable.Range(first, a.Count).Select(h => $"{h}h").ToList();
+            tips = Enumerable.Range(first, a.Count).Select(h => $"Das {h}h às {h + 1}h").ToList();
+            ChartTitle = "Vendas por hora";
+        }
+        else
+        {
+            var days = Enumerable.Range(0, a.Count).Select(i => from.AddDays(i)).ToList();
+            labels = days.Select(d => a.Count <= 7 ? d.ToString("ddd dd", PtBr) : d.Day.ToString()).ToList();
+            tips = days.Select((d, i) => $"{d.ToString("dddd, dd/MM", PtBr)} x {pFrom.AddDays(i):dd/MM}").ToList();
+            ChartTitle = "Vendas por dia";
+        }
+        ChartLegendA = from == to ? from.ToString("dd/MM") : $"{from:dd/MM} a {to:dd/MM}";
+        ChartLegendB = pFrom == pTo ? pFrom.ToString("dd/MM") : $"{pFrom:dd/MM} a {pTo:dd/MM}";
+        PeriodChart = new ChartData(labels, a, b, "Agora", "Antes", tips);
+
+        var diff = revenue - previous;
+        ChartVerdict = (revenue, previous) switch
+        {
+            (0, 0) => "Sem vendas nos dois períodos ainda.",
+            (_, 0) => $"Vendeu {revenue:C}. No período anterior não teve venda.",
+            _ when diff > 0 => $"Vendeu {diff:C} a mais que no período anterior. Boa!",
+            _ when diff < 0 => $"Vendeu {-diff:C} a menos que no período anterior.",
+            _ => "Vendeu igual ao período anterior."
+        };
+
+        var months = store.LastMonths(6, DateOnly.FromDateTime(DateTime.Today));
+        MonthsChart = new ChartData(
+            months.Select(m => m.Month.ToString("MMM", PtBr).TrimEnd('.')).ToList(),
+            months.Select(m => (double)m.Revenue).ToList(),
+            months.Select(m => (double)m.Expenses).ToList(),
+            "Vendido", "Despesas",
+            months.Select(m => $"{m.Month.ToString("MMMM 'de' yyyy", PtBr)} · sobrou {(m.Revenue - m.Expenses).ToString("C", PtBr)}").ToList());
     }
 
     [RelayCommand]
