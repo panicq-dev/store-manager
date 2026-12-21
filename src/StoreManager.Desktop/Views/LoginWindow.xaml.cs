@@ -114,12 +114,27 @@ public partial class LoginWindow : FluentWindow
     {
         try
         {
-            var file = PasswordRecovery.Create(_store, AppPaths.Folder, RecUserBox.Text);
-            System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(file) { UseShellExecute = true });
-            ErrorBox.Visibility = Visibility.Collapsed;
+            var file = PasswordRecovery.Create(_store, AppPaths.Folder, RecUserBox.Text, NoteFolder);
+            try { System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(file) { UseShellExecute = true }); }
+            catch (System.ComponentModel.Win32Exception) { /* sem programa para abrir .txt: o aviso abaixo diz onde está */ }
+            ShowInfo($"O código está no arquivo \"{PasswordRecovery.FileName}\" na sua Área de Trabalho.");
             CodeBox.Focus();
         }
         catch (StoreException ex) { ShowError(ex.Message); }
+    }
+
+    /// <summary>
+    /// O arquivo com o código vai para a Área de Trabalho: a pasta de dados pode estar redirecionada pelo
+    /// Windows (app aberto por outro programa) e aí o Bloco de Notas não acha o arquivo.
+    /// </summary>
+    private static string NoteFolder => Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory) is { Length: > 0 } d ? d : AppPaths.Folder;
+
+    private void ShowInfo(string message)
+    {
+        ErrorText.Text = message;
+        ErrorBox.SetResourceReference(BackgroundProperty, "PrimarySoft");
+        ErrorBox.SetResourceReference(BorderBrushProperty, "Primary");
+        ErrorBox.Visibility = Visibility.Visible;
     }
 
     private void OnRecoverEnter(object sender, KeyEventArgs e)
@@ -131,7 +146,7 @@ public partial class LoginWindow : FluentWindow
     {
         try
         {
-            PasswordRecovery.Reset(_store, AppPaths.Folder, RecUserBox.Text, CodeBox.Text, RecPasswordBox.Password);
+            PasswordRecovery.Reset(_store, AppPaths.Folder, RecUserBox.Text, CodeBox.Text, RecPasswordBox.Password, NoteFolder);
             var user = _store.Login(RecUserBox.Text, RecPasswordBox.Password);
             if (user is not null) Finish(user);
         }
@@ -168,6 +183,8 @@ public partial class LoginWindow : FluentWindow
 
     private void ShowError(string message)
     {
+        ErrorBox.SetResourceReference(BackgroundProperty, "DangerSoft");
+        ErrorBox.SetResourceReference(BorderBrushProperty, "Danger");
         ErrorText.Text = message;
         ErrorBox.Visibility = Visibility.Visible;
     }

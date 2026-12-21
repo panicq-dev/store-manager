@@ -17,8 +17,8 @@ public static class PasswordRecovery
 
     private static string Hidden(string folder) => Path.Combine(folder, ".recuperacao.json");
 
-    /// <summary>Gera o código, grava o arquivo para a pessoa ler e retorna o caminho dele.</summary>
-    public static string Create(StoreService store, string folder, string username)
+    /// <summary>Gera o código, grava o arquivo para a pessoa ler (em <paramref name="noteFolder"/>, ex.: Área de Trabalho) e retorna o caminho dele.</summary>
+    public static string Create(StoreService store, string folder, string username, string? noteFolder = null)
     {
         username = username.Trim().ToLower();
         if (!store.GetUsers().Any(u => u.Username == username && u.Active))
@@ -27,7 +27,7 @@ public static class PasswordRecovery
         var ticket = new Ticket(username, code, DateTime.Now.Add(Validity));
         Directory.CreateDirectory(folder);
         File.WriteAllText(Hidden(folder), JsonSerializer.Serialize(ticket));
-        var file = Path.Combine(folder, FileName);
+        var file = Path.Combine(noteFolder ?? folder, FileName);
         File.WriteAllText(file,
             $"Código para trocar a senha do usuário \"{username}\": {code}\r\n\r\n" +
             $"Vale até {ticket.ExpiresAt:HH:mm}. Depois de usar, este arquivo é apagado sozinho.\r\n");
@@ -35,7 +35,7 @@ public static class PasswordRecovery
     }
 
     /// <summary>Confere o código e troca a senha. Apaga o código depois de usado.</summary>
-    public static void Reset(StoreService store, string folder, string username, string code, string newPassword)
+    public static void Reset(StoreService store, string folder, string username, string code, string newPassword, string? noteFolder = null)
     {
         username = username.Trim().ToLower();
         Ticket? ticket = null;
@@ -54,7 +54,7 @@ public static class PasswordRecovery
             if (tries >= MaxTries)
             {
                 File.Delete(Hidden(folder));
-                File.Delete(Path.Combine(folder, FileName));
+                File.Delete(Path.Combine(noteFolder ?? folder, FileName));
                 throw new StoreException("Código errado muitas vezes. Gere um código novo.");
             }
             File.WriteAllText(Hidden(folder), JsonSerializer.Serialize(ticket with { Tries = tries }));
@@ -62,6 +62,6 @@ public static class PasswordRecovery
         }
         store.ResetPassword(username, newPassword);
         File.Delete(Hidden(folder));
-        File.Delete(Path.Combine(folder, FileName));
+        File.Delete(Path.Combine(noteFolder ?? folder, FileName));
     }
 }
