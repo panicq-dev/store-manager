@@ -17,7 +17,13 @@ public sealed record SaleCard(Sale Sale)
     public string Time => Sale.CreatedAt.ToString("HH:mm");
     public decimal Total => Sale.Total;
     public string Items => string.Join(", ", Sale.Items.Select(i => $"{i.Quantity}x {i.ProductName}"));
-    public string Method => Sale.Status == SaleStatus.Cancelada ? "Cancelada" : Labels.Of(Sale.PaymentMethod);
+    public string Date => Sale.CreatedAt.ToString("dd/MM/yyyy HH:mm");
+    public string Method => Sale.Status switch
+    {
+        SaleStatus.Cancelada => "Cancelada",
+        SaleStatus.Aberta => "Em aberto",
+        _ => Labels.Of(Sale.PaymentMethod) + (Sale.PaymentProvider is { } p ? $" · {p}" : string.Empty)
+    };
     public bool Cancelled => Sale.Status == SaleStatus.Cancelada;
 }
 

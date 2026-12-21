@@ -181,11 +181,57 @@
 
         <!-- Rodapé: cliente, totais e botões -->
         <StackPanel DockPanel.Dock="Bottom">
-          <Grid Margin="22,0,22,14">
-            <TextBox Style="{StaticResource Field}" Padding="40,0,12,0" Tag="{Binding CustomerHint}"
-                     Text="{Binding CustomerName, UpdateSourceTrigger=PropertyChanged}" />
-            <ui:SymbolIcon Symbol="Person24" FontSize="18" Foreground="{DynamicResource Muted}" HorizontalAlignment="Left" Margin="13,0,0,0" IsHitTestVisible="False" />
-          </Grid>
+          <StackPanel Margin="22,0,22,14">
+            <!-- Cliente cadastrado ligado ao pedido -->
+            <Border CornerRadius="12" Padding="12,8" Background="{DynamicResource PrimarySoft}"
+                    Visibility="{Binding LinkedCustomer, Converter={StaticResource Show}}">
+              <DockPanel>
+                <Button DockPanel.Dock="Right" Style="{StaticResource IconButton}" Width="32" Height="32" Command="{Binding UnlinkCustomerCommand}"
+                        ToolTip="Tirar o cliente deste pedido" VerticalAlignment="Center">
+                  <ui:SymbolIcon Symbol="Dismiss24" FontSize="14" />
+                </Button>
+                <Border DockPanel.Dock="Left" Width="34" Height="34" CornerRadius="17" Background="{DynamicResource Primary}" Margin="0,0,10,0">
+                  <ui:SymbolIcon Symbol="Person24" FontSize="17" Foreground="{DynamicResource OnPrimary}" />
+                </Border>
+                <StackPanel VerticalAlignment="Center">
+                  <TextBlock Text="{Binding LinkedCustomer.Name}" FontWeight="Bold" Foreground="{DynamicResource PrimaryText}" TextTrimming="CharacterEllipsis" />
+                  <TextBlock Text="Cliente cadastrado · a venda vai para o histórico dele" FontSize="12" Foreground="{DynamicResource PrimaryText}" Opacity="0.8" />
+                </StackPanel>
+              </DockPanel>
+            </Border>
+
+            <!-- Digitar nome / mesa e achar cliente cadastrado -->
+            <StackPanel Visibility="{Binding LinkedCustomer, Converter={StaticResource Hide}}">
+              <DockPanel>
+                <Button DockPanel.Dock="Right" Style="{StaticResource IconButton}" Width="46" Height="46" Margin="8,0,0,0"
+                        Command="{Binding RegisterCustomerCommand}" ToolTip="Cadastrar este cliente (a venda fica no histórico dele)">
+                  <ui:SymbolIcon Symbol="PersonAdd24" FontSize="18" />
+                </Button>
+                <Grid>
+                  <TextBox Style="{StaticResource Field}" Padding="40,0,12,0" Tag="{Binding CustomerHint}"
+                           Text="{Binding CustomerName, UpdateSourceTrigger=PropertyChanged}" />
+                  <ui:SymbolIcon Symbol="Person24" FontSize="18" Foreground="{DynamicResource Muted}" HorizontalAlignment="Left" Margin="13,0,0,0" IsHitTestVisible="False" />
+                </Grid>
+              </DockPanel>
+              <ItemsControl ItemsSource="{Binding Suggestions}" Focusable="False" Margin="0,6,0,0">
+                <ItemsControl.ItemTemplate>
+                  <DataTemplate>
+                    <Button Style="{StaticResource BaseButton}" Height="40" Margin="0,0,0,4" HorizontalContentAlignment="Stretch" Padding="10,0"
+                            Command="{Binding DataContext.LinkCustomerCommand, ElementName=Root}" CommandParameter="{Binding}"
+                            ToolTip="Usar este cliente cadastrado">
+                      <DockPanel>
+                        <TextBlock DockPanel.Dock="Right" Text="usar" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource PrimaryText}" VerticalAlignment="Center" />
+                        <ui:SymbolIcon DockPanel.Dock="Left" Symbol="PersonCircle24" FontSize="18" Foreground="{DynamicResource PrimaryText}" Margin="0,0,8,0" />
+                        <TextBlock VerticalAlignment="Center" TextTrimming="CharacterEllipsis">
+                          <Run Text="{Binding Name, Mode=OneWay}" FontWeight="SemiBold" /><Run Text="  " /><Run Text="{Binding Phone, Mode=OneWay}" Foreground="{DynamicResource Muted}" FontSize="12" />
+                        </TextBlock>
+                      </DockPanel>
+                    </Button>
+                  </DataTemplate>
+                </ItemsControl.ItemTemplate>
+              </ItemsControl>
+            </StackPanel>
+          </StackPanel>
           <Border Padding="22,16,22,20" BorderBrush="{DynamicResource Line}" BorderThickness="0,1,0,0" Background="{DynamicResource SurfaceAlt}" CornerRadius="0,0,18,18">
             <StackPanel>
               <DockPanel>

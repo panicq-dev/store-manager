@@ -6,7 +6,7 @@ using StoreManager.Desktop.Services;
 namespace StoreManager.Desktop.ViewModels;
 
 /// <summary>Telas do app.</summary>
-public enum Page { Vender, Pedidos, Produtos, Resumo, Ajustes }
+public enum Page { Vender, Pedidos, Clientes, Produtos, Resumo, Ajustes }
 
 /// <summary>Toda tela sabe se recarregar quando é aberta.</summary>
 public interface IPage
@@ -24,7 +24,9 @@ public sealed partial class MainViewModel : ObservableObject
         _store = store;
         Session = session;
         Theme = theme;
+        Payments = new PaymentGateway(store);
         Sell = new SellViewModel(store, session, this);
+        Customers = new CustomersViewModel(store, session, this);
         Orders = new OrdersViewModel(store, session, this);
         Products = new ProductsViewModel(store);
         Summary = new SummaryViewModel(store);
@@ -35,7 +37,9 @@ public sealed partial class MainViewModel : ObservableObject
 
     public Session Session { get; }
     public ThemeService Theme { get; }
+    public PaymentGateway Payments { get; }
     public SellViewModel Sell { get; }
+    public CustomersViewModel Customers { get; }
     public OrdersViewModel Orders { get; }
     public ProductsViewModel Products { get; }
     public SummaryViewModel Summary { get; }
@@ -61,6 +65,7 @@ public sealed partial class MainViewModel : ObservableObject
         IPage target = page switch
         {
             Page.Pedidos => Orders,
+            Page.Clientes => Customers,
             Page.Produtos => Products,
             Page.Resumo => Summary,
             Page.Ajustes => Settings,

@@ -5,7 +5,7 @@
     xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
     xmlns:d="clr-namespace:StoreManager.Desktop.Views.Dialogs"
     Title="Receber pagamento">
-  <Border Style="{StaticResource DialogCard}" Width="520">
+  <Border Style="{StaticResource DialogCard}" Width="560">
     <StackPanel>
       <DockPanel>
         <Button DockPanel.Dock="Right" Style="{StaticResource IconButton}" Click="OnCancel" ToolTip="Fechar" VerticalAlignment="Top">
@@ -19,7 +19,7 @@
       </DockPanel>
 
       <TextBlock Text="Como o cliente vai pagar?" Style="{StaticResource Label}" Margin="0,18,0,10" FontSize="15" />
-      <UniformGrid Columns="3">
+      <UniformGrid x:Name="MethodGrid" Columns="3">
         <RadioButton x:Name="Cash" Style="{StaticResource SegmentOption}" GroupName="m" Height="84" Checked="OnMethod" IsChecked="True">
           <StackPanel><ui:SymbolIcon Symbol="Money24" FontSize="26" HorizontalAlignment="Center" /><TextBlock Text="Dinheiro" Margin="0,6,0,0" HorizontalAlignment="Center" /></StackPanel>
         </RadioButton>
@@ -31,7 +31,7 @@
         </RadioButton>
       </UniformGrid>
 
-      <!-- Só para dinheiro -->
+      <!-- Dinheiro -->
       <StackPanel x:Name="CashPanel">
         <TextBlock Text="Quanto o cliente entregou?" Style="{StaticResource Label}" Margin="0,18,0,6" FontSize="15" />
         <TextBox x:Name="ReceivedBox" Style="{StaticResource Field}" FontSize="20" Height="52" Tag="R$ 0,00" TextChanged="OnReceivedChanged" />
@@ -41,7 +41,7 @@
           <Button Style="{StaticResource BaseButton}" Content="R$ 50" Margin="0,0,8,0" Click="OnQuick" Tag="50" />
           <Button Style="{StaticResource BaseButton}" Content="R$ 100" Click="OnQuick" Tag="100" />
         </WrapPanel>
-        <Border x:Name="ChangeBox" Style="{StaticResource Toast}" Margin="0,16,0,0">
+        <Border Style="{StaticResource Toast}" Margin="0,16,0,0">
           <DockPanel>
             <TextBlock x:Name="ChangeText" DockPanel.Dock="Right" FontSize="26" FontWeight="Bold" Foreground="{DynamicResource Success}" />
             <StackPanel VerticalAlignment="Center">
@@ -52,15 +52,74 @@
         </Border>
       </StackPanel>
 
-      <TextBlock x:Name="OtherHint" Style="{StaticResource Subtle}" Margin="0,18,0,0" Visibility="Collapsed"
-                 Text="Confirme depois que a maquininha ou o Pix aprovar o pagamento." />
+      <!-- Cartão pela maquininha integrada -->
+      <StackPanel x:Name="CardPanel" Visibility="Collapsed" Margin="0,18,0,0">
+        <TextBlock Text="Crédito ou débito?" Style="{StaticResource Label}" Margin="0,0,0,8" FontSize="15" />
+        <UniformGrid Columns="2">
+          <RadioButton x:Name="Credit" Style="{StaticResource SegmentOption}" GroupName="k" Height="48" Content="Crédito" IsChecked="True" />
+          <RadioButton x:Name="Debit" Style="{StaticResource SegmentOption}" GroupName="k" Height="48" Margin="0" Content="Débito" />
+        </UniformGrid>
+        <Button x:Name="SendCardButton" Style="{StaticResource PrimaryButton}" Height="54" FontSize="16" Margin="0,14,0,0" Click="OnSendCard">
+          <StackPanel Orientation="Horizontal">
+            <ui:SymbolIcon Symbol="Send24" FontSize="20" Margin="0,0,10,0" />
+            <TextBlock x:Name="SendCardText" Text="Enviar para a maquininha" VerticalAlignment="Center" />
+          </StackPanel>
+        </Button>
+      </StackPanel>
+
+      <!-- Pix com QR Code na tela -->
+      <Border x:Name="PixPanel" Visibility="Collapsed" Margin="0,18,0,0" Padding="18" CornerRadius="16"
+              Background="{DynamicResource SurfaceAlt}" BorderBrush="{DynamicResource Line}" BorderThickness="1">
+        <Grid>
+          <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="Auto" /><ColumnDefinition Width="18" /><ColumnDefinition Width="*" />
+          </Grid.ColumnDefinitions>
+          <Border Width="210" Height="210" CornerRadius="12" Background="White" Padding="8">
+            <Grid>
+              <ui:ProgressRing x:Name="QrLoading" IsIndeterminate="True" Width="48" Height="48" />
+              <Image x:Name="QrImage" RenderOptions.BitmapScalingMode="NearestNeighbor" />
+            </Grid>
+          </Border>
+          <StackPanel Grid.Column="2" VerticalAlignment="Center">
+            <TextBlock Text="Peça para o cliente ler o QR Code com o app do banco." Style="{StaticResource Body}" FontWeight="SemiBold" TextWrapping="Wrap" />
+            <TextBlock x:Name="PixProviderText" Style="{StaticResource Subtle}" FontSize="13" Margin="0,6,0,0" />
+            <TextBlock x:Name="PixExpiryText" Style="{StaticResource Subtle}" FontSize="13" Margin="0,2,0,0" />
+            <Button x:Name="CopyPixButton" Style="{StaticResource BaseButton}" Margin="0,14,0,0" HorizontalAlignment="Left" Click="OnCopyPix" IsEnabled="False">
+              <StackPanel Orientation="Horizontal"><ui:SymbolIcon Symbol="Copy24" FontSize="16" Margin="0,0,6,0" /><TextBlock Text="Copiar Pix copia e cola" /></StackPanel>
+            </Button>
+            <Button x:Name="NewPixButton" Style="{StaticResource GhostButton}" Margin="0,6,0,0" HorizontalAlignment="Left" Click="OnNewPix" Visibility="Collapsed">
+              <StackPanel Orientation="Horizontal"><ui:SymbolIcon Symbol="ArrowClockwise24" FontSize="16" Margin="0,0,6,0" /><TextBlock Text="Gerar outro QR Code" /></StackPanel>
+            </Button>
+          </StackPanel>
+        </Grid>
+      </Border>
+
+      <!-- Situação do pagamento integrado -->
+      <Border x:Name="StatusBox" Style="{StaticResource Toast}" Margin="0,14,0,0" Visibility="Collapsed">
+        <DockPanel>
+          <Grid DockPanel.Dock="Left" Width="34" Height="34" Margin="0,0,12,0" VerticalAlignment="Center">
+            <ui:ProgressRing x:Name="StatusRing" IsIndeterminate="True" Width="28" Height="28" />
+            <ui:SymbolIcon x:Name="StatusIcon" FontSize="28" Visibility="Collapsed" />
+          </Grid>
+          <Button x:Name="CancelChargeButton" DockPanel.Dock="Right" Style="{StaticResource GhostButton}" Foreground="{DynamicResource Danger}"
+                  Content="Cancelar cobrança" VerticalAlignment="Center" Click="OnCancelCharge" Visibility="Collapsed" />
+          <StackPanel VerticalAlignment="Center">
+            <TextBlock x:Name="StatusTitle" FontWeight="Bold" FontSize="16" Foreground="{DynamicResource Ink}" TextWrapping="Wrap" />
+            <TextBlock x:Name="StatusText" Style="{StaticResource Subtle}" FontSize="13" TextWrapping="Wrap" />
+          </StackPanel>
+        </DockPanel>
+      </Border>
+
+      <TextBlock x:Name="ManualHint" Style="{StaticResource Subtle}" Margin="0,18,0,0" Visibility="Collapsed" TextWrapping="Wrap" />
 
       <Button x:Name="ConfirmButton" Style="{StaticResource SuccessButton}" Height="56" FontSize="17" Margin="0,22,0,0" Click="OnConfirm" IsDefault="True">
         <StackPanel Orientation="Horizontal">
           <ui:SymbolIcon Symbol="Checkmark24" FontSize="20" Margin="0,0,10,0" />
-          <TextBlock Text="Confirmar pagamento" VerticalAlignment="Center" />
+          <TextBlock x:Name="ConfirmText" Text="Confirmar pagamento" VerticalAlignment="Center" />
         </StackPanel>
       </Button>
+      <Button x:Name="ManualButton" Style="{StaticResource GhostButton}" Margin="0,8,0,0" HorizontalAlignment="Center" Click="OnManual" Visibility="Collapsed"
+              Foreground="{DynamicResource Muted}" Content="Recebi de outro jeito: confirmar sem a integração" />
     </StackPanel>
   </Border>
 </d:DialogWindow>

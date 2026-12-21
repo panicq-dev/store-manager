@@ -46,6 +46,7 @@ public sealed partial class SellViewModel : ObservableObject, IPage
     private readonly MainViewModel _main;
     private readonly DispatcherTimer _toastTimer = new() { Interval = TimeSpan.FromSeconds(7) };
     private List<ProductCard> _all = [];
+    private List<Customer> _customers = [];
 
     public SellViewModel(StoreService store, Session session, MainViewModel main)
     {
@@ -59,6 +60,8 @@ public sealed partial class SellViewModel : ObservableObject, IPage
     public ObservableCollection<CategoryFilter> Categories { get; } = [];
     public ObservableCollection<ProductCard> Visible { get; } = [];
     public ObservableCollection<CartLine> Lines { get; } = [];
+    /// <summary>Clientes cadastrados parecidos com o que foi digitado.</summary>
+    public ObservableCollection<Customer> Suggestions { get; } = [];
 
     [ObservableProperty] private CategoryFilter? _category;
     [ObservableProperty] private string _search = string.Empty;
@@ -72,6 +75,8 @@ public sealed partial class SellViewModel : ObservableObject, IPage
     [ObservableProperty] private int? _editingNumber;
     [ObservableProperty] private string? _toast;
     [ObservableProperty] private bool _hasProducts;
+    /// <summary>Cliente cadastrado ligado a este pedido (a venda entra no histórico dele).</summary>
+    [ObservableProperty] private Customer? _linkedCustomer;
 
     public string OrderTitle => EditingNumber is { } n ? $"Pedido #{n:000}" : "Novo pedido";
     public string OrderSubtitle => Labels.Of(Type) + (string.IsNullOrWhiteSpace(CustomerName) ? string.Empty : $" · {CustomerName}");
@@ -91,7 +96,16 @@ public sealed partial class SellViewModel : ObservableObject, IPage
         OnPropertyChanged(nameof(OrderSubtitle));
     }
 
-    partial void OnCustomerNameChanged(string? value) => OnPropertyChanged(nameof(OrderSubtitle));
+    partial void OnCustomerNameChanged(string? value)
+    {
+        OnPropertyChanged(nameof(OrderSubtitle));
+        Suggestions.Clear();
+        var term = value?.Trim() ?? string.Empty;
+        if (LinkedCustomer is not null || term.Length < 2) return;
+        foreach (var c in _customers.Where(c => c.Name.Contains(term, StringComparison.CurrentCultureIgnoreCase)
+                                                || (c.Phone ?? string.Empty).Contains(term)).Take(3))
+            Suggestions.Add(c);
+    }
     partial void OnEditingNumberChanged(int? value) => OnPropertyChanged(nameof(OrderTitle));
     partial void OnCategoryChanged(CategoryFilter? value) => Filter();
     partial void OnSearchChanged(string value) => Filter();
@@ -108,6 +122,34 @@ public sealed partial class SellViewModel : ObservableObject, IPage
             Categories.Add(new CategoryFilter(c.Id, c.Name));
         Category = Categories.FirstOrDefault(c => c.Id == selected) ?? Categories[0];
         Filter();
+        _customers = _store.GetCustomers().Select(c => c.Customer).ToList();
+        if (LinkedCustomer is { } linked) LinkedCustomer = _customers.FirstOrDefault(c => c.Id == linked.Id);
+    }
+
+    [RelayCommand]
+    public void LinkCustomer(Customer customer)
+    {
+        LinkedCustomer = customer;
+        CustomerName = Type == OrderType.Delivery && !string.IsNullOrWhiteSpace(customer.Address)
+            ? $"{customer.Name} · {customer.Address}"
+            : customer.Name;
+    }
+
+    [RelayCommand]
+    private void UnlinkCustomer()
+    {
+        LinkedCustomer = null;
+        CustomerName = null;
+    }
+
+    /// <summary>Cadastra o cliente com o nome que já foi digitado e liga ao pedido.</summary>
+    [RelayCommand]
+    private void RegisterCustomer()
+    {
+        var dialog = new CustomerDialog(_store, null, CustomerName);
+        if (dialog.ShowDialog() != true || dialog.Saved is null) return;
+        _customers.Add(dialog.Saved);
+        LinkCustomer(dialog.Saved);
     }
 
     private void Filter()
@@ -184,6 +226,7 @@ public sealed partial class SellViewModel : ObservableObject, IPage
     {
         Lines.Clear();
         Discount = 0;
+        LinkedCustomer = null;
         CustomerName = null;
         Type = OrderType.Balcao;
         EditingId = null;
@@ -200,11 +243,13 @@ public sealed partial class SellViewModel : ObservableObject, IPage
             Dialogs.Error("O pedido está vazio. Toque nos produtos para adicionar.");
             return;
         }
-        var dialog = new PaymentDialog(Total);
+        var title = EditingNumber is { } n ? $"Pedido #{n:000}" : "Pedido";
+        var dialog = new PaymentDialog(Total, $"{_store.StoreName} - {title}", _main.Payments);
         if (dialog.ShowDialog() != true) return;
         Try(() =>
         {
-            var sale = _store.SaveSale(EditingId, Type, CustomerName, Items(), Discount, _session.User?.Name, dialog.Method, dialog.Received);
+            var sale = _store.SaveSale(EditingId, Type, CustomerName, Items(), Discount, _session.User?.Name, dialog.Method, dialog.Received,
+                LinkedCustomer?.Id, dialog.Provider, dialog.Reference);
             ShowToast(sale.Change > 0
                 ? $"Venda #{sale.Number:000} registrada! Troco: {sale.Change:C}"
                 : $"Venda #{sale.Number:000} registrada! ({Labels.Of(sale.PaymentMethod)})");
@@ -222,7 +267,7 @@ public sealed partial class SellViewModel : ObservableObject, IPage
         }
         Try(() =>
         {
-            var sale = _store.SaveSale(EditingId, Type, CustomerName, Items(), Discount, _session.User?.Name);
+            var sale = _store.SaveSale(EditingId, Type, CustomerName, Items(), Discount, _session.User?.Name, customerId: LinkedCustomer?.Id);
             ShowToast($"Pedido #{sale.Number:000} guardado em \"Pedidos\". Dá para continuar depois.");
             Reset();
         });
@@ -235,6 +280,7 @@ public sealed partial class SellViewModel : ObservableObject, IPage
         EditingId = sale.Id;
         EditingNumber = sale.Number;
         Type = sale.Type;
+        LinkedCustomer = _customers.FirstOrDefault(c => c.Id == sale.CustomerId);
         CustomerName = sale.CustomerName;
         foreach (var i in sale.Items)
         {
@@ -244,6 +290,14 @@ public sealed partial class SellViewModel : ObservableObject, IPage
             Lines.Add(line);
         }
         Discount = sale.Discount;
+    }
+
+    /// <summary>Começa uma venda já ligada ao cliente (botão da tela Clientes).</summary>
+    public void StartFor(Customer customer)
+    {
+        if (Lines.Count == 0 && EditingId is null) Reset();
+        if (_customers.All(c => c.Id != customer.Id)) _customers.Add(customer);
+        LinkCustomer(customer);
     }
 
     [RelayCommand]

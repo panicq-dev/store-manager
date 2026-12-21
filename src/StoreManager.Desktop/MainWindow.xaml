@@ -68,6 +68,15 @@
             <TextBlock Text="Pedidos" HorizontalAlignment="Center" Margin="0,4,0,0" />
           </StackPanel>
         </RadioButton>
+        <RadioButton Style="{StaticResource NavItem}" GroupName="nav" ToolTip="Clientes"
+                     IsChecked="{Binding Page, Converter={StaticResource EnumIs}, ConverterParameter=Clientes}">
+          <StackPanel>
+            <Grid HorizontalAlignment="Center">
+              <ui:SymbolIcon Symbol="People24" FontSize="24" HorizontalAlignment="Center" />
+            </Grid>
+            <TextBlock Text="Clientes" HorizontalAlignment="Center" Margin="0,4,0,0" />
+          </StackPanel>
+        </RadioButton>
         <RadioButton Style="{StaticResource NavItem}" GroupName="nav" ToolTip="Produtos" Visibility="{Binding IsAdmin, Converter={StaticResource Show}}"
                      IsChecked="{Binding Page, Converter={StaticResource EnumIs}, ConverterParameter=Produtos}">
           <StackPanel>
