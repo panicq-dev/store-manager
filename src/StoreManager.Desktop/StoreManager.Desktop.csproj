@@ -9,6 +9,7 @@
     <AssemblyName>StoreManager</AssemblyName>
     <StartupObject>StoreManager.Desktop.Program</StartupObject>
     <ApplicationManifest>app.manifest</ApplicationManifest>
+    <AssemblyTitle>Vendaí</AssemblyTitle>
     <ApplicationIcon>Assets\app.ico</ApplicationIcon>
     <RuntimeIdentifier Condition="'$(RuntimeIdentifier)' == ''">win-x64</RuntimeIdentifier>
   </PropertyGroup>

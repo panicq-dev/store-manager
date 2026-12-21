@@ -33,7 +33,8 @@
             <StackPanel Orientation="Horizontal">
               <ui:SymbolIcon Symbol="BuildingShop24" FontSize="18" Foreground="{DynamicResource OnPrimary}" Margin="0,0,8,0" />
               <TextBlock x:Name="StoreText" FontSize="15" FontWeight="SemiBold" Foreground="{DynamicResource OnPrimary}" VerticalAlignment="Center"
-                         TextTrimming="CharacterEllipsis" MaxWidth="260" />
+                         TextTrimming="CharacterEllipsis" MaxWidth="260"
+                         ToolTip="{Binding Text, RelativeSource={RelativeSource Self}}" />
             </StackPanel>
           </Border>
           <TextBlock Text="Tudo fica salvo neste computador." Foreground="{DynamicResource OnPrimary}" Opacity="0.7" />
