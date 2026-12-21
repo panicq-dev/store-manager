@@ -47,7 +47,12 @@ details summary{cursor:pointer;font-weight:700;min-height:44px;display:flex;alig
 <body>
 <main>
   <h1>Código de ativação</h1>
-  <p>Gere aqui o código mensal de uma loja e mande pelo WhatsApp. A chave privada não sai deste aparelho: o código é feito aqui mesmo, sem internet.</p>
+  <p>Gere aqui o código mensal de uma loja e mande pelo WhatsApp. A chave privada não sai deste aparelho: o código é feito aqui mesmo.</p>
+  <div id="sync" class="status"></div>
+  <form id="login" style="display:none">
+    <label for="senha">Senha do gerador</label>
+    <div class="row"><input id="senha" type="password" autocomplete="current-password" style="flex:1 1 200px"><button type="submit">Entrar</button></div>
+  </form>
 
   <section>
     <h2>1. Sua chave</h2>
@@ -261,7 +266,8 @@ $('form').addEventListener('submit', async e => {
   $('result').style.display = 'block';
   $('result').scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'nearest' });
   $('wa').href = 'https://wa.me/?text=' + encodeURIComponent(message(last));
-  const hist = history().filter(h => h.pc !== pcText); hist.unshift(last); set('sm.hist', JSON.stringify(hist.slice(0, 200))); drawHist();
+  const hist = history().filter(h => h.pc !== pcText); hist.unshift(last); set('sm.hist', JSON.stringify(hist.slice(0, 500))); drawHist();
+  send({ pc: pcText, nome: name, vence: last.iso, codigo: code });
 });
 
 const message = h => `Olá! Este é o código de ativação do Vendaí para ${h.name}, válido até ${h.until}.\n\nNo sistema, cole em Configurações > Licença do sistema > Colar código novo (ou na tela "Ativar o sistema"):\n\n${h.code}`;
@@ -274,7 +280,7 @@ $('copyMsg').addEventListener('click', () => copy(message(last), $('copied')));
 
 function history() { try { return JSON.parse(get('sm.hist') || '[]'); } catch { return []; } }
 function drawHist() {
-  const list = $('hist'), hist = history();
+  const list = $('hist'), hist = history().sort((a, b) => (a.iso ?? '').localeCompare(b.iso ?? ''));
   $('histEmpty').style.display = hist.length ? 'none' : 'block';
   list.replaceChildren(...hist.map((h, i) => {
     const li = document.createElement('li');
@@ -307,8 +313,48 @@ $('listLoad').addEventListener('click', () => {
     $('listMsg').textContent = `${list.length} loja(s) carregada(s).`;
   } catch { $('listMsg').textContent = 'Essa lista não está certa. Cole exatamente o que foi copiado.'; }
 });
+// ---------- Lista de lojas no banco (Vercel + Neon) ----------
+// Aberta na Vercel, a página guarda a lista no Neon por /api/lojas. Em outro lugar, fica só neste aparelho.
+const syncMsg = (t, ok) => { $('sync').textContent = t; $('sync').className = 'status ' + (ok ? 'ok' : 'bad'); };
+const fromRow = r => ({ name: r.nome, pc: r.pc, iso: r.vence, until: br(new Date(r.vence + 'T12:00:00')), code: r.codigo });
+async function api(method, body) {
+  const r = await fetch('/api/lojas', { method, headers: { 'content-type': 'application/json', 'x-senha': get('sm.senha') || '' }, body: body ? JSON.stringify(body) : undefined });
+  const data = await r.json().catch(() => null);
+  if (r.status === 404 || (!data && r.ok)) throw Object.assign(new Error('sem servidor'), { local: true });
+  if (r.status === 401) throw Object.assign(new Error(data?.erro || 'Senha errada.'), { auth: true });
+  if (!r.ok) throw new Error(data?.erro || 'Erro no servidor.');
+  return data;
+}
+const pending = () => { try { return JSON.parse(get('sm.pend') || '[]'); } catch { return []; } };
+async function sync() {
+  try {
+    for (const p of pending()) { await api('POST', p); set('sm.pend', JSON.stringify(pending().slice(1))); }
+    const rows = await api('GET');
+    set('sm.server', '1');
+    set('sm.hist', JSON.stringify(rows.map(fromRow)));
+    $('login').style.display = 'none';
+    syncMsg(`Lista salva no banco · ${rows.length} loja(s).`, true);
+    drawHist();
+  } catch (e) {
+    if (e.local) { syncMsg(''); return; }
+    set('sm.server', '1');
+    if (e.auth) { $('login').style.display = 'block'; syncMsg(get('sm.senha') ? 'Senha errada.' : 'Entre com a senha do gerador para ver suas lojas.', false); }
+    else syncMsg(e instanceof TypeError ? 'Sem internet agora: os códigos novos ficam guardados e vão para o banco depois.' : e.message, false);
+  }
+}
+async function send(row) {
+  if (!get('sm.server')) return;
+  try { await api('POST', row); syncMsg('Código salvo no banco.', true); }
+  catch (e) {
+    set('sm.pend', JSON.stringify([...pending(), row]));
+    syncMsg(e.auth ? 'Entre com a senha para salvar no banco.' : 'Não salvou no banco agora; vai de novo quando abrir a página.', false);
+  }
+}
+$('login').addEventListener('submit', e => { e.preventDefault(); set('sm.senha', $('senha').value); $('senha').value = ''; sync(); });
+
 showKey();
 drawHist();
+sync();
 })();
 </script>
 <script type="module">const h=self.claude?.hot,$=i=>document.getElementById(i),v=e=>/checkbox|radio/.test(e.type)?e.checked:e.value,was={},t={},L=new Promise(r=>addEventListener('DOMContentLoaded',r)).then(()=>document.querySelectorAll('#store,#pc,#until').forEach(e=>{if(/^[cr]|-o/.test(e.type)||!/[^a-z](file|select-m.*|pass(wd|words?|code|phrase|port)?|pwd|[a-z]*(secret|token)|(api|private)[\W_]*keys?|cc(n.*)?|(credit|debit)?card(n.*)?|cv[vc]|security[\W_]*(code|num.*)|ssn|iban|pin(code)?|t?otp|(account|routing)[\W_]*n(um(ber)?|o)|one-time)[^a-z]/i.test(['',e.type,e.id,e.name,e.autocomplete,e.ariaLabel,e.placeholder,e.labels?.[0]?.textContent,''].join().replace(/[A-Z]+/g,c=>' '+c)))was[e.id]=v(e)}));let n=0;for(const x of['keydown','pointerdown'])addEventListener(x,e=>e.isTrusted&&(n=0),true);addEventListener('input',e=>{t[e.target.id]=1;h?.snapshot(()=>({_:Object.keys(t).filter(i=>i in was&&$(i)).map(i=>[i,was[i],v($(i))]),n:n+1}))},true);h?.ready(async d=>{await L;if((n=d.n|0)<9)d._?.forEach(([i,a,b])=>{const e=$(i),c=e&&v(e);if(e&&was[i]===a&&c!==b)if(b===!!b)e.click();else if(e.value=b,e.value!==b)e.value=c;else for(const x of['input','change'])e.dispatchEvent(new Event(x,{bubbles:true}))})})</script>

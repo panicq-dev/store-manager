@@ -22,7 +22,7 @@ O sistema só abre com um código de ativação válido para aquele computador. 
 - Você gera o código de ativação no seu computador com a ferramenta `tools/StoreManager.Licenca`:
   - `dotnet run --project tools/StoreManager.Licenca -- chaves` (uma vez só): cria a chave privada em `%AppData%\StoreManagerLicenca`. Guarde uma cópia dela num lugar seguro e **nunca** coloque no GitHub. A chave pública vai em `src/StoreManager.Desktop/Services/LicenseKey.cs`.
   - `dotnet run --project tools/StoreManager.Licenca -- gerar "Nome da loja" CODIGO-DO-PC +1` gera um código que vale 1 mês (ou use uma data, ex.: `2027-01-31`).
-- **Pelo celular:** abra `tools/gerador-codigos.html` (ou a sua cópia dele no claude.ai), escolha a `chave-privada.pem` uma vez (dá para guardar no celular protegida por PIN), digite a loja, o código do PC e a validade e copie ou mande pelo WhatsApp. A página confere se a chave é a do app e não manda nada para a internet.
+- **Pelo celular:** o gerador fica em `gerador/` (página + servidor pequeno para a Vercel). A lista de lojas (loja, código do PC, vencimento e códigos enviados) fica no Neon; a chave privada fica só no aparelho e o código é assinado ali. Na Vercel: importe o repositório, escolha `gerador` como Root Directory e crie as variáveis `DATABASE_URL` (endereço do Neon) e `GERADOR_SENHA` (senha para entrar no gerador). As tabelas são criadas sozinhas no primeiro acesso. Aberta fora da Vercel, a página funciona só com a lista no próprio aparelho.
 - 5 dias antes de vencer aparece um aviso no topo. O cliente pode colar o código novo antes, em Configurações > Licença do sistema.
 - Se alguém atrasar o relógio do Windows para enganar o vencimento, o sistema percebe e trava.
 
