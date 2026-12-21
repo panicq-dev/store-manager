@@ -41,3 +41,25 @@ export function entrada(msg) {
   if (msg.type === 'button') return { type: 'text', text: msg.button?.text || '' };
   return { type: 'text', text: '' };
 }
+
+/** Contas do WhatsApp (WABA) que o token alcança, lidas do próprio token. */
+export async function contasDoToken(token) {
+  const r = await fetch(`${GRAPH}/debug_token?input_token=${encodeURIComponent(token)}`, { headers: { Authorization: `Bearer ${token}` } });
+  const j = await r.json().catch(() => ({}));
+  const scopes = j?.data?.granular_scopes || [];
+  return [...new Set(scopes.filter(s => String(s.scope).startsWith('whatsapp_business')).flatMap(s => s.target_ids || []))];
+}
+
+/**
+ * Sem isso a Meta não manda as mensagens dessa conta para o webhook: cada conta do WhatsApp precisa
+ * "assinar" o app. Devolve as contas assinadas.
+ */
+export async function assinarContas(token, wabaId) {
+  const contas = wabaId ? [String(wabaId)] : await contasDoToken(token).catch(() => []);
+  const ok = [];
+  for (const id of contas) {
+    const r = await fetch(`${GRAPH}/${encodeURIComponent(id)}/subscribed_apps`, { method: 'POST', headers: { Authorization: `Bearer ${token}` } });
+    if (r.ok) ok.push(id);
+  }
+  return ok;
+}

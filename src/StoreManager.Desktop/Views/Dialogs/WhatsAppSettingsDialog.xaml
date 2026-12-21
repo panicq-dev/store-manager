@@ -55,6 +55,8 @@
             <TextBox x:Name="UrlBox" Style="{StaticResource Field}" Tag="Ex.: https://vendai-whatsapp.vercel.app" />
             <TextBlock Text="Identificação do número de telefone (Phone number ID)" Style="{StaticResource Label}" />
             <TextBox x:Name="PhoneIdBox" Style="{StaticResource Field}" Tag="Só números. Ex.: 106540352242922" />
+            <TextBlock Text="ID da conta do WhatsApp Business (opcional; preencha se o Vendaí pedir)" Style="{StaticResource Label}" />
+            <TextBox x:Name="WabaBox" Style="{StaticResource Field}" Tag="Só números. Fica na mesma tela, em &quot;Identificação da conta do WhatsApp Business&quot;" />
             <TextBlock Text="Token de acesso permanente da Meta" Style="{StaticResource Label}" />
             <PasswordBox x:Name="TokenBox" Style="{StaticResource PasswordField}" />
             <Button Style="{StaticResource PrimaryButton}" HorizontalAlignment="Left" Margin="0,14,0,0" Click="OnConnect" x:Name="ConnectButton">

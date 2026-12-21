@@ -55,20 +55,20 @@ public sealed partial class WhatsAppService : ObservableObject
     private WhatsAppClient Client(string? key = null) => new(PaymentGateway.Http, ServerUrl, key ?? Key);
 
     /// <summary>Liga o número da Meta a esta loja. Cria uma chave nova para a loja (a antiga deixa de valer).</summary>
-    public async Task<string> ConnectAsync(string url, string phoneId, string metaToken)
+    public async Task<(string Number, string? Warning)> ConnectAsync(string url, string phoneId, string metaToken, string? wabaId)
     {
         var key = WhatsAppClient.NewKey();
         var old = ServerUrl;
         ServerUrl = url;
         try
         {
-            var number = await Client(key).ConnectAsync(phoneId, metaToken, _store.StoreName);
+            var (number, warning) = await Client(key).ConnectAsync(phoneId, metaToken, _store.StoreName, wabaId);
             Key = key;
             Number = string.IsNullOrWhiteSpace(number) ? phoneId : number;
             _lastMenu = null;
             await TickAsync();
             Start();
-            return Number;
+            return (Number, warning);
         }
         catch
         {

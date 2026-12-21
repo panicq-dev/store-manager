@@ -2,7 +2,7 @@
 // Cada loja tem uma chave própria, criada pelo app; aqui fica só o hash dela.
 import { hash, limpar, sql, tabelas } from '../lib/db.js';
 import { brl } from '../lib/cardapio.js';
-import { conferirNumero, enviar } from '../lib/wa.js';
+import { assinarContas, conferirNumero, enviar } from '../lib/wa.js';
 
 const json = (dados, status = 200) => Response.json(dados, { status });
 const erro = (msg, status = 400) => json({ erro: msg }, status);
@@ -50,7 +50,10 @@ export async function POST(request) {
     // Quem prova ter o token da Meta desse número passa a mandar nele (troca a chave antiga, se houver).
     await q`insert into wa_lojas (phone_id, wa_token, token_hash, nome, numero) values (${phoneId}, ${waToken}, ${hash(t)}, ${nome}, ${info.numero})
             on conflict (phone_id) do update set wa_token = excluded.wa_token, token_hash = excluded.token_hash, nome = excluded.nome, numero = excluded.numero`;
-    return json({ ok: true, numero: info.numero });
+    const waba = /^\d{5,30}$/.test(String(b.waba_id || '').trim()) ? String(b.waba_id).trim() : null;
+    const assinadas = await assinarContas(waToken, waba).catch(() => []);
+    return json({ ok: true, numero: info.numero, assinado: assinadas.length > 0,
+      aviso: assinadas.length ? null : 'Não consegui ligar o webhook à conta do WhatsApp dessa loja. Preencha o "ID da conta do WhatsApp Business" e conecte de novo.' });
   }
 
   const loja = await lojaDa(request);

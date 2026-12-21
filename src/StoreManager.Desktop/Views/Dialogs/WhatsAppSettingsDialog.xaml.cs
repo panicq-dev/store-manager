@@ -44,10 +44,11 @@ public partial class WhatsAppSettingsDialog : DialogWindow
         try
         {
             if (!SaveOptions()) return;
-            var number = await _wa.ConnectAsync(url, PhoneIdBox.Text, TokenBox.Password);
+            var (number, warning) = await _wa.ConnectAsync(url, PhoneIdBox.Text, TokenBox.Password, WabaBox.Text);
             TokenBox.Password = string.Empty;
-            ShowState(changing: false);
-            Notice(_wa.Problem ?? $"Pronto! O número {number} já está atendendo. Mande um \"oi\" para ele de outro celular para testar.", ok: _wa.Problem is null);
+            ShowState(changing: warning is not null);
+            var problem = warning ?? _wa.Problem;
+            Notice(problem ?? $"Pronto! O número {number} já está atendendo. Mande um \"oi\" para ele de outro celular para testar.", ok: problem is null);
         }
         catch (WhatsAppException ex)
         {

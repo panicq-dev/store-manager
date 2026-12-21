@@ -32,13 +32,18 @@ Em **WhatsApp > Configuração > Webhook**:
 
 ## 4. Ligar no Vendaí
 
-Engrenagem > **Pedidos pelo WhatsApp > Configurar**: cole o endereço da Vercel, a identificação do número e o token permanente, e clique em **Conectar**. O cardápio da aba Produtos vai sozinho para o robô (e é reenviado quando muda).
+Engrenagem > **Pedidos pelo WhatsApp > Configurar**: cole o endereço da Vercel, a identificação do número e o token permanente, e clique em **Conectar**. Ao conectar, o servidor também liga o webhook à conta do WhatsApp da loja (`subscribed_apps`); sem isso a Meta não manda as mensagens. Se ele não conseguir achar a conta pelo token, o Vendaí pede a **Identificação da conta do WhatsApp Business** (fica na mesma tela da Meta). O cardápio da aba Produtos vai sozinho para o robô (e é reenviado quando muda).
 
 Teste mandando "oi" de outro celular. O Vendaí precisa estar aberto: com ele fechado por mais de 2 minutos, o robô avisa o cliente que a loja não está recebendo pedidos.
 
 Comandos do cliente: "cancelar" (desiste), "menu" (começa de novo).
 
 ## Outras lojas (clientes seus)
+
+O mesmo servidor atende todas as lojas: cada número fica ligado a uma loja e a um Vendaí.
+
+- Uma conta nova da Meta começa com **2 números** e pode subir até 20.
+- Para atender números que estão na conta de **outra empresa** (seus clientes), a Meta exige que você seja **Tech Provider**: verificação da empresa, análise do app e acesso avançado às permissões `whatsapp_business_messaging` e `whatsapp_business_management`. Veja developers.facebook.com/documentation/business-messaging/whatsapp/solution-providers/get-started-for-tech-providers.
 
 Cada loja usa o número dela. O número precisa estar numa conta do WhatsApp Business ligada ao **seu** app da Meta, e o seu usuário do sistema precisa ter acesso a ela (o servidor confere a assinatura do seu app, então não dá para cada loja usar um app próprio). No Vendaí da loja, coloque o mesmo endereço da Vercel com o número e o token dela.
 

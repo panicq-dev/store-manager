@@ -74,11 +74,15 @@ public sealed class WhatsAppClient(HttpClient http, string baseUrl, string key)
         }
     }
 
-    /// <summary>Liga o número da Meta a esta loja. Devolve o número de telefone.</summary>
-    public async Task<string> ConnectAsync(string phoneId, string metaToken, string storeName, CancellationToken ct = default)
+    /// <summary>Liga o número da Meta a esta loja. Devolve o número de telefone e um aviso, se algo ficou faltando.</summary>
+    public async Task<(string Number, string? Warning)> ConnectAsync(string phoneId, string metaToken, string storeName, string? wabaId = null,
+        CancellationToken ct = default)
     {
-        var r = await Send(Request(HttpMethod.Post, "?acao=conectar", new { phone_id = phoneId.Trim(), wa_token = metaToken.Trim(), nome = storeName }), ct);
-        return r.TryGetProperty("numero", out var n) ? n.GetString() ?? "" : "";
+        var r = await Send(Request(HttpMethod.Post, "?acao=conectar",
+            new { phone_id = phoneId.Trim(), wa_token = metaToken.Trim(), nome = storeName, waba_id = wabaId?.Trim() }), ct);
+        var number = r.TryGetProperty("numero", out var n) ? n.GetString() ?? "" : "";
+        var warning = r.TryGetProperty("aviso", out var a) && a.ValueKind == JsonValueKind.String ? a.GetString() : null;
+        return (number, warning);
     }
 
     public Task PublishMenuAsync(object menu, CancellationToken ct = default) => Send(Request(HttpMethod.Post, "?acao=cardapio", menu), ct);
