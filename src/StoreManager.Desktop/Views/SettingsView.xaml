@@ -90,9 +90,14 @@
             </Grid>
             <CheckBox Style="{StaticResource Switch}" IsChecked="{Binding AutoPrint}" Margin="0,14,0,0"
                       Content="Imprimir sozinho quando o pedido é pago, entra na comanda ou é aceito no WhatsApp" />
-            <Button Style="{StaticResource BaseButton}" Command="{Binding TestPrintCommand}" HorizontalAlignment="Left" Margin="0,12,0,0">
-              <StackPanel Orientation="Horizontal"><ui:SymbolIcon Symbol="Print24" FontSize="16" Margin="0,0,6,0" /><TextBlock Text="Imprimir teste" /></StackPanel>
-            </Button>
+            <StackPanel Orientation="Horizontal" Margin="0,12,0,0">
+              <Button Style="{StaticResource BaseButton}" Command="{Binding PreviewTicketCommand}" Margin="0,0,10,0">
+                <StackPanel Orientation="Horizontal"><ui:SymbolIcon Symbol="EyeLines24" FontSize="16" Margin="0,0,6,0" /><TextBlock Text="Ver como fica" /></StackPanel>
+              </Button>
+              <Button Style="{StaticResource BaseButton}" Command="{Binding TestPrintCommand}">
+                <StackPanel Orientation="Horizontal"><ui:SymbolIcon Symbol="Print24" FontSize="16" Margin="0,0,6,0" /><TextBlock Text="Imprimir teste" /></StackPanel>
+              </Button>
+            </StackPanel>
           </StackPanel>
         </DockPanel>
       </Border>

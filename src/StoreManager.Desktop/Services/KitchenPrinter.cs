@@ -29,7 +29,12 @@ public sealed class KitchenPrinter(StoreService store)
             return server.GetPrintQueues([EnumeratedPrintQueueTypes.Local, EnumeratedPrintQueueTypes.Connections])
                 .Select(q => q.FullName).OrderBy(n => n).ToList();
         }
-        catch (Exception) { return []; }
+        catch (Exception)
+        {
+            // Plano B: a lista do Windows pelo jeito antigo.
+            try { using var server = new LocalPrintServer(); return server.GetPrintQueues().Select(q => q.FullName).OrderBy(n => n).ToList(); }
+            catch (Exception) { return []; }
+        }
     }
 
     /// <summary>Imprime o pedido. Lança <see cref="StoreException"/> com uma mensagem clara se não der.</summary>
@@ -45,11 +50,25 @@ public sealed class KitchenPrinter(StoreService store)
         store.MarkKitchenPrinted(sale.Id);
     }
 
-    public void PrintTest() => PrintPage(Build(new Sale
+    private static Sale TestSale() => new()
     {
-        Number = 0, Type = OrderType.Balcao, CreatedAt = DateTime.Now, CustomerName = "Teste de impressão",
-        Items = [new SaleItem { Quantity = 1, ProductName = "Açaí no copo", Options = "500 ml · Granola, Banana · Nutella", Notes = "sem leite em pó" }]
-    }, 0), "Teste");
+        Number = 12, Type = OrderType.Balcao, CreatedAt = DateTime.Now, CustomerName = "Maria",
+        Items =
+        [
+            new SaleItem { Quantity = 1, ProductName = "Açaí no copo", Options = "500 ml · Granola, Banana · Nutella", Notes = "sem leite em pó" },
+            new SaleItem { Quantity = 2, ProductName = "Pastel", Options = "Carne" },
+        ]
+    };
+
+    public void PrintTest() => PrintPage(Build(TestSale(), 0), "Teste");
+
+    /// <summary>O papel de exemplo, do tamanho real, para ver na tela.</summary>
+    public FrameworkElement PreviewTest()
+    {
+        var content = Build(TestSale(), 0);
+        var width = PaperMm * 96 / 25.4;
+        return new Border { Width = width, Background = Brushes.White, Padding = new Thickness(4), Child = content };
+    }
 
     /// <summary>Uma página só, da altura exata do conteúdo (a térmica não solta papel em branco).</summary>
     private void PrintPage(FrameworkElement content, string title)

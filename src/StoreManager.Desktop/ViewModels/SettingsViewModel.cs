@@ -47,6 +47,10 @@ public sealed partial class SettingsViewModel(StoreService store, Session sessio
         OnPropertyChanged(nameof(PrinterName));
     }
 
+    /// <summary>Mostra na tela como o papel sai, sem precisar de impressora.</summary>
+    [RelayCommand]
+    private void PreviewTicket() => new Views.Dialogs.TicketPreviewDialog(main.Printer.PreviewTest()).ShowDialog();
+
     [RelayCommand]
     private void TestPrint()
     {
@@ -72,7 +76,6 @@ public sealed partial class SettingsViewModel(StoreService store, Session sessio
     {
         new Views.Dialogs.WhatsAppSettingsDialog(main.WhatsApp).ShowDialog();
         LoadWhatsAppSummary();
-        LoadPrinters();
     }
 
     // Formulário de usuário
@@ -86,6 +89,7 @@ public sealed partial class SettingsViewModel(StoreService store, Session sessio
 
     public void Load()
     {
+        LoadPrinters();
         StoreName = store.StoreName;
         LoadPaymentSummary();
         LoadWhatsAppSummary();
