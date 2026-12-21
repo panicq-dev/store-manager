@@ -32,18 +32,30 @@ public sealed partial class SettingsViewModel(StoreService store, Session sessio
     public string? PrinterName
     {
         get => main.Printer.PrinterName is { Length: > 0 } n ? n : null;
-        set { main.Printer.PrinterName = value ?? string.Empty; OnPropertyChanged(); }
+        set
+        {
+            if (_loadingPrinters || value is null) return; // recarregar a lista não pode apagar a escolha salva
+            main.Printer.PrinterName = value;
+            OnPropertyChanged();
+        }
     }
 
     public bool Paper58 { get => main.Printer.PaperMm == 58; set { if (value) { main.Printer.PaperMm = 58; OnPropertyChanged(nameof(Paper80)); } } }
     public bool Paper80 { get => main.Printer.PaperMm == 80; set { if (value) { main.Printer.PaperMm = 80; OnPropertyChanged(nameof(Paper58)); } } }
     public bool AutoPrint { get => main.Printer.AutoPrint; set => main.Printer.AutoPrint = value; }
 
+    private bool _loadingPrinters;
+
     private void LoadPrinters()
     {
-        Printers.Clear();
-        foreach (var p in KitchenPrinter.Printers()) Printers.Add(p);
-        if (PrinterName is { } current && !Printers.Contains(current)) Printers.Add(current);
+        _loadingPrinters = true;
+        try
+        {
+            Printers.Clear();
+            foreach (var p in KitchenPrinter.Printers()) Printers.Add(p);
+            if (PrinterName is { } current && !Printers.Contains(current)) Printers.Add(current);
+        }
+        finally { _loadingPrinters = false; }
         OnPropertyChanged(nameof(PrinterName));
     }
 
