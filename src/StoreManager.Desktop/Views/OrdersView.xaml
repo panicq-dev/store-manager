@@ -15,14 +15,75 @@
             <TextBlock Text="PEDIDOS" Style="{StaticResource Overline}" />
           </StackPanel>
           <TextBlock Text="Pedidos" Style="{StaticResource H1}" Margin="0,4,0,2" />
-          <TextBlock Text="Continue um pedido guardado ou veja as vendas de hoje." Style="{StaticResource Subtle}" FontSize="15" />
+          <TextBlock Text="Comandas abertas, pedidos guardados e as vendas de hoje." Style="{StaticResource Subtle}" FontSize="15" />
         </StackPanel>
       </DockPanel>
       <ScrollViewer VerticalScrollBarVisibility="Auto" Focusable="False">
         <StackPanel>
+          <!-- Comandas abertas -->
+          <DockPanel Margin="0,0,0,12">
+            <Grid DockPanel.Dock="Right" Width="230">
+              <TextBox Style="{StaticResource Field}" Margin="0" Height="42" Padding="40,0,12,0" Tag="Nº da comanda e Enter"
+                       Text="{Binding TabSearch, UpdateSourceTrigger=PropertyChanged}">
+                <TextBox.InputBindings>
+                  <KeyBinding Key="Enter" Command="{Binding OpenTabCommand}" />
+                </TextBox.InputBindings>
+              </TextBox>
+              <ui:SymbolIcon Symbol="Search24" FontSize="17" Foreground="{DynamicResource Muted}" HorizontalAlignment="Left" Margin="13,0,0,0" IsHitTestVisible="False" />
+            </Grid>
+            <StackPanel Orientation="Horizontal">
+              <TextBlock Text="Comandas abertas" Style="{StaticResource H2}" VerticalAlignment="Center" />
+              <Border Style="{StaticResource Pill}" Margin="10,0,0,0">
+                <TextBlock Text="{Binding Tabs.Count}" FontSize="12" FontWeight="Bold" Foreground="{DynamicResource PrimaryText}" />
+              </Border>
+              <TextBlock Style="{StaticResource Subtle}" VerticalAlignment="Center" Margin="12,0,0,0"
+                         Visibility="{Binding Tabs.Count, Converter={StaticResource Show}}">
+                <Run Text="a receber:" /> <Run Text="{Binding TabsTotal, StringFormat=C, Mode=OneWay}" FontWeight="Bold" Foreground="{DynamicResource Ink}" />
+              </TextBlock>
+            </StackPanel>
+          </DockPanel>
+          <Border Style="{StaticResource Card}" Visibility="{Binding Tabs.Count, Converter={StaticResource Hide}}" Margin="0,0,0,24">
+            <StackPanel Orientation="Horizontal">
+              <ui:SymbolIcon Symbol="Receipt24" FontSize="24" Foreground="{DynamicResource Muted}" Margin="0,0,12,0" />
+              <TextBlock Style="{StaticResource Subtle}" VerticalAlignment="Center" TextWrapping="Wrap"
+                         Text="Nenhuma comanda aberta. Em Vender, toque nos produtos e use &quot;Lançar na comanda&quot;. O cliente vai pedindo e paga no fim." />
+            </StackPanel>
+          </Border>
+          <ItemsControl ItemsSource="{Binding Tabs}" Margin="0,0,0,12" Focusable="False">
+            <ItemsControl.ItemsPanel>
+              <ItemsPanelTemplate><WrapPanel /></ItemsPanelTemplate>
+            </ItemsControl.ItemsPanel>
+            <ItemsControl.ItemTemplate>
+              <DataTemplate>
+                <Button Style="{StaticResource ProductCard}" Width="200" Command="{Binding DataContext.ContinueCommand, ElementName=Root}" CommandParameter="{Binding}"
+                        ToolTip="Abrir a comanda para lançar mais ou receber">
+                  <StackPanel Margin="6">
+                    <DockPanel>
+                      <TextBlock DockPanel.Dock="Right" Text="{Binding Elapsed}" Style="{StaticResource Subtle}" FontSize="12" VerticalAlignment="Top" />
+                      <TextBlock Text="COMANDA" Style="{StaticResource Overline}" />
+                    </DockPanel>
+                    <TextBlock Text="{Binding Tab}" FontFamily="{StaticResource DisplayFont}" FontSize="46" FontWeight="Bold" Foreground="{DynamicResource PrimaryText}"
+                               Margin="0,-2,0,0" />
+                    <TextBlock Text="{Binding Customer}" Style="{StaticResource Body}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"
+                               Visibility="{Binding Customer, Converter={StaticResource Show}}" />
+                    <TextBlock Style="{StaticResource Subtle}" FontSize="12" Margin="0,2,0,0">
+                      <Run Text="{Binding ItemCount, Mode=OneWay}" /><Run Text=" item(s)" />
+                    </TextBlock>
+                    <DockPanel Margin="0,10,0,0">
+                      <Border DockPanel.Dock="Right" Width="32" Height="32" CornerRadius="10" Background="{DynamicResource PrimarySoft}">
+                        <ui:SymbolIcon Symbol="ArrowRight24" FontSize="16" Foreground="{DynamicResource PrimaryText}" />
+                      </Border>
+                      <TextBlock Text="{Binding Total, StringFormat=C}" Style="{StaticResource Money}" FontSize="19" VerticalAlignment="Center" />
+                    </DockPanel>
+                  </StackPanel>
+                </Button>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+
           <!-- Em aberto -->
           <StackPanel Orientation="Horizontal" Margin="0,0,0,12">
-            <TextBlock Text="Em aberto" Style="{StaticResource H2}" VerticalAlignment="Center" />
+            <TextBlock Text="Pedidos guardados" Style="{StaticResource H2}" VerticalAlignment="Center" />
             <Border Style="{StaticResource Pill}" Margin="10,0,0,0">
               <TextBlock Text="{Binding Open.Count}" FontSize="12" FontWeight="Bold" Foreground="{DynamicResource PrimaryText}" />
             </Border>

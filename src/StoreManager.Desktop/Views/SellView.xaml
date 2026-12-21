@@ -138,6 +138,13 @@
                           <TextBlock Text="Popular" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource Ink}" />
                         </StackPanel>
                       </Border>
+                      <Border Background="{DynamicResource Primary}" CornerRadius="10" Padding="8,3" Margin="8"
+                              HorizontalAlignment="Right" VerticalAlignment="Bottom" Visibility="{Binding HasOptions, Converter={StaticResource Show}}">
+                        <StackPanel Orientation="Horizontal">
+                          <ui:SymbolIcon Symbol="Options24" FontSize="12" Margin="0,0,4,0" Foreground="{DynamicResource OnPrimary}" />
+                          <TextBlock Text="Monte o seu" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource OnPrimary}" />
+                        </StackPanel>
+                      </Border>
                     </Grid>
                     <TextBlock Text="{Binding Name}" FontSize="15" FontWeight="Bold" Foreground="{DynamicResource Ink}" Margin="4,12,4,0"
                                TextTrimming="CharacterEllipsis" />
@@ -164,7 +171,11 @@
         <!-- Cabeçalho do pedido -->
         <Border DockPanel.Dock="Top" Padding="22,20" BorderBrush="{DynamicResource Line}" BorderThickness="0,0,0,1">
           <DockPanel>
-            <Border DockPanel.Dock="Right" Style="{StaticResource Pill}">
+            <Button DockPanel.Dock="Right" Style="{StaticResource IconButton}" Width="36" Height="36" Margin="8,0,0,0" Command="{Binding ClearCommand}"
+                    ToolTip="Limpar o pedido" Foreground="{DynamicResource Muted}" VerticalAlignment="Center">
+              <ui:SymbolIcon Symbol="Delete24" FontSize="16" />
+            </Button>
+            <Border DockPanel.Dock="Right" Style="{StaticResource Pill}" VerticalAlignment="Center">
               <TextBlock FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource PrimaryText}">
                 <Run Text="{Binding ItemCount, Mode=OneWay}" /><Run Text=" item(s)" />
               </TextBlock>
@@ -265,16 +276,17 @@
                 </DockPanel>
               </Button>
               <UniformGrid Columns="2" Margin="0,8,0,0">
+                <Button Style="{StaticResource BaseButton}" Margin="0,0,6,0" Command="{Binding SendToTabCommand}"
+                        ToolTip="Lança os itens numa comanda (ex.: cliente que vai pedindo e paga no fim)">
+                  <StackPanel Orientation="Horizontal">
+                    <ui:SymbolIcon Symbol="Receipt24" FontSize="16" Margin="0,0,6,0" />
+                    <TextBlock Text="{Binding TabButtonText}" TextTrimming="CharacterEllipsis" />
+                  </StackPanel>
+                </Button>
                 <Button Style="{StaticResource GhostButton}" Command="{Binding SaveForLaterCommand}" ToolTip="Guarda o pedido em Pedidos (ex.: mesa que vai pedir mais)">
                   <StackPanel Orientation="Horizontal">
                     <ui:SymbolIcon Symbol="Clock24" FontSize="16" Margin="0,0,6,0" />
                     <TextBlock Text="Salvar para depois" />
-                  </StackPanel>
-                </Button>
-                <Button Style="{StaticResource GhostButton}" Command="{Binding ClearCommand}" Foreground="{DynamicResource Muted}">
-                  <StackPanel Orientation="Horizontal">
-                    <ui:SymbolIcon Symbol="Delete24" FontSize="16" Margin="0,0,6,0" />
-                    <TextBlock Text="Limpar" />
                   </StackPanel>
                 </Button>
               </UniformGrid>
@@ -313,7 +325,16 @@
                     </Grid>
                     <StackPanel Grid.Column="1" Margin="12,0,8,0">
                       <TextBlock Text="{Binding Name}" FontWeight="Bold" Foreground="{DynamicResource Ink}" TextWrapping="Wrap" />
+                      <TextBlock Text="{Binding Options}" FontSize="13" Foreground="{DynamicResource PrimaryText}" TextWrapping="Wrap"
+                                 Visibility="{Binding Options, Converter={StaticResource Show}}" Margin="0,1,0,1" />
                       <TextBlock Text="{Binding UnitPrice, StringFormat={}{0:C} un.}" Style="{StaticResource Subtle}" FontSize="13" />
+                      <Border CornerRadius="8" Background="{DynamicResource WarningSoft}" Padding="8,3" Margin="0,5,0,0" HorizontalAlignment="Left"
+                              Visibility="{Binding Notes, Converter={StaticResource Show}}">
+                        <StackPanel Orientation="Horizontal">
+                          <ui:SymbolIcon Symbol="Note24" FontSize="13" Foreground="{DynamicResource Ink}" Margin="0,0,5,0" />
+                          <TextBlock Text="{Binding Notes}" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource Ink}" TextWrapping="Wrap" MaxWidth="200" />
+                        </StackPanel>
+                      </Border>
                       <StackPanel Orientation="Horizontal" Margin="0,8,0,0">
                         <Button Style="{StaticResource IconButton}" Width="36" Height="36" ToolTip="Tirar um"
                                 Command="{Binding DataContext.DecrementCommand, ElementName=Root}" CommandParameter="{Binding}">
@@ -324,6 +345,13 @@
                         <Button Style="{StaticResource IconButton}" Width="36" Height="36" ToolTip="Mais um"
                                 Command="{Binding DataContext.IncrementCommand, ElementName=Root}" CommandParameter="{Binding}">
                           <ui:SymbolIcon Symbol="Add24" FontSize="16" />
+                        </Button>
+                        <Button Style="{StaticResource GhostButton}" Height="36" Padding="8,0" Margin="6,0,0,0" ToolTip="Escrever uma observação (ex.: sem cebola)"
+                                Command="{Binding DataContext.EditNoteCommand, ElementName=Root}" CommandParameter="{Binding}">
+                          <StackPanel Orientation="Horizontal">
+                            <ui:SymbolIcon Symbol="Note24" FontSize="15" Foreground="{DynamicResource PrimaryText}" Margin="0,0,4,0" />
+                            <TextBlock Text="Obs." FontSize="13" Foreground="{DynamicResource PrimaryText}" />
+                          </StackPanel>
                         </Button>
                       </StackPanel>
                     </StackPanel>

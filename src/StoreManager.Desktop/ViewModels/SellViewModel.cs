@@ -19,6 +19,8 @@ public sealed record ProductCard(Product Product, string? Photo)
     public bool Popular => Product.Popular;
     public bool Active => Product.Active;
     public string CategoryName => Product.Category?.Name ?? "Sem categoria";
+    /// <summary>Tem montagem (tamanho, complementos...): abre a tela de montar.</summary>
+    public bool HasOptions => Product.HasOptions;
 }
 
 /// <summary>Filtro de categoria ("Todos" tem Id nulo).</summary>
@@ -31,12 +33,20 @@ public sealed partial class CartLine : ObservableObject
     public string Name { get; init; } = string.Empty;
     public decimal UnitPrice { get; init; }
     public string? Photo { get; init; }
+    /// <summary>Escolhas da montagem. Ex.: "500 ml · Granola, Banana · Nutella".</summary>
+    public string? Options { get; init; }
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(Total))]
     private int _quantity = 1;
 
+    /// <summary>Observação do item (ex.: sem cebola).</summary>
+    [ObservableProperty] private string? _notes;
+
     public decimal Total => UnitPrice * Quantity;
+
+    public bool IsSame(int? productId, decimal unitPrice, string? options, string? notes) =>
+        ProductId == productId && UnitPrice == unitPrice && (Options ?? "") == (options ?? "") && (Notes ?? "") == (notes ?? "");
 }
 
 public sealed partial class SellViewModel : ObservableObject, IPage
@@ -73,12 +83,15 @@ public sealed partial class SellViewModel : ObservableObject, IPage
     [ObservableProperty] private int _itemCount;
     [ObservableProperty] private int? _editingId;
     [ObservableProperty] private int? _editingNumber;
+    /// <summary>Número da comanda do pedido na tela (se veio de uma comanda).</summary>
+    [ObservableProperty] private int? _editingTab;
     [ObservableProperty] private string? _toast;
     [ObservableProperty] private bool _hasProducts;
     /// <summary>Cliente cadastrado ligado a este pedido (a venda entra no histórico dele).</summary>
     [ObservableProperty] private Customer? _linkedCustomer;
 
-    public string OrderTitle => EditingNumber is { } n ? $"Pedido #{n:000}" : "Novo pedido";
+    public string OrderTitle => EditingTab is { } t ? $"Comanda {t}" : EditingNumber is { } n ? $"Pedido #{n:000}" : "Novo pedido";
+    public string TabButtonText => EditingTab is { } t ? $"Salvar na comanda {t}" : "Lançar na comanda";
     public string OrderSubtitle => Labels.Of(Type) + (string.IsNullOrWhiteSpace(CustomerName) ? string.Empty : $" · {CustomerName}");
 
     /// <summary>O que escrever no campo de cliente, conforme o tipo.</summary>
@@ -107,6 +120,11 @@ public sealed partial class SellViewModel : ObservableObject, IPage
             Suggestions.Add(c);
     }
     partial void OnEditingNumberChanged(int? value) => OnPropertyChanged(nameof(OrderTitle));
+    partial void OnEditingTabChanged(int? value)
+    {
+        OnPropertyChanged(nameof(OrderTitle));
+        OnPropertyChanged(nameof(TabButtonText));
+    }
     partial void OnCategoryChanged(CategoryFilter? value) => Filter();
     partial void OnSearchChanged(string value) => Filter();
     partial void OnDiscountChanged(decimal value) => Recalculate();
@@ -173,14 +191,36 @@ public sealed partial class SellViewModel : ObservableObject, IPage
     [RelayCommand]
     private void Add(ProductCard card)
     {
-        var line = Lines.FirstOrDefault(l => l.ProductId == card.Product.Id);
-        if (line is null)
+        if (card.HasOptions)
         {
-            line = new CartLine { ProductId = card.Product.Id, Name = card.Name, UnitPrice = card.Price, Photo = card.Photo };
-            line.PropertyChanged += (_, _) => Recalculate();
-            Lines.Add(line);
+            var dialog = new BuildItemDialog(card.Product, card.Photo);
+            if (dialog.ShowDialog() != true) return;
+            AddLine(card, dialog.UnitPrice, dialog.Quantity, dialog.Options, dialog.Notes);
         }
-        else line.Quantity++;
+        else AddLine(card, card.Price, 1, null, null);
+    }
+
+    /// <summary>Soma na linha igual (mesmo produto, escolhas e observação) ou cria outra.</summary>
+    private void AddLine(ProductCard card, decimal unitPrice, int quantity, string? options, string? notes)
+    {
+        var line = Lines.FirstOrDefault(l => l.IsSame(card.Product.Id, unitPrice, options, notes));
+        if (line is not null)
+        {
+            line.Quantity += quantity;
+            return;
+        }
+        line = new CartLine { ProductId = card.Product.Id, Name = card.Name, UnitPrice = unitPrice, Photo = card.Photo, Options = options, Quantity = quantity, Notes = notes };
+        line.PropertyChanged += (_, _) => Recalculate();
+        Lines.Add(line);
+    }
+
+    /// <summary>Escrever ou mudar a observação do item (ex.: sem cebola, bem passado).</summary>
+    [RelayCommand]
+    private void EditNote(CartLine line)
+    {
+        var text = Dialogs.Prompt("Observação", $"Observação para {line.Name}", line.Notes, "Ex.: sem cebola, bem passado");
+        if (text is null) return;
+        line.Notes = string.IsNullOrWhiteSpace(text) ? null : text.Trim();
     }
 
     [RelayCommand]
@@ -231,9 +271,10 @@ public sealed partial class SellViewModel : ObservableObject, IPage
         Type = OrderType.Balcao;
         EditingId = null;
         EditingNumber = null;
+        EditingTab = null;
     }
 
-    private IEnumerable<(int?, string, decimal, int)> Items() => Lines.Select(l => (l.ProductId, l.Name, l.UnitPrice, l.Quantity));
+    private List<SaleLine> Items() => Lines.Select(l => new SaleLine(l.ProductId, l.Name, l.UnitPrice, l.Quantity, l.Options, l.Notes)).ToList();
 
     [RelayCommand]
     private void Pay()
@@ -244,7 +285,7 @@ public sealed partial class SellViewModel : ObservableObject, IPage
             return;
         }
         if (!EnsureCashOpen()) return;
-        var title = EditingNumber is { } n ? $"Pedido #{n:000}" : "Pedido";
+        var title = EditingTab is { } tab ? $"Comanda {tab}" : EditingNumber is { } n ? $"Pedido #{n:000}" : "Pedido";
         var dialog = new PaymentDialog(Total, $"{_store.StoreName} - {title}", _main.Payments);
         if (dialog.ShowDialog() != true) return;
         Try(() =>
@@ -298,19 +339,66 @@ public sealed partial class SellViewModel : ObservableObject, IPage
         });
     }
 
+    /// <summary>
+    /// Lança os itens na comanda. Pedido novo: pergunta o número e soma ao que já está na comanda.
+    /// Pedido que veio de uma comanda: salva as mudanças nela.
+    /// </summary>
+    [RelayCommand]
+    private void SendToTab()
+    {
+        if (Lines.Count == 0)
+        {
+            Dialogs.Error("O pedido está vazio. Toque nos produtos para adicionar.");
+            return;
+        }
+        if (EditingTab is { } current)
+        {
+            Try(() =>
+            {
+                var saved = _store.SaveSale(EditingId, Type, CustomerName, Items(), Discount, _session.User?.Name, customerId: LinkedCustomer?.Id);
+                ShowToast($"Comanda {current} salva. Total até agora: {saved.Total:C}");
+                Reset();
+            });
+            return;
+        }
+        var text = Dialogs.Prompt("Lançar na comanda", "Qual o número da comanda?", null, "Ex.: 12");
+        if (text is null) return;
+        if (!int.TryParse(text.Trim(), out var number) || number <= 0)
+        {
+            Dialogs.Error("Digite só o número da comanda, por exemplo 12.");
+            return;
+        }
+        Try(() =>
+        {
+            var opening = EditingId is not null || _store.FindOpenTab(number) is null;
+            var sale = EditingId is not null
+                ? _store.SaveSale(EditingId, Type, CustomerName, Items(), Discount, _session.User?.Name, customerId: LinkedCustomer?.Id, tabNumber: number)
+                : _store.AddToTab(number, Items(), Type, CustomerName, _session.User?.Name, LinkedCustomer?.Id);
+            ShowToast(opening
+                ? $"Comanda {number} aberta. Total: {sale.Total:C}"
+                : $"Itens lançados na comanda {number}. Total até agora: {sale.Total:C}");
+            Reset();
+        });
+    }
+
     /// <summary>Traz um pedido em aberto de volta para a tela.</summary>
     public void LoadSale(Sale sale)
     {
         Reset();
         EditingId = sale.Id;
         EditingNumber = sale.Number;
+        EditingTab = sale.TabNumber;
         Type = sale.Type;
         LinkedCustomer = _customers.FirstOrDefault(c => c.Id == sale.CustomerId);
         CustomerName = sale.CustomerName;
         foreach (var i in sale.Items)
         {
             var photo = _all.FirstOrDefault(p => p.Product.Id == i.ProductId)?.Photo;
-            var line = new CartLine { ProductId = i.ProductId, Name = i.ProductName, UnitPrice = i.UnitPrice, Photo = photo, Quantity = i.Quantity };
+            var line = new CartLine
+            {
+                ProductId = i.ProductId, Name = i.ProductName, UnitPrice = i.UnitPrice, Photo = photo, Quantity = i.Quantity,
+                Options = i.Options, Notes = i.Notes
+            };
             line.PropertyChanged += (_, _) => Recalculate();
             Lines.Add(line);
         }

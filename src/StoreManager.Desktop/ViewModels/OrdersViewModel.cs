@@ -16,7 +16,19 @@ public sealed record SaleCard(Sale Sale)
     public string? Customer => Sale.CustomerName;
     public string Time => Sale.CreatedAt.ToString("HH:mm");
     public decimal Total => Sale.Total;
-    public string Items => string.Join(", ", Sale.Items.Select(i => $"{i.Quantity}x {i.ProductName}"));
+    public string Items => string.Join(", ", Sale.Items.Select(i =>
+        $"{i.Quantity}x {i.ProductName}" + (i.Options is { Length: > 0 } o ? $" ({o})" : string.Empty)));
+    public int? Tab => Sale.TabNumber;
+    /// <summary>Há quanto tempo a comanda está aberta. Ex.: "há 25 min".</summary>
+    public string Elapsed
+    {
+        get
+        {
+            var span = DateTime.Now - Sale.CreatedAt;
+            return span.TotalMinutes < 1 ? "agora" : span.TotalHours < 1 ? $"há {(int)span.TotalMinutes} min" : $"há {(int)span.TotalHours}h{span.Minutes:00}";
+        }
+    }
+    public int ItemCount => Sale.Items.Sum(i => i.Quantity);
     public string Date => Sale.CreatedAt.ToString("dd/MM/yyyy HH:mm");
     public string Method => Sale.Status switch
     {
@@ -30,6 +42,11 @@ public sealed record SaleCard(Sale Sale)
 public sealed partial class OrdersViewModel(StoreService store, Session session, MainViewModel main) : ObservableObject, IPage
 {
     public ObservableCollection<SaleCard> Open { get; } = [];
+    /// <summary>Comandas abertas (pedidos com número de comanda).</summary>
+    public ObservableCollection<SaleCard> Tabs { get; } = [];
+
+    [ObservableProperty] private string _tabSearch = string.Empty;
+    [ObservableProperty] private decimal _tabsTotal;
     public ObservableCollection<SaleCard> Today { get; } = [];
 
     public bool IsAdmin => session.IsAdmin;
@@ -39,7 +56,13 @@ public sealed partial class OrdersViewModel(StoreService store, Session session,
     public void Load()
     {
         Open.Clear();
-        foreach (var s in store.GetOpenSales()) Open.Add(new SaleCard(s));
+        Tabs.Clear();
+        foreach (var s in store.GetOpenSales())
+            (s.TabNumber is null ? Open : Tabs).Add(new SaleCard(s));
+        var sorted = Tabs.OrderBy(t => t.Tab).ToList();
+        Tabs.Clear();
+        foreach (var t in sorted) Tabs.Add(t);
+        TabsTotal = Tabs.Sum(t => t.Total);
         Today.Clear();
         var today = DateOnly.FromDateTime(DateTime.Now);
         foreach (var s in store.GetSales(today, today)) Today.Add(new SaleCard(s));
@@ -56,11 +79,26 @@ public sealed partial class OrdersViewModel(StoreService store, Session session,
         main.Go(Page.Vender);
     }
 
+    /// <summary>Digita o número e abre a comanda direto.</summary>
+    [RelayCommand]
+    private void OpenTab()
+    {
+        if (!int.TryParse(TabSearch.Trim(), out var number) || number <= 0) return;
+        var card = Tabs.FirstOrDefault(t => t.Tab == number);
+        TabSearch = string.Empty;
+        if (card is null)
+        {
+            Dialogs.Info($"Comanda {number} está livre", "Não tem nada lançado nela. Para abrir, vá em Vender, toque nos produtos e use \"Lançar na comanda\".");
+            return;
+        }
+        Continue(card);
+    }
+
     [RelayCommand]
     private void Cancel(SaleCard card)
     {
-        var what = card.Sale.Status == SaleStatus.Aberta ? "Este pedido em aberto" : "Esta venda já paga";
-        if (!Dialogs.Confirm($"Cancelar o pedido {card.Number}?", $"{what} será cancelado e não vai contar no resumo.", "Cancelar pedido", danger: true))
+        var what = card.Tab is { } t ? $"A comanda {t}" : card.Sale.Status == SaleStatus.Aberta ? "Este pedido em aberto" : "Esta venda já paga";
+        if (!Dialogs.Confirm(card.Tab is { } n ? $"Cancelar a comanda {n}?" : $"Cancelar o pedido {card.Number}?", $"{what} será cancelado e não vai contar no resumo.", "Cancelar pedido", danger: true))
             return;
         store.CancelSale(card.Sale.Id);
         Load();

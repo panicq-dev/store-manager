@@ -14,6 +14,7 @@ public partial class ProductDialog : DialogWindow
     private readonly Product? _product;
     private string? _newPhoto;
     private bool _removePhoto;
+    private string? _optionsJson;
 
     public ProductDialog(StoreService store, Product? product, int? categoryId)
     {
@@ -31,8 +32,10 @@ public partial class ProductDialog : DialogWindow
             PopularBox.IsChecked = product.Popular;
             ActiveBox.IsChecked = product.Active;
             ShowPhoto(store.PhotoPath(product));
+            _optionsJson = product.OptionsJson;
         }
         else ShowPhoto(null);
+        ShowOptions();
         Loaded += (_, _) => NameBox.Focus();
     }
 
@@ -69,6 +72,23 @@ public partial class ProductDialog : DialogWindow
         ShowPhoto(null);
     }
 
+    private void ShowOptions()
+    {
+        var groups = ProductOptions.Parse(_optionsJson);
+        OptionsSummary.Text = groups.Count == 0
+            ? "Não tem. Ligue para montar na hora de vender (ex.: açaí com complementos)."
+            : string.Join(" · ", groups.Select(g => $"{g.Name} ({g.Items.Count})"));
+        OptionsButtonText.Text = groups.Count == 0 ? "Configurar" : "Editar";
+    }
+
+    private void OnOptions(object sender, RoutedEventArgs e)
+    {
+        var dialog = new ProductOptionsDialog(NameBox.Text, _optionsJson);
+        if (dialog.ShowDialog() != true) return;
+        _optionsJson = dialog.OptionsJson;
+        ShowOptions();
+    }
+
     private void OnNewCategory(object sender, RoutedEventArgs e)
     {
         var name = StoreManager.Desktop.Services.Dialogs.Prompt("Nova categoria", "Nome da categoria", hint: "Ex.: Pastéis");
@@ -87,7 +107,7 @@ public partial class ProductDialog : DialogWindow
         try
         {
             _store.SaveProduct(_product?.Id, NameBox.Text, DescriptionBox.Text, price, (CategoryBox.SelectedItem as Category)?.Id,
-                PopularBox.IsChecked == true, ActiveBox.IsChecked == true, _newPhoto, _removePhoto);
+                PopularBox.IsChecked == true, ActiveBox.IsChecked == true, _newPhoto, _removePhoto, _optionsJson, keepOptions: false);
             DialogResult = true;
         }
         catch (StoreException ex)

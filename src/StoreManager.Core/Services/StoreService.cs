@@ -210,6 +210,12 @@ public sealed class StoreService(string dbPath, string photosFolder)
         {
             sale = db.Sales.Include(s => s.Items).FirstOrDefault(s => s.Id == id) ?? throw new StoreException("Pedido não encontrado.");
             if (sale.Status != SaleStatus.Aberta) throw new StoreException("Este pedido já foi fechado.");
+            if (tabNumber is { } t && sale.TabNumber != t)
+            {
+                if (db.Sales.Any(s => s.Id != sale.Id && s.Status == SaleStatus.Aberta && s.TabNumber == t))
+                    throw new StoreException($"A comanda {t} já está aberta.");
+                sale.TabNumber = t;
+            }
             db.SaleItems.RemoveRange(sale.Items);
             sale.Items.Clear();
         }

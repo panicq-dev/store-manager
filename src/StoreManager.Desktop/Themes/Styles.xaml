@@ -473,6 +473,39 @@
     </Setter>
   </Style>
 
+  <!-- Opção da montagem (açaí: tamanho, complemento...). Usa IsChosen/CanChoose do item -->
+  <Style x:Key="OptionTile" TargetType="Button">
+    <Setter Property="Cursor" Value="Hand" />
+    <Setter Property="FocusVisualStyle" Value="{x:Null}" />
+    <Setter Property="Foreground" Value="{DynamicResource Ink}" />
+    <Setter Property="Width" Value="186" />
+    <Setter Property="Height" Value="60" />
+    <Setter Property="Margin" Value="0,0,10,10" />
+    <Setter Property="Template">
+      <Setter.Value>
+        <ControlTemplate TargetType="Button">
+          <Border x:Name="Bd" Background="{DynamicResource Surface}" BorderBrush="{DynamicResource Line}" BorderThickness="2"
+                  CornerRadius="14" Padding="12,0">
+            <ContentPresenter VerticalAlignment="Center" />
+          </Border>
+          <ControlTemplate.Triggers>
+            <Trigger Property="IsMouseOver" Value="True">
+              <Setter TargetName="Bd" Property="BorderBrush" Value="{DynamicResource Primary}" />
+            </Trigger>
+            <DataTrigger Binding="{Binding IsChosen}" Value="True">
+              <Setter TargetName="Bd" Property="Background" Value="{DynamicResource PrimarySoft}" />
+              <Setter TargetName="Bd" Property="BorderBrush" Value="{DynamicResource Primary}" />
+            </DataTrigger>
+            <DataTrigger Binding="{Binding CanChoose}" Value="False">
+              <Setter TargetName="Bd" Property="Opacity" Value="0.4" />
+              <Setter Property="Cursor" Value="No" />
+            </DataTrigger>
+          </ControlTemplate.Triggers>
+        </ControlTemplate>
+      </Setter.Value>
+    </Setter>
+  </Style>
+
   <!-- Lista sem visual de seleção (itens já têm o próprio desenho) -->
   <Style x:Key="PlainList" TargetType="ItemsControl">
     <Setter Property="Focusable" Value="False" />
