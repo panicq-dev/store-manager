@@ -25,19 +25,22 @@
 
       <!-- Menu lateral -->
       <DockPanel Grid.Column="0" Margin="12,4,12,16">
-        <Border DockPanel.Dock="Top" Width="52" Height="52" CornerRadius="16" Background="{DynamicResource Primary}" Margin="0,0,0,20">
-          <ui:SymbolIcon Symbol="BuildingShop24" FontSize="26" Foreground="{DynamicResource OnPrimary}" />
+        <Border DockPanel.Dock="Top" Width="44" Height="44" CornerRadius="14" Background="{DynamicResource Primary}" Margin="0,0,0,12">
+          <ui:SymbolIcon Symbol="BuildingShop24" FontSize="22" Foreground="{DynamicResource OnPrimary}" />
         </Border>
 
         <StackPanel DockPanel.Dock="Bottom" HorizontalAlignment="Center">
-          <Button Style="{StaticResource IconButton}" Width="48" Height="48" Margin="0,0,0,8" ToolTip="Configurações: maquininha e Pix, usuários, nome da loja, cópia de segurança"
-                  Command="{Binding GoCommand}" CommandParameter="{x:Static vm:Page.Ajustes}" Visibility="{Binding IsAdmin, Converter={StaticResource Show}}">
-            <ui:SymbolIcon Symbol="Settings24" FontSize="20" />
-          </Button>
-          <Button Style="{StaticResource IconButton}" Width="48" Height="48" Command="{Binding Theme.ToggleCommand}" ToolTip="{Binding Theme.Hint}" Margin="0,0,0,10">
-            <ui:SymbolIcon Symbol="{Binding Theme.Icon}" FontSize="20" />
-          </Button>
-          <Border Width="44" Height="44" CornerRadius="22" Background="{DynamicResource PrimarySoft}" ToolTip="{Binding UserName}">
+          <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Margin="0,0,0,10">
+            <Button Style="{StaticResource IconButton}" Width="36" Height="36" Margin="0,0,4,0" Padding="0"
+                    ToolTip="Configurações: maquininha e Pix, usuários, nome da loja, cópia de segurança"
+                    Command="{Binding GoCommand}" CommandParameter="{x:Static vm:Page.Ajustes}" Visibility="{Binding IsAdmin, Converter={StaticResource Show}}">
+              <ui:SymbolIcon Symbol="Settings24" FontSize="17" />
+            </Button>
+            <Button Style="{StaticResource IconButton}" Width="36" Height="36" Padding="0" Command="{Binding Theme.ToggleCommand}" ToolTip="{Binding Theme.Hint}">
+              <ui:SymbolIcon Symbol="{Binding Theme.Icon}" FontSize="17" />
+            </Button>
+          </StackPanel>
+          <Border Width="40" Height="40" CornerRadius="20" Background="{DynamicResource PrimarySoft}" ToolTip="{Binding UserName}">
             <TextBlock Text="{Binding UserInitial}" FontWeight="Bold" FontSize="17" Foreground="{DynamicResource PrimaryText}"
                        HorizontalAlignment="Center" VerticalAlignment="Center" />
           </Border>

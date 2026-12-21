@@ -44,9 +44,9 @@
                 <TextBlock Text="Período que quero ver" Style="{StaticResource Label}" Margin="0" />
               </StackPanel>
               <StackPanel Orientation="Horizontal">
-                <DatePicker Width="150" Height="42" VerticalContentAlignment="Center" SelectedDate="{Binding CustomFrom}" />
+                <DatePicker Width="150" Height="42" SelectedDateFormat="Short" VerticalContentAlignment="Center" SelectedDate="{Binding CustomFrom}" />
                 <TextBlock Text="até" Style="{StaticResource Subtle}" VerticalAlignment="Center" Margin="10,0" />
-                <DatePicker Width="150" Height="42" VerticalContentAlignment="Center" SelectedDate="{Binding CustomTo}" />
+                <DatePicker Width="150" Height="42" SelectedDateFormat="Short" VerticalContentAlignment="Center" SelectedDate="{Binding CustomTo}" />
               </StackPanel>
             </StackPanel>
             <StackPanel Margin="0,0,24,8">
@@ -55,9 +55,9 @@
                 <TextBlock Text="Comparar com" Style="{StaticResource Label}" Margin="0" />
               </StackPanel>
               <StackPanel Orientation="Horizontal">
-                <DatePicker Width="150" Height="42" VerticalContentAlignment="Center" SelectedDate="{Binding CompareFrom}" />
+                <DatePicker Width="150" Height="42" SelectedDateFormat="Short" VerticalContentAlignment="Center" SelectedDate="{Binding CompareFrom}" />
                 <TextBlock Text="até" Style="{StaticResource Subtle}" VerticalAlignment="Center" Margin="10,0" />
-                <DatePicker Width="150" Height="42" VerticalContentAlignment="Center" SelectedDate="{Binding CompareTo}" />
+                <DatePicker Width="150" Height="42" SelectedDateFormat="Short" VerticalContentAlignment="Center" SelectedDate="{Binding CompareTo}" />
               </StackPanel>
             </StackPanel>
           </WrapPanel>
@@ -76,7 +76,10 @@
         <ComboBox Width="120" Height="36" VerticalContentAlignment="Center" ItemsSource="{Binding FromHours}" SelectedItem="{Binding HourFrom}" DisplayMemberPath="Label" />
         <TextBlock Text="até" Style="{StaticResource Subtle}" VerticalAlignment="Center" Margin="8,0" />
         <ComboBox Width="120" Height="36" VerticalContentAlignment="Center" ItemsSource="{Binding ToHours}" SelectedItem="{Binding HourTo}" DisplayMemberPath="Label" />
-        <TextBlock Text="(ex.: só das 18h às 22h para ver a noite)" Style="{StaticResource Subtle}" FontSize="12" VerticalAlignment="Center" Margin="10,0,0,0" />
+        <TextBlock Text="(ex.: só das 18h às 22h para ver a noite)" Style="{StaticResource Subtle}" FontSize="12" VerticalAlignment="Center" Margin="10,0,0,0"
+                   Visibility="{Binding HourWarning, Converter={StaticResource Hide}}" />
+        <TextBlock Text="{Binding HourWarning}" Foreground="{DynamicResource Danger}" FontWeight="SemiBold" FontSize="12" VerticalAlignment="Center" Margin="10,0,0,0"
+                   Visibility="{Binding HourWarning, Converter={StaticResource Show}}" />
       </StackPanel>
       <TextBlock Margin="2,0,0,16" Style="{StaticResource Subtle}">
         <Run Text="{Binding RangeText, Mode=OneWay}" FontWeight="SemiBold" Foreground="{DynamicResource Ink}" /><Run Text="  ·  " /><Run Text="{Binding CompareText, Mode=OneWay}" />

@@ -352,8 +352,8 @@
     <Setter Property="Cursor" Value="Hand" />
     <Setter Property="FocusVisualStyle" Value="{x:Null}" />
     <Setter Property="Width" Value="76" />
-    <Setter Property="Height" Value="68" />
-    <Setter Property="Margin" Value="0,0,0,6" />
+    <Setter Property="Height" Value="60" />
+    <Setter Property="Margin" Value="0,0,0,4" />
     <Setter Property="FontSize" Value="12" />
     <Setter Property="FontWeight" Value="SemiBold" />
     <Setter Property="Foreground" Value="{DynamicResource Muted}" />

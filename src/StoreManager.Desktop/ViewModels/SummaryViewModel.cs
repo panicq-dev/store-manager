@@ -61,6 +61,8 @@ public sealed partial class SummaryViewModel(StoreService store) : ObservableObj
 
     public bool IsCustom => Period == Period.Personalizado;
 
+    [ObservableProperty] private string? _hourWarning;
+
     private bool _loading;
     partial void OnPeriodChanged(Period value) { OnPropertyChanged(nameof(IsCustom)); Load(); }
     partial void OnCustomFromChanged(DateTime value) => LoadIfCustom();
@@ -122,7 +124,12 @@ public sealed partial class SummaryViewModel(StoreService store) : ObservableObj
         var (from, to) = Range();
         var h1 = HourFrom.Hour;
         var h2 = HourTo.Hour;
-        if (h1 is not null && h2 is not null && h2 <= h1) h2 = null;
+        HourWarning = null;
+        if (h1 is not null && h2 is not null && h2 <= h1)
+        {
+            HourWarning = $"O fim ({h2}h) precisa ser depois do começo ({h1}h). Mostrando das {h1}h até o fim do dia.";
+            h2 = null;
+        }
         var (pFrom, pTo) = Period switch
         {
             Period.Personalizado => Ordered(CompareFrom, CompareTo),
