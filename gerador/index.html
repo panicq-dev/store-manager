@@ -49,12 +49,12 @@ details summary{cursor:pointer;font-weight:700;min-height:44px;display:flex;alig
 <main>
   <h1>Código de ativação</h1>
   <p>Gere aqui o código mensal de uma loja e mande pelo WhatsApp. A chave privada não sai deste aparelho: o código é feito aqui mesmo.</p>
-  <div id="sync" class="status"></div>
+  <div class="row"><div id="sync" class="status" style="flex:1 1 200px"></div><button id="dbShow" type="button" style="min-height:40px;font-size:14px">Banco de dados</button></div>
   <form id="dbForm" style="display:none">
     <label for="dbUrl">Endereço do banco (Neon)</label>
     <input id="dbUrl" type="password" autocomplete="off" placeholder="postgresql://...neon.tech/neondb?sslmode=require">
     <div class="hint">Cole uma vez. Fica guardado só neste aparelho, e a lista de lojas passa a ficar no Neon.</div>
-    <div class="row" style="margin-top:8px"><button type="submit">Conectar</button><button id="dbOff" type="button">Usar sem banco</button></div>
+    <div class="row" style="margin-top:8px"><button type="submit">Conectar</button><button id="dbOff" type="button">Usar sem banco</button><button id="dbForget" type="button">Desconectar</button></div>
   </form>
 
   <section>
@@ -303,7 +303,12 @@ function drawHist() {
     });
     const cp = document.createElement('button'); cp.type = 'button'; cp.textContent = 'Copiar mensagem'; cp.style.marginLeft = '8px';
     cp.addEventListener('click', () => copy(message(h), s));
-    li.append(b, s, document.createElement('br'), again, cp);
+    const rm = document.createElement('button'); rm.type = 'button'; rm.textContent = 'Tirar'; rm.style.marginLeft = '8px';
+    rm.addEventListener('click', () => {
+      if (rm.dataset.sure !== '1') { rm.dataset.sure = '1'; rm.textContent = 'Tirar mesmo?'; return; }
+      set('sm.hist', JSON.stringify(history().filter(x => x.pc !== h.pc))); drawHist(); removeRemote(h.pc);
+    });
+    li.append(b, s, document.createElement('br'), again, cp, rm);
     return li;
   }));
 }
@@ -312,7 +317,7 @@ $('listLoad').addEventListener('click', () => {
   try {
     const list = JSON.parse($('listText').value);
     if (!Array.isArray(list) || list.some(h => !h.name || !h.pc)) throw 0;
-    set('sm.hist', JSON.stringify(list)); $('listText').value = ''; drawHist();
+    set('sm.hist', JSON.stringify(list)); $('listText').value = ''; drawHist(); sync();
     $('listMsg').textContent = `${list.length} loja(s) carregada(s).`;
   } catch { $('listMsg').textContent = 'Essa lista não está certa. Cole exatamente o que foi copiado.'; }
 });
@@ -361,7 +366,13 @@ async function sync() {
   try {
     for (const p of pending()) { await save(p); set('sm.pend', JSON.stringify(pending().slice(1))); }
     await tables();
-    const rows = await q(`select pc, nome, to_char(vence, 'YYYY-MM-DD') as vence, codigo from lojas order by vence`);
+    const list = () => q(`select pc, nome, to_char(vence, 'YYYY-MM-DD') as vence, codigo from lojas order by vence`);
+    let rows = await list();
+    // Lojas que só estão neste aparelho (ou com vencimento mais novo aqui) sobem antes de trocar a lista.
+    const inDb = new Map(rows.map(r => [r.pc, r.vence]));
+    const local = history().filter(h => h.pc && h.iso && h.code && (!inDb.has(h.pc) || h.iso > inDb.get(h.pc)));
+    for (const h of local) await save({ pc: h.pc, nome: h.name, vence: h.iso, codigo: h.code });
+    if (local.length) rows = await list();
     set('sm.hist', JSON.stringify(rows.map(fromRow)));
     syncMsg(`Lista salva no banco · ${rows.length} loja(s).`, true);
     drawHist();
@@ -383,6 +394,13 @@ $('dbForm').addEventListener('submit', e => {
   set('sm.db', v); $('dbUrl').value = ''; tablesOk = false; sync();
 });
 $('dbOff').addEventListener('click', () => { set('sm.nodb', '1'); sync(); });
+$('dbShow').addEventListener('click', () => { del('sm.nodb'); $('dbForm').style.display = 'block'; $('dbUrl').focus(); });
+$('dbForget').addEventListener('click', () => { del('sm.db'); tablesOk = false; syncMsg('Banco desconectado deste aparelho. A lista continua aqui.', true); $('dbForm').style.display = 'block'; });
+async function removeRemote(pc) {
+  if (!dbUrl()) return;
+  try { await q('delete from lojas where pc = $1', [pc]); syncMsg('Loja tirada da lista.', true); }
+  catch { syncMsg('Não consegui tirar do banco agora.', false); }
+}
 
 showKey();
 drawHist();
