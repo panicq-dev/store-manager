@@ -1,4 +1,4 @@
-# Store Manager
+# Vendaí
 
 Sistema simples para lojas de comida (açaiteria, pastelaria, lanchonete), que roda **só no computador da loja**, no Windows 10 ou 11. Não precisa de servidor. A internet só é usada se você ligar o Pix na tela ou a maquininha integrada.
 

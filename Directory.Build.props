@@ -4,8 +4,8 @@
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
     <TreatWarningsAsErrors>false</TreatWarningsAsErrors>
-    <Company>Store Manager</Company>
-    <Product>Store Manager</Product>
+    <Company>Vendaí</Company>
+    <Product>Vendaí</Product>
     <Version>0.2.0</Version>
     <NeutralLanguage>pt-BR</NeutralLanguage>
   </PropertyGroup>

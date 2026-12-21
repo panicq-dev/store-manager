@@ -32,6 +32,6 @@ jobs:
         run: vpk download github --repoUrl ${{ github.server_url }}/${{ github.repository }} --token ${{ secrets.GITHUB_TOKEN }}
         continue-on-error: true
       - name: Empacotar instalador
-        run: vpk pack -u StoreManager -v ${{ steps.version.outputs.value }} -p publish -e StoreManager.exe --packTitle "Store Manager" --packAuthors "Store Manager"
+        run: vpk pack -u StoreManager -v ${{ steps.version.outputs.value }} -p publish -e StoreManager.exe --packTitle "Vendaí" --packAuthors "Vendaí"
       - name: Publicar no GitHub Releases
-        run: vpk upload github --repoUrl ${{ github.server_url }}/${{ github.repository }} --publish --releaseName "Store Manager ${{ steps.version.outputs.value }}" --tag ${{ github.ref_name }} --token ${{ secrets.GITHUB_TOKEN }}
+        run: vpk upload github --repoUrl ${{ github.server_url }}/${{ github.repository }} --publish --releaseName "Vendaí ${{ steps.version.outputs.value }}" --tag ${{ github.ref_name }} --token ${{ secrets.GITHUB_TOKEN }}

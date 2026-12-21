@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Gerador de códigos do Store Manager</title>
-<meta name="claude:search" content="Ferramenta para gerar o código de ativação mensal do Store Manager, um sistema de loja. Você escolhe a chave privada, digita o nome da loja, o código do computador e a validade, e copia o código para mandar ao cliente. Funciona no celular e a chave não sai do aparelho.">
+<title>Gerador de códigos do Vendaí</title>
+<meta name="claude:search" content="Ferramenta para gerar o código de ativação mensal do Vendaí, um sistema de loja. Você escolhe a chave privada, digita o nome da loja, o código do computador e a validade, e copia o código para mandar ao cliente. Funciona no celular e a chave não sai do aparelho.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;600;700;800&display=swap" rel="stylesheet">
 <style>
@@ -151,7 +151,7 @@ async function importKey(pem, publicPem = APP_PUBLIC) {
   // Confere se a chave é a par da chave que está no app; senão os códigos não abririam o sistema.
   const mine = await crypto.subtle.exportKey('jwk', await crypto.subtle.importKey('pkcs8', der, algo, true, ['sign']));
   const app = await crypto.subtle.exportKey('jwk', await crypto.subtle.importKey('spki', pemToDer(publicPem), algo, true, ['verify']));
-  if (mine.x !== app.x || mine.y !== app.y) throw new Error('Essa chave não é a do seu sistema. Os códigos dela não abririam o Store Manager.');
+  if (mine.x !== app.x || mine.y !== app.y) throw new Error('Essa chave não é a do seu sistema. Os códigos dela não abririam o Vendaí.');
   return crypto.subtle.importKey('pkcs8', der, algo, false, ['sign']);
 }
 async function makeCode(key, store, machine, date) {
@@ -264,7 +264,7 @@ $('form').addEventListener('submit', async e => {
   const hist = history().filter(h => h.pc !== pcText); hist.unshift(last); set('sm.hist', JSON.stringify(hist.slice(0, 200))); drawHist();
 });
 
-const message = h => `Olá! Este é o código de ativação do Store Manager para ${h.name}, válido até ${h.until}.\n\nNo sistema, cole em Configurações > Licença do sistema > Colar código novo (ou na tela "Ativar o sistema"):\n\n${h.code}`;
+const message = h => `Olá! Este é o código de ativação do Vendaí para ${h.name}, válido até ${h.until}.\n\nNo sistema, cole em Configurações > Licença do sistema > Colar código novo (ou na tela "Ativar o sistema"):\n\n${h.code}`;
 async function copy(text, done) {
   try { await navigator.clipboard.writeText(text); done.textContent = 'Copiado!'; }
   catch { done.textContent = 'Não deu para copiar sozinho. Toque e segure no código para copiar.'; }
