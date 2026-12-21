@@ -57,7 +57,13 @@ details summary{cursor:pointer;font-weight:700;min-height:44px;display:flex;alig
     <div class="row" style="margin-top:8px"><button type="submit">Conectar</button><button id="dbOff" type="button">Usar sem banco</button><button id="dbForget" type="button">Desconectar</button></div>
   </form>
 
-  <section>
+  <form id="unlockBox" style="display:none">
+    <label for="pw">Senha do gerador</label>
+    <div class="row"><input id="pw" type="password" autocomplete="current-password" style="flex:1 1 200px"><button type="submit">Entrar</button></div>
+    <label style="display:flex;gap:10px;align-items:center;font-weight:600;margin-top:10px"><input id="pwRemember" type="checkbox" checked style="width:22px;min-height:22px"> Lembrar neste aparelho</label>
+    <div id="pwMsg" class="status bad"></div>
+  </form>
+  <section id="keySection">
     <h2>1. Sua chave</h2>
     <div id="keyNone">
       <label for="keyFile">Escolha o arquivo chave-privada.pem</label>
@@ -91,7 +97,7 @@ details summary{cursor:pointer;font-weight:700;min-height:44px;display:flex;alig
   </section>
 
   <section>
-    <h2>2. A loja</h2>
+    <h2 id="shopTitle">2. A loja</h2>
     <form id="form">
       <label for="store">Nome da loja</label>
       <input id="store" autocomplete="off" placeholder="Ex.: Açaí do João">
@@ -325,7 +331,7 @@ $('listLoad').addEventListener('click', () => {
 // O endereço do banco é colado uma vez e fica só neste aparelho. Quem preferir pode escrevê-lo aqui
 // (atenção: numa página pública, qualquer um que abrir consegue ler e apagar a lista).
 const NEON_URL = '';
-const dbUrl = () => NEON_URL || get('sm.db') || '';
+const dbUrl = () => NEON_URL || embeddedDb || get('sm.db') || '';
 const syncMsg = (t, ok) => { $('sync').textContent = t; $('sync').className = 'status ' + (ok ? 'ok' : 'bad'); };
 const fromRow = r => ({ name: r.nome, pc: r.pc, iso: r.vence, until: br(new Date(r.vence + 'T12:00:00')), code: r.codigo });
 // Consulta pela API HTTP do Neon (a mesma que o driver oficial usa).
@@ -404,9 +410,44 @@ async function removeRemote(pc) {
   catch { syncMsg('Não consegui tirar do banco agora.', false); }
 }
 
-showKey();
-drawHist();
-sync();
+// ---------- Versão pessoal: chave e banco já dentro do arquivo, cifrados com a senha do gerador ----------
+// Preenchido por tools/embutir-gerador.mjs (o arquivo gerado NUNCA vai para o GitHub).
+const EMBED = null;
+let embeddedDb = '';
+async function unlockEmbed(pw) {
+  const data = new TextDecoder().decode(await crypto.subtle.decrypt(
+    { name: 'AES-GCM', iv: fromB(EMBED.i) }, await pinKey(pw, fromB(EMBED.s)), fromB(EMBED.d)));
+  const { key: pemText, db } = JSON.parse(data);
+  key = await importKey(pemText);
+  embeddedDb = db || '';
+}
+async function start() {
+  if (EMBED) {
+    $('keySection').style.display = 'none';
+    const saved = get('sm.pw');
+    if (saved) { try { await unlockEmbed(saved); } catch { del('sm.pw'); } }
+    if (!key) { $('unlockBox').style.display = 'block'; $('pw').focus(); drawHist(); return; }
+    $('unlockBox').style.display = 'none';
+    $('shopTitle').textContent = 'A loja';
+    // O banco já vem no arquivo: não há o que conectar ou desconectar.
+    for (const id of ['dbShow', 'dbForget', 'dbOff']) if ($(id)) $(id).style.display = 'none';
+  }
+  showKey();
+  drawHist();
+  sync();
+}
+$('unlockBox').addEventListener('submit', async e => {
+  e.preventDefault();
+  try {
+    await unlockEmbed($('pw').value);
+    // Primeira vez neste aparelho: lojas já guardadas aqui sobem para o banco em vez de sumirem.
+    set('sm.merge', '1');
+    if ($('pwRemember').checked) set('sm.pw', $('pw').value);
+    $('pw').value = ''; $('pwMsg').textContent = '';
+    start();
+  } catch { $('pwMsg').textContent = 'Senha errada.'; }
+});
+start();
 })();
 </script>
 <script type="module">const h=self.claude?.hot,$=i=>document.getElementById(i),v=e=>/checkbox|radio/.test(e.type)?e.checked:e.value,was={},t={},L=new Promise(r=>addEventListener('DOMContentLoaded',r)).then(()=>document.querySelectorAll('#store,#pc,#until').forEach(e=>{if(/^[cr]|-o/.test(e.type)||!/[^a-z](file|select-m.*|pass(wd|words?|code|phrase|port)?|pwd|[a-z]*(secret|token)|(api|private)[\W_]*keys?|cc(n.*)?|(credit|debit)?card(n.*)?|cv[vc]|security[\W_]*(code|num.*)|ssn|iban|pin(code)?|t?otp|(account|routing)[\W_]*n(um(ber)?|o)|one-time)[^a-z]/i.test(['',e.type,e.id,e.name,e.autocomplete,e.ariaLabel,e.placeholder,e.labels?.[0]?.textContent,''].join().replace(/[A-Z]+/g,c=>' '+c)))was[e.id]=v(e)}));let n=0;for(const x of['keydown','pointerdown'])addEventListener(x,e=>e.isTrusted&&(n=0),true);addEventListener('input',e=>{t[e.target.id]=1;h?.snapshot(()=>({_:Object.keys(t).filter(i=>i in was&&$(i)).map(i=>[i,was[i],v($(i))]),n:n+1}))},true);h?.ready(async d=>{await L;if((n=d.n|0)<9)d._?.forEach(([i,a,b])=>{const e=$(i),c=e&&v(e);if(e&&was[i]===a&&c!==b)if(b===!!b)e.click();else if(e.value=b,e.value!==b)e.value=c;else for(const x of['input','change'])e.dispatchEvent(new Event(x,{bubbles:true}))})})</script>

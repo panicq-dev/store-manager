@@ -26,7 +26,7 @@
         <StackPanel>
           <StackPanel Orientation="Horizontal" Margin="0,0,0,10">
             <Border Style="{StaticResource StepBadge}"><TextBlock Text="1" Style="{StaticResource StepBadgeText}" /></Border>
-            <TextBlock Text="Mande este código para quem vende o sistema" Style="{StaticResource H2}" FontSize="15" VerticalAlignment="Center" />
+            <TextBlock Text="Mande esse código para o proprietário do sistema" Style="{StaticResource H2}" FontSize="15" VerticalAlignment="Center" />
           </StackPanel>
           <DockPanel>
             <Button DockPanel.Dock="Right" Style="{StaticResource BaseButton}" Click="OnCopy" VerticalAlignment="Center">
@@ -41,7 +41,7 @@
       <StackPanel Margin="0,16,0,0">
         <StackPanel Orientation="Horizontal" Margin="0,0,0,10">
           <Border Style="{StaticResource StepBadge}"><TextBlock Text="2" Style="{StaticResource StepBadgeText}" /></Border>
-          <TextBlock Text="Cole aqui o código de ativação que você recebeu" Style="{StaticResource H2}" FontSize="15" VerticalAlignment="Center" />
+          <TextBlock Text="Agora, cole o código de ativação que recebeu!" Style="{StaticResource H2}" FontSize="15" VerticalAlignment="Center" />
         </StackPanel>
         <TextBox x:Name="KeyBox" Style="{StaticResource Field}" Height="84" Padding="12,10" TextWrapping="Wrap" AcceptsReturn="False"
                  VerticalContentAlignment="Top" FontFamily="Consolas" FontSize="13" Tag="SM1...." />
