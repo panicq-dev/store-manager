@@ -13,7 +13,7 @@
             <TextBlock Text="AJUSTES" Style="{StaticResource Overline}" />
           </StackPanel>
           <TextBlock Text="Ajustes" Style="{StaticResource H1}" Margin="0,4,0,2" />
-          <TextBlock Text="Nome da loja, aparência, maquininha e Pix, usuários e cópia de segurança." Style="{StaticResource Subtle}" FontSize="15" />
+          <TextBlock Text="{Binding Subtitle}" Style="{StaticResource Subtle}" FontSize="15" />
         </StackPanel>
       </DockPanel>
       <Grid Margin="0,0,0,18">

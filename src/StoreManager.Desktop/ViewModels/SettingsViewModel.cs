@@ -15,6 +15,9 @@ public sealed partial class SettingsViewModel(StoreService store, Session sessio
 {
     public ThemeService Theme => theme;
     public bool IsAdmin => session.IsAdmin;
+    public string Subtitle => IsAdmin
+        ? "Nome da loja, aparência, maquininha e Pix, usuários e cópia de segurança."
+        : "Aparência do sistema. O resto quem mexe é o administrador.";
     public string DataFolder => AppPaths.Folder;
 
     public ObservableCollection<User> Users { get; } = [];
