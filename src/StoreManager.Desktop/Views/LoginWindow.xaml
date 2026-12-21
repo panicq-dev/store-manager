@@ -70,7 +70,7 @@
           <TextBlock Text="CRIAR CONTA" Style="{StaticResource Overline}" />
           <TextBlock Text="Nova conta" Style="{StaticResource H1}" FontSize="30" Margin="0,6,0,4" />
           <TextBlock Style="{StaticResource Subtle}" TextWrapping="Wrap"
-                     Text="A conta entra como funcionário: vende, vê pedidos e clientes. Um administrador pode liberar o resto em Ajustes." />
+                     Text="A conta entra como funcionário: vende, vê pedidos e clientes. Um administrador pode liberar o resto nas configurações (engrenagem)." />
           <TextBlock Text="Seu nome" Style="{StaticResource Label}" Margin="0,18,0,6" />
           <TextBox x:Name="RegNameBox" Style="{StaticResource Field}" Tag="Ex.: João" />
           <TextBlock Text="Usuário (para entrar)" Style="{StaticResource Label}" />
