@@ -24,6 +24,9 @@ public sealed class Product
     public bool Popular { get; set; }
     public bool Active { get; set; } = true;
     public DateTime CreatedAt { get; set; } = DateTime.Now;
+    /// <summary>Montagem do produto (tamanhos, complementos...) em JSON. Vazio = vende direto, sem montar.</summary>
+    public string? OptionsJson { get; set; }
+    public bool HasOptions => !string.IsNullOrEmpty(OptionsJson);
 }
 
 public enum OrderType { Balcao, Mesa, Delivery, Retirada }
@@ -40,6 +43,8 @@ public sealed class Sale
     public int Number { get; set; }
     public DateOnly BusinessDate { get; set; }
     public OrderType Type { get; set; }
+    /// <summary>Número da comanda (quando o pedido foi lançado numa comanda).</summary>
+    public int? TabNumber { get; set; }
     /// <summary>Mesa, nome do cliente ou endereço, conforme o tipo.</summary>
     public string? CustomerName { get; set; }
     /// <summary>Cliente cadastrado (quando a venda foi ligada a um). A venda fica no histórico dele.</summary>
@@ -73,6 +78,9 @@ public sealed class SaleItem
     public string ProductName { get; set; } = string.Empty;
     public decimal UnitPrice { get; set; }
     public int Quantity { get; set; }
+    /// <summary>Escolhas da montagem, com o preço já somado em <see cref="UnitPrice"/>. Ex.: "500 ml · Granola, Banana · Nutella".</summary>
+    public string? Options { get; set; }
+    /// <summary>Observação do item. Ex.: "sem granola", "bem frito".</summary>
     public string? Notes { get; set; }
     public decimal Total => UnitPrice * Quantity;
 }

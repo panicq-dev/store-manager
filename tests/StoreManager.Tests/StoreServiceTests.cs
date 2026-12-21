@@ -67,7 +67,7 @@ public sealed class StoreServiceTests : IDisposable
     [Fact]
     public void Empty_order_is_rejected()
     {
-        Assert.Throws<StoreException>(() => _store.SaveSale(null, OrderType.Balcao, null, [], 0, null));
+        Assert.Throws<StoreException>(() => _store.SaveSale(null, OrderType.Balcao, null, Array.Empty<SaleLine>(), 0, null));
     }
 
     [Fact]
@@ -228,5 +228,42 @@ public sealed class StoreServiceTests : IDisposable
         var h = DateTime.Now.Hour;
         Assert.Equal(10m, _store.Summarize(today, today, h, h + 1).Revenue);
         Assert.Equal(0m, _store.Summarize(today, today, (h + 1) % 24, (h + 1) % 24 + 1).Revenue);
+    }
+
+    [Fact]
+    public void Options_price_with_free_count_and_rules()
+    {
+        var groups = ProductOptions.AcaiTemplate();
+        groups[1].FreeCount = 0; // complementos grátis já têm preço 0
+        groups[2].FreeCount = 1; // 1 adicional grátis, o resto pago
+        var chosen = new List<IReadOnlyList<int>> { new[] { 1 }, new[] { 0, 1 }, new[] { 0, 1 } };
+        // 500 ml (+6) + grátis (0) + Nutella grátis (1º) + Kiwi (+3)
+        Assert.Equal(9m, ProductOptions.Extra(groups, chosen));
+        Assert.Null(ProductOptions.Problem(groups, chosen));
+        Assert.NotNull(ProductOptions.Problem(groups, new List<IReadOnlyList<int>> { Array.Empty<int>(), Array.Empty<int>(), Array.Empty<int>() }));
+        Assert.NotNull(ProductOptions.Problem(groups, new List<IReadOnlyList<int>> { new[] { 0 }, new[] { 0, 1, 2, 3 }, Array.Empty<int>() }));
+        Assert.Equal("500 ml · Granola, Banana · Nutella, Kiwi", ProductOptions.Describe(groups, chosen));
+
+        var json = ProductOptions.Serialize(groups);
+        Assert.Equal(3, ProductOptions.Parse(json).Count);
+        Assert.Null(ProductOptions.Serialize([new OptionGroup { Name = "Vazio" }]));
+    }
+
+    [Fact]
+    public void Tabs_add_items_and_merge()
+    {
+        _store.AddToTab(12, [new SaleLine(null, "Açaí", 16m, 1, "500 ml · Granola", "sem banana")], OrderType.Mesa, null, "x");
+        _store.AddToTab(12, [new SaleLine(null, "Açaí", 16m, 1, "500 ml · Granola", "sem banana"), new SaleLine(null, "Suco", 6m, 2)], OrderType.Mesa, null, "x");
+        var tab = _store.FindOpenTab(12)!;
+        Assert.Equal(2, tab.Items.Count);
+        Assert.Equal(2, tab.Items.Single(i => i.ProductName == "Açaí").Quantity);
+        Assert.Equal("sem banana", tab.Items.Single(i => i.ProductName == "Açaí").Notes);
+        Assert.Equal(44m, tab.Total);
+        Assert.Throws<StoreException>(() => _store.SaveSale(null, OrderType.Mesa, null, [new SaleLine(null, "x", 1m, 1)], 0, "x", tabNumber: 12));
+
+        _store.SaveSale(tab.Id, tab.Type, null, tab.Items.Select(i => new SaleLine(i.ProductId, i.ProductName, i.UnitPrice, i.Quantity, i.Options, i.Notes)), 0, "x", PaymentMethod.Pix);
+        Assert.Null(_store.FindOpenTab(12));
+        _store.AddToTab(12, [new SaleLine(null, "Suco", 6m, 1)], OrderType.Mesa, null, "x"); // reabre o número
+        Assert.NotNull(_store.FindOpenTab(12));
     }
 }

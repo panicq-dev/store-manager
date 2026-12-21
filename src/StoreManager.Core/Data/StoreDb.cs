@@ -28,12 +28,14 @@ public sealed class StoreDb(DbContextOptions<StoreDb> options) : DbContext(optio
         {
             e.Property(p => p.Name).HasMaxLength(120);
             e.Property(p => p.Price).HasConversion<double>();
+            e.Ignore(p => p.HasOptions);
             e.HasOne(p => p.Category).WithMany(c => c.Products).OnDelete(DeleteBehavior.SetNull);
         });
         b.Entity<Sale>(e =>
         {
             e.HasIndex(s => new { s.BusinessDate, s.Number }).IsUnique();
             e.HasIndex(s => s.Status);
+            e.HasIndex(s => s.TabNumber);
             e.Property(s => s.Discount).HasConversion<double>();
             e.Property(s => s.Total).HasConversion<double>();
             e.Property(s => s.AmountReceived).HasConversion<double>();

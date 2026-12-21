@@ -190,6 +190,9 @@ namespace StoreManager.Core.Data.Migrations
                         .HasMaxLength(120)
                         .HasColumnType("TEXT");
 
+                    b.Property<string>("OptionsJson")
+                        .HasColumnType("TEXT");
+
                     b.Property<string>("PhotoFile")
                         .HasColumnType("TEXT");
 
@@ -251,6 +254,9 @@ namespace StoreManager.Core.Data.Migrations
                     b.Property<int>("Status")
                         .HasColumnType("INTEGER");
 
+                    b.Property<int?>("TabNumber")
+                        .HasColumnType("INTEGER");
+
                     b.Property<double>("Total")
                         .HasColumnType("REAL");
 
@@ -266,6 +272,8 @@ namespace StoreManager.Core.Data.Migrations
 
                     b.HasIndex("Status");
 
+                    b.HasIndex("TabNumber");
+
                     b.HasIndex("BusinessDate", "Number")
                         .IsUnique();
 
@@ -279,6 +287,9 @@ namespace StoreManager.Core.Data.Migrations
                         .HasColumnType("INTEGER");
 
                     b.Property<string>("Notes")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Options")
                         .HasColumnType("TEXT");
 
                     b.Property<int?>("ProductId")

@@ -150,7 +150,7 @@ public sealed class StoreService(string dbPath, string photosFolder)
 
     /// <summary>Salva o produto. <paramref name="newPhotoPath"/> é uma imagem escolhida pelo usuário (copiada para a pasta do app).</summary>
     public Product SaveProduct(int? id, string name, string? description, decimal price, int? categoryId,
-        bool popular, bool active, string? newPhotoPath, bool removePhoto = false)
+        bool popular, bool active, string? newPhotoPath, bool removePhoto = false, string? optionsJson = null, bool keepOptions = true)
     {
         name = name.Trim();
         if (name.Length == 0) throw new StoreException("Digite o nome do produto.");
@@ -164,6 +164,7 @@ public sealed class StoreService(string dbPath, string photosFolder)
         p.CategoryId = categoryId;
         p.Popular = popular;
         p.Active = active;
+        if (!keepOptions || optionsJson is not null) p.OptionsJson = optionsJson;
         if (removePhoto) p.PhotoFile = null;
         if (!string.IsNullOrEmpty(newPhotoPath))
         {
@@ -184,7 +185,13 @@ public sealed class StoreService(string dbPath, string photosFolder)
     /// <summary>Salva a venda (nova ou já aberta). Se <paramref name="payment"/> vier, ela fica paga.</summary>
     public Sale SaveSale(int? id, OrderType type, string? customerName, IEnumerable<(int? ProductId, string Name, decimal UnitPrice, int Quantity)> items,
         decimal discount, string? userName, PaymentMethod? payment = null, decimal amountReceived = 0,
-        int? customerId = null, string? paymentProvider = null, string? paymentReference = null)
+        int? customerId = null, string? paymentProvider = null, string? paymentReference = null) =>
+        SaveSale(id, type, customerName, items.Select(i => new SaleLine(i.ProductId, i.Name, i.UnitPrice, i.Quantity)), discount, userName,
+            payment, amountReceived, customerId, paymentProvider, paymentReference);
+
+    public Sale SaveSale(int? id, OrderType type, string? customerName, IEnumerable<SaleLine> items,
+        decimal discount, string? userName, PaymentMethod? payment = null, decimal amountReceived = 0,
+        int? customerId = null, string? paymentProvider = null, string? paymentReference = null, int? tabNumber = null)
     {
         var lines = items.Where(i => i.Quantity > 0).ToList();
         if (lines.Count == 0) throw new StoreException("O pedido está vazio. Toque em um produto para adicionar.");
@@ -194,7 +201,9 @@ public sealed class StoreService(string dbPath, string photosFolder)
         {
             var today = DateOnly.FromDateTime(DateTime.Now);
             var number = (db.Sales.Where(s => s.BusinessDate == today).Max(s => (int?)s.Number) ?? 0) + 1;
-            sale = new Sale { BusinessDate = today, Number = number, UserName = userName };
+            if (tabNumber is { } t && db.Sales.Any(s => s.Status == SaleStatus.Aberta && s.TabNumber == t))
+                throw new StoreException($"A comanda {t} já está aberta.");
+            sale = new Sale { BusinessDate = today, Number = number, UserName = userName, TabNumber = tabNumber };
             db.Sales.Add(sale);
         }
         else
@@ -214,7 +223,11 @@ public sealed class StoreService(string dbPath, string photosFolder)
             sale.CustomerName ??= customer.Name;
         }
         foreach (var l in lines)
-            sale.Items.Add(new SaleItem { ProductId = l.ProductId, ProductName = l.Name, UnitPrice = l.UnitPrice, Quantity = l.Quantity });
+            sale.Items.Add(new SaleItem
+            {
+                ProductId = l.ProductId, ProductName = l.Name, UnitPrice = l.UnitPrice, Quantity = l.Quantity,
+                Options = string.IsNullOrWhiteSpace(l.Options) ? null : l.Options, Notes = string.IsNullOrWhiteSpace(l.Notes) ? null : l.Notes.Trim()
+            });
         sale.Discount = Math.Max(0, Math.Round(discount, 2));
         sale.Recalculate();
 
@@ -232,6 +245,34 @@ public sealed class StoreService(string dbPath, string photosFolder)
         }
         db.SaveChanges();
         return sale;
+    }
+
+    /// <summary>Pedido aberto da comanda, se houver.</summary>
+    public Sale? FindOpenTab(int number)
+    {
+        using var db = Db();
+        return db.Sales.Include(s => s.Items).FirstOrDefault(s => s.Status == SaleStatus.Aberta && s.TabNumber == number);
+    }
+
+    /// <summary>
+    /// Lança itens na comanda: se ela já está aberta, soma aos itens que já estavam; senão abre a comanda.
+    /// </summary>
+    public Sale AddToTab(int number, IEnumerable<SaleLine> items, OrderType type, string? customerName, string? userName, int? customerId = null)
+    {
+        if (number <= 0) throw new StoreException("Digite o número da comanda (ex.: 12).");
+        var open = FindOpenTab(number);
+        if (open is null)
+            return SaveSale(null, type, customerName, items, 0, userName, customerId: customerId, tabNumber: number);
+        var merged = open.Items.Select(i => new SaleLine(i.ProductId, i.ProductName, i.UnitPrice, i.Quantity, i.Options, i.Notes)).ToList();
+        foreach (var line in items)
+        {
+            var same = merged.FindIndex(m => m.ProductId == line.ProductId && m.Name == line.Name && m.UnitPrice == line.UnitPrice
+                                             && (m.Options ?? "") == (line.Options ?? "") && (m.Notes ?? "") == (line.Notes ?? ""));
+            if (same >= 0) merged[same] = merged[same] with { Quantity = merged[same].Quantity + line.Quantity };
+            else merged.Add(line);
+        }
+        return SaveSale(open.Id, open.Type, string.IsNullOrWhiteSpace(customerName) ? open.CustomerName : customerName, merged,
+            open.Discount, userName, customerId: customerId ?? open.CustomerId);
     }
 
     public List<Sale> GetOpenSales()
@@ -496,6 +537,9 @@ public sealed class StoreService(string dbPath, string photosFolder)
     public static decimal? PercentChange(decimal current, decimal previous) =>
         previous == 0 ? null : Math.Round((current - previous) / previous * 100, 1);
 }
+
+/// <summary>Uma linha do pedido: produto, preço já com as escolhas, quantidade, escolhas e observação.</summary>
+public sealed record SaleLine(int? ProductId, string Name, decimal UnitPrice, int Quantity, string? Options = null, string? Notes = null);
 
 public sealed record CashReportData(
     decimal Opening, decimal CashSales, decimal CardSales, decimal PixSales, decimal Supplies, decimal Withdrawals,
