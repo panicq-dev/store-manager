@@ -55,9 +55,35 @@
               <ui:SymbolIcon Symbol="ArrowRight24" FontSize="18" Margin="10,0,0,0" />
             </StackPanel>
           </Button>
-          <Button Style="{StaticResource GhostButton}" Margin="0,10,0,0" HorizontalAlignment="Center" Click="OnForgot">
-            <TextBlock Text="Esqueci minha senha" Foreground="{DynamicResource PrimaryText}" />
+          <UniformGrid Columns="2" Margin="0,10,0,0">
+            <Button Style="{StaticResource GhostButton}" Click="OnForgot">
+              <TextBlock Text="Esqueci minha senha" Foreground="{DynamicResource PrimaryText}" />
+            </Button>
+            <Button Style="{StaticResource GhostButton}" Click="OnRegister">
+              <TextBlock Text="Criar conta" Foreground="{DynamicResource PrimaryText}" FontWeight="SemiBold" />
+            </Button>
+          </UniformGrid>
+        </StackPanel>
+
+        <!-- Criar conta -->
+        <StackPanel x:Name="RegisterPanel" Visibility="Collapsed">
+          <TextBlock Text="CRIAR CONTA" Style="{StaticResource Overline}" />
+          <TextBlock Text="Nova conta" Style="{StaticResource H1}" FontSize="30" Margin="0,6,0,4" />
+          <TextBlock Style="{StaticResource Subtle}" TextWrapping="Wrap"
+                     Text="A conta entra como funcionário: vende, vê pedidos e clientes. Um administrador pode liberar o resto em Ajustes." />
+          <TextBlock Text="Seu nome" Style="{StaticResource Label}" Margin="0,18,0,6" />
+          <TextBox x:Name="RegNameBox" Style="{StaticResource Field}" Tag="Ex.: João" />
+          <TextBlock Text="Usuário (para entrar)" Style="{StaticResource Label}" />
+          <TextBox x:Name="RegUserBox" Style="{StaticResource Field}" Tag="Ex.: joao" />
+          <TextBlock Text="Senha" Style="{StaticResource Label}" />
+          <PasswordBox x:Name="RegPasswordBox" Style="{StaticResource PasswordField}" KeyDown="OnRegisterEnter" />
+          <Button Style="{StaticResource PrimaryButton}" Height="50" Margin="0,20,0,0" Click="OnCreateAccount" FontSize="15">
+            <StackPanel Orientation="Horizontal">
+              <TextBlock Text="Criar conta e entrar" VerticalAlignment="Center" />
+              <ui:SymbolIcon Symbol="ArrowRight24" FontSize="18" Margin="10,0,0,0" />
+            </StackPanel>
           </Button>
+          <Button Style="{StaticResource GhostButton}" Margin="0,10,0,0" HorizontalAlignment="Center" Click="OnBackToLogin" Content="Voltar" />
         </StackPanel>
 
         <!-- Esqueci a senha -->

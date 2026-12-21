@@ -65,6 +65,31 @@ public partial class LoginWindow : FluentWindow
         Finish(user);
     }
 
+    // ---------- Criar conta ----------
+
+    private void OnRegister(object sender, RoutedEventArgs e)
+    {
+        ErrorBox.Visibility = Visibility.Collapsed;
+        LoginPanel.Visibility = Visibility.Collapsed;
+        RegisterPanel.Visibility = Visibility.Visible;
+        RegNameBox.Focus();
+    }
+
+    private void OnRegisterEnter(object sender, KeyEventArgs e)
+    {
+        if (e.Key == Key.Enter) OnCreateAccount(sender, e);
+    }
+
+    private void OnCreateAccount(object sender, RoutedEventArgs e)
+    {
+        try
+        {
+            var user = _store.SaveUser(null, RegNameBox.Text, RegUserBox.Text, RegPasswordBox.Password, isAdmin: false, active: true);
+            Finish(user);
+        }
+        catch (StoreException ex) { ShowError(ex.Message); }
+    }
+
     // ---------- Esqueci a senha ----------
 
     private void OnForgot(object sender, RoutedEventArgs e)
@@ -80,6 +105,7 @@ public partial class LoginWindow : FluentWindow
     {
         ErrorBox.Visibility = Visibility.Collapsed;
         RecoverPanel.Visibility = Visibility.Collapsed;
+        RegisterPanel.Visibility = Visibility.Collapsed;
         LoginPanel.Visibility = Visibility.Visible;
         PasswordBox.Focus();
     }
