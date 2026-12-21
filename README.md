@@ -22,6 +22,7 @@ O sistema só abre com um código de ativação válido para aquele computador. 
 - Você gera o código de ativação no seu computador com a ferramenta `tools/StoreManager.Licenca`:
   - `dotnet run --project tools/StoreManager.Licenca -- chaves` (uma vez só): cria a chave privada em `%AppData%\StoreManagerLicenca`. Guarde uma cópia dela num lugar seguro e **nunca** coloque no GitHub. A chave pública vai em `src/StoreManager.Desktop/Services/LicenseKey.cs`.
   - `dotnet run --project tools/StoreManager.Licenca -- gerar "Nome da loja" CODIGO-DO-PC +1` gera um código que vale 1 mês (ou use uma data, ex.: `2027-01-31`).
+- **Pelo celular:** abra `tools/gerador-codigos.html` (ou a sua cópia dele no claude.ai), escolha a `chave-privada.pem` uma vez (dá para guardar no celular protegida por PIN), digite a loja, o código do PC e a validade e copie ou mande pelo WhatsApp. A página confere se a chave é a do app e não manda nada para a internet.
 - 5 dias antes de vencer aparece um aviso no topo. O cliente pode colar o código novo antes, em Configurações > Licença do sistema.
 - Se alguém atrasar o relógio do Windows para enganar o vencimento, o sistema percebe e trava.
 

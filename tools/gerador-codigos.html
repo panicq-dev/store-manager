@@ -1,0 +1,316 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Gerador de códigos do Store Manager</title>
+<meta name="claude:search" content="Ferramenta para gerar o código de ativação mensal do Store Manager, um sistema de loja. Você escolhe a chave privada, digita o nome da loja, o código do computador e a validade, e copia o código para mandar ao cliente. Funciona no celular e a chave não sai do aparelho.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#101418);--ink:light-dark(#101418,#eef1f4);--muted:light-dark(#5b6670,#9aa6b1);--line:light-dark(#dde2e7,#2a323a);--soft:light-dark(#f3f5f7,#182028);--yellow:#ffd84a;--ok:light-dark(#137a3a,#5ad08a);--bad:light-dark(#b3261e,#ff8a80)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Manrope,system-ui,sans-serif;overflow-x:clip}
+main{max-width:620px;margin:0 auto;padding:24px 16px 48px}
+h1{font-size:clamp(28px,7vw,40px);line-height:1.05;margin:0 0 8px;font-weight:800}
+h2{font-size:18px;margin:0 0 12px}
+p{margin:0 0 12px;color:var(--muted)}
+section{border-top:1px solid var(--line);padding:20px 0}
+label{display:block;font-weight:700;margin:14px 0 6px}
+input,textarea{width:100%;font:16px Manrope,system-ui,sans-serif;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:12px 14px;min-height:48px}
+textarea{min-height:110px;font-family:ui-monospace,Consolas,monospace;font-size:13px}
+input:focus,textarea:focus,button:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+#pc{font-family:ui-monospace,Consolas,monospace;font-size:20px;letter-spacing:1px;text-transform:uppercase}
+button{font:700 16px Manrope,system-ui,sans-serif;min-height:48px;padding:0 18px;border-radius:12px;border:1px solid var(--line);background:var(--soft);color:var(--ink);cursor:pointer}
+button.main{background:var(--ink);color:var(--bg);border-color:var(--ink);width:100%;font-size:17px;margin-top:20px}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chips button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.status{font-weight:700;margin-top:8px}
+.status.ok{color:var(--ok)}.status.bad{color:var(--bad)}
+.hint{font-size:14px;color:var(--muted);margin-top:6px}
+#result{display:none;background:var(--yellow);color:#101418;border-radius:18px;padding:20px;margin-top:22px}
+#result h2{color:#101418}
+#code{font-family:ui-monospace,Consolas,monospace;font-size:14px;overflow-wrap:anywhere;background:#fff;border-radius:12px;padding:14px;margin:10px 0 14px}
+#result button{background:#101418;color:#fff;border-color:#101418}
+#result .row button{flex:1 1 200px}
+#result p{color:#3a3a2a}
+#hist{list-style:none;margin:0;padding:0}
+#hist li{border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin-bottom:8px}
+#hist b{display:block}
+#hist small{color:var(--muted)}
+#hist button{min-height:40px;margin-top:8px;font-size:14px}
+details summary{cursor:pointer;font-weight:700;min-height:44px;display:flex;align-items:center}
+</style>
+</head>
+<body>
+<main>
+  <h1>Código de ativação</h1>
+  <p>Gere aqui o código mensal de uma loja e mande pelo WhatsApp. A chave privada não sai deste aparelho: o código é feito aqui mesmo, sem internet.</p>
+
+  <section>
+    <h2>1. Sua chave</h2>
+    <div id="keyNone">
+      <label for="keyFile">Escolha o arquivo chave-privada.pem</label>
+      <input id="keyFile" type="file" accept=".pem,text/plain,application/x-pem-file,*/*">
+      <details>
+        <summary>Ou cole o conteúdo da chave</summary>
+        <textarea id="keyText" placeholder="-----BEGIN PRIVATE KEY-----"></textarea>
+        <button id="keyPaste" type="button">Usar a chave colada</button>
+      </details>
+      <div class="row" style="margin-top:14px">
+        <label style="margin:0;display:flex;gap:10px;align-items:center;font-weight:600"><input id="remember" type="checkbox" style="width:22px;min-height:22px"> Lembrar neste celular (com um PIN)</label>
+      </div>
+      <div id="pinNew" style="display:none">
+        <label for="pin1">Crie um PIN (pelo menos 4 números)</label>
+        <input id="pin1" type="password" inputmode="numeric" autocomplete="new-password">
+      </div>
+    </div>
+    <div id="keyLocked" style="display:none">
+      <p>A chave está guardada neste celular, protegida pelo PIN.</p>
+      <label for="pin2">PIN</label>
+      <input id="pin2" type="password" inputmode="numeric" autocomplete="current-password">
+      <div class="row" style="margin-top:10px">
+        <button id="unlock" type="button">Destravar</button>
+        <button id="forget" type="button">Esquecer a chave</button>
+      </div>
+    </div>
+    <div id="keyReady" style="display:none">
+      <div class="row"><span class="status ok">Chave pronta.</span><button id="dropKey" type="button">Trocar chave</button></div>
+    </div>
+    <div id="keyMsg" class="status"></div>
+  </section>
+
+  <section>
+    <h2>2. A loja</h2>
+    <form id="form">
+      <label for="store">Nome da loja</label>
+      <input id="store" autocomplete="off" placeholder="Ex.: Açaí do João">
+      <label for="pc">Código do computador</label>
+      <input id="pc" autocomplete="off" autocapitalize="characters" placeholder="K7QM-2XPA-94HD" maxlength="16">
+      <div class="hint">Aparece na tela "Ativar o sistema" do computador da loja.</div>
+      <label>Vale até</label>
+      <div class="chips" id="chips">
+        <button type="button" data-m="1" aria-pressed="true">1 mês</button>
+        <button type="button" data-m="2" aria-pressed="false">2 meses</button>
+        <button type="button" data-m="3" aria-pressed="false">3 meses</button>
+        <button type="button" data-m="6" aria-pressed="false">6 meses</button>
+      </div>
+      <input id="until" type="date" style="margin-top:10px">
+      <div id="formMsg" class="status bad"></div>
+      <button class="main" type="submit">Gerar código</button>
+    </form>
+
+    <div id="result" aria-live="polite">
+      <h2 id="resTitle">Código pronto</h2>
+      <div id="code"></div>
+      <div class="row">
+        <button id="copyCode" type="button">Copiar código</button>
+        <button id="copyMsg" type="button">Copiar mensagem</button>
+      </div>
+      <a id="wa" href="#" style="display:block;margin-top:10px;text-align:center;font-weight:800;color:#101418;min-height:44px;line-height:44px">Enviar no WhatsApp</a>
+      <p id="copied" style="margin:10px 0 0;font-weight:700"></p>
+    </div>
+  </section>
+
+  <section>
+    <h2>Suas lojas</h2>
+    <p id="histEmpty">As lojas para quem você gerar código aparecem aqui, com o vencimento.</p>
+    <ul id="hist"></ul>
+    <details>
+      <summary>Cópia da lista de lojas</summary>
+      <p>O celular pode apagar os dados desta página. Copie a lista e guarde em algum lugar; para voltar, cole aqui.</p>
+      <textarea id="listText" placeholder="Cole aqui a lista copiada"></textarea>
+      <div class="row" style="margin-top:8px">
+        <button id="listCopy" type="button">Copiar lista</button>
+        <button id="listLoad" type="button">Usar lista colada</button>
+      </div>
+      <p id="listMsg" class="status"></p>
+    </details>
+  </section>
+</main>
+
+<script>
+(() => {
+// ---------- Mesmo formato do app (src/StoreManager.Core/Services/Licensing.cs) ----------
+// SM1.<base64url("loja|CODIGODOPC|aaaammdd")>.<base64url(assinatura ECDSA P-256 SHA-256, r||s)>
+const b64u = bytes => btoa(String.fromCharCode(...new Uint8Array(bytes))).replace(/=+$/, '').replace(/\+/g, '-').replace(/\//g, '_');
+const pemToDer = pem => {
+  const body = pem.replace(/-----[^-]+-----/g, '').replace(/\s+/g, '');
+  return Uint8Array.from(atob(body), c => c.charCodeAt(0));
+};
+const normCode = c => c.replace(/[^0-9a-z]/gi, '').toUpperCase();
+const ymd = d => `${d.getFullYear()}${String(d.getMonth() + 1).padStart(2, '0')}${String(d.getDate()).padStart(2, '0')}`;
+// Chave PÚBLICA que está dentro do app (src/StoreManager.Desktop/Services/LicenseKey.cs).
+const APP_PUBLIC = `MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEdqaEWQPBSgHFCG1gfBUCwj8v71qh
+yzMzuZGfFN+tlb/RvpAw4kiK8uIv1cSJ5IVjap5jda+02E3Vl77yo4VcQw==`;
+async function importKey(pem, publicPem = APP_PUBLIC) {
+  if (!/BEGIN PRIVATE KEY/.test(pem)) throw new Error('Esse arquivo não é a chave privada (chave-privada.pem).');
+  const der = pemToDer(pem), algo = { name: 'ECDSA', namedCurve: 'P-256' };
+  // Confere se a chave é a par da chave que está no app; senão os códigos não abririam o sistema.
+  const mine = await crypto.subtle.exportKey('jwk', await crypto.subtle.importKey('pkcs8', der, algo, true, ['sign']));
+  const app = await crypto.subtle.exportKey('jwk', await crypto.subtle.importKey('spki', pemToDer(publicPem), algo, true, ['verify']));
+  if (mine.x !== app.x || mine.y !== app.y) throw new Error('Essa chave não é a do seu sistema. Os códigos dela não abririam o Store Manager.');
+  return crypto.subtle.importKey('pkcs8', der, algo, false, ['sign']);
+}
+async function makeCode(key, store, machine, date) {
+  const data = new TextEncoder().encode(`${store.replace(/\|/g, ' ').trim()}|${normCode(machine)}|${ymd(date)}`);
+  const sig = await crypto.subtle.sign({ name: 'ECDSA', hash: 'SHA-256' }, key, data);
+  return 'SM1.' + b64u(data) + '.' + b64u(sig);
+}
+globalThis.__sm = { importKey, makeCode };
+// ---------- fim do formato ----------
+
+if (typeof document === 'undefined') return;
+const $ = id => document.getElementById(id);
+const store = (() => { try { return window.localStorage; } catch { return null; } })();
+const get = k => { try { return store?.getItem(k); } catch { return null; } };
+const set = (k, v) => { try { store?.setItem(k, v); return true; } catch { return false; } };
+const del = k => { try { store?.removeItem(k); } catch {} };
+
+let key = null, pem = null, months = 1;
+const today = () => { const d = new Date(); d.setHours(0, 0, 0, 0); return d; };
+// Igual ao AddMonths do .NET: mesmo dia, ou o último dia do mês se não existir.
+const addMonths = (d, m) => { const r = new Date(d.getFullYear(), d.getMonth() + m, 1); r.setDate(Math.min(d.getDate(), new Date(r.getFullYear(), r.getMonth() + 1, 0).getDate())); return r; };
+const toInput = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+const br = d => d.toLocaleDateString('pt-BR');
+
+function showKey() {
+  const saved = get('sm.key');
+  $('keyReady').style.display = key ? 'block' : 'none';
+  $('keyLocked').style.display = !key && saved ? 'block' : 'none';
+  $('keyNone').style.display = !key && !saved ? 'block' : 'none';
+}
+function keyMsg(t, ok) { $('keyMsg').textContent = t; $('keyMsg').className = 'status ' + (ok ? 'ok' : 'bad'); }
+
+// PIN: a chave é cifrada (AES-GCM, PBKDF2) antes de ficar no celular.
+async function pinKey(pin, salt) {
+  const base = await crypto.subtle.importKey('raw', new TextEncoder().encode(pin), 'PBKDF2', false, ['deriveKey']);
+  return crypto.subtle.deriveKey({ name: 'PBKDF2', salt, iterations: 250000, hash: 'SHA-256' }, base, { name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt']);
+}
+const toB = a => btoa(String.fromCharCode(...a));
+const fromB = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
+async function saveWithPin(text, pin) {
+  const salt = crypto.getRandomValues(new Uint8Array(16)), iv = crypto.getRandomValues(new Uint8Array(12));
+  const enc = new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, await pinKey(pin, salt), new TextEncoder().encode(text)));
+  return set('sm.key', JSON.stringify({ s: toB(salt), i: toB(iv), d: toB(enc) }));
+}
+
+async function useKey(text) {
+  try {
+    key = await importKey(text);
+    pem = text;
+    if ($('remember').checked) {
+      const pin = $('pin1').value.trim();
+      if (!/^\d{4,}$/.test(pin)) { key = null; keyMsg('Para lembrar, crie um PIN com pelo menos 4 números.'); return; }
+      keyMsg(await saveWithPin(text, pin) ? 'Chave guardada neste celular.' : 'Este navegador não deixa guardar. Use a chave só agora.', true);
+    } else keyMsg('', true);
+    $('keyText').value = ''; $('keyFile').value = ''; $('pin1').value = '';
+    showKey();
+  } catch (e) { key = null; keyMsg(/^Essa? /.test(e.message ?? '') ? e.message : 'Não consegui ler a chave. Escolha o arquivo chave-privada.pem.'); }
+}
+
+$('keyFile').addEventListener('change', async e => { const f = e.target.files[0]; if (f) useKey(await f.text()); });
+$('keyPaste').addEventListener('click', () => useKey($('keyText').value));
+$('remember').addEventListener('change', e => { $('pinNew').style.display = e.target.checked ? 'block' : 'none'; });
+$('unlock').addEventListener('click', async () => {
+  try {
+    const s = JSON.parse(get('sm.key'));
+    const text = new TextDecoder().decode(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: fromB(s.i) }, await pinKey($('pin2').value.trim(), fromB(s.s)), fromB(s.d)));
+    key = await importKey(text); pem = text; $('pin2').value = ''; keyMsg('', true); showKey();
+  } catch { keyMsg('PIN errado.'); }
+});
+$('forget').addEventListener('click', () => { del('sm.key'); key = null; keyMsg('Chave apagada deste celular.', true); showKey(); });
+$('dropKey').addEventListener('click', () => { key = null; pem = null; del('sm.key'); keyMsg('', true); showKey(); });
+
+// Validade
+function setMonths(m) {
+  months = m;
+  for (const b of $('chips').children) b.setAttribute('aria-pressed', String(+b.dataset.m === m));
+  if (m) $('until').value = toInput(addMonths(today(), m));
+}
+$('chips').addEventListener('click', e => { const b = e.target.closest('button'); if (b) setMonths(+b.dataset.m); });
+$('until').addEventListener('input', () => setMonths(0));
+setMonths(1);
+
+// Código do computador: XXXX-XXXX-XXXX enquanto digita
+$('pc').addEventListener('input', e => {
+  const c = normCode(e.target.value).slice(0, 12);
+  e.target.value = c.match(/.{1,4}/g)?.join('-') ?? '';
+});
+
+let last = null;
+$('form').addEventListener('submit', async e => {
+  e.preventDefault();
+  const name = $('store').value.trim(), pc = normCode($('pc').value), until = $('until').value;
+  const msg = t => { $('formMsg').textContent = t; };
+  if (!key) return msg('Primeiro escolha a sua chave, no passo 1.');
+  if (!name) return msg('Digite o nome da loja.');
+  if (!/^[A-HJ-NP-Z2-9]{12}$/.test(pc)) return msg('O código do computador tem 12 letras e números, como K7QM-2XPA-94HD. Confira.');
+  if (!until) return msg('Escolha até quando vale.');
+  const [y, mo, d] = until.split('-').map(Number), date = new Date(y, mo - 1, d);
+  if (date < today()) return msg('Essa data já passou.');
+  msg('');
+  const code = await makeCode(key, name, pc, date);
+  const pcText = pc.match(/.{4}/g).join('-');
+  last = { name, pc: pcText, until: br(date), iso: toInput(date), code, at: Date.now() };
+  $('resTitle').textContent = `${name} · vale até ${last.until}`;
+  $('code').textContent = code;
+  $('copied').textContent = '';
+  $('result').style.display = 'block';
+  $('result').scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'nearest' });
+  $('wa').href = 'https://wa.me/?text=' + encodeURIComponent(message(last));
+  const hist = history().filter(h => h.pc !== pcText); hist.unshift(last); set('sm.hist', JSON.stringify(hist.slice(0, 200))); drawHist();
+});
+
+const message = h => `Olá! Este é o código de ativação do Store Manager para ${h.name}, válido até ${h.until}.\n\nNo sistema, cole em Configurações > Licença do sistema > Colar código novo (ou na tela "Ativar o sistema"):\n\n${h.code}`;
+async function copy(text, done) {
+  try { await navigator.clipboard.writeText(text); done.textContent = 'Copiado!'; }
+  catch { done.textContent = 'Não deu para copiar sozinho. Toque e segure no código para copiar.'; }
+}
+$('copyCode').addEventListener('click', () => copy(last.code, $('copied')));
+$('copyMsg').addEventListener('click', () => copy(message(last), $('copied')));
+
+function history() { try { return JSON.parse(get('sm.hist') || '[]'); } catch { return []; } }
+function drawHist() {
+  const list = $('hist'), hist = history();
+  $('histEmpty').style.display = hist.length ? 'none' : 'block';
+  list.replaceChildren(...hist.map((h, i) => {
+    const li = document.createElement('li');
+    const b = document.createElement('b'); b.textContent = h.name;
+    const s = document.createElement('small');
+    const late = h.iso && new Date(h.iso + 'T23:59:59') < new Date();
+    s.textContent = `${h.pc} · ${late ? 'venceu em' : 'vale até'} ${h.until}`;
+    if (late) s.style.color = 'var(--bad)';
+    const again = document.createElement('button'); again.type = 'button'; again.textContent = 'Renovar 1 mês';
+    again.addEventListener('click', () => {
+      $('store').value = h.name; $('pc').value = h.pc;
+      // Pagou antes de vencer: conta a partir do vencimento atual, para não perder dias.
+      const cur = h.iso ? new Date(...h.iso.split('-').map((x, k) => k === 1 ? x - 1 : +x)) : null;
+      const from = cur && cur > today() ? cur : today();
+      setMonths(0); $('until').value = toInput(addMonths(from, 1));
+      $('store').scrollIntoView({ block: 'center' });
+    });
+    const cp = document.createElement('button'); cp.type = 'button'; cp.textContent = 'Copiar mensagem'; cp.style.marginLeft = '8px';
+    cp.addEventListener('click', () => copy(message(h), s));
+    li.append(b, s, document.createElement('br'), again, cp);
+    return li;
+  }));
+}
+$('listCopy').addEventListener('click', () => copy(JSON.stringify(history()), $('listMsg')));
+$('listLoad').addEventListener('click', () => {
+  try {
+    const list = JSON.parse($('listText').value);
+    if (!Array.isArray(list) || list.some(h => !h.name || !h.pc)) throw 0;
+    set('sm.hist', JSON.stringify(list)); $('listText').value = ''; drawHist();
+    $('listMsg').textContent = `${list.length} loja(s) carregada(s).`;
+  } catch { $('listMsg').textContent = 'Essa lista não está certa. Cole exatamente o que foi copiado.'; }
+});
+showKey();
+drawHist();
+})();
+</script>
+<script type="module">const h=self.claude?.hot,$=i=>document.getElementById(i),v=e=>/checkbox|radio/.test(e.type)?e.checked:e.value,was={},t={},L=new Promise(r=>addEventListener('DOMContentLoaded',r)).then(()=>document.querySelectorAll('#store,#pc,#until').forEach(e=>{if(/^[cr]|-o/.test(e.type)||!/[^a-z](file|select-m.*|pass(wd|words?|code|phrase|port)?|pwd|[a-z]*(secret|token)|(api|private)[\W_]*keys?|cc(n.*)?|(credit|debit)?card(n.*)?|cv[vc]|security[\W_]*(code|num.*)|ssn|iban|pin(code)?|t?otp|(account|routing)[\W_]*n(um(ber)?|o)|one-time)[^a-z]/i.test(['',e.type,e.id,e.name,e.autocomplete,e.ariaLabel,e.placeholder,e.labels?.[0]?.textContent,''].join().replace(/[A-Z]+/g,c=>' '+c)))was[e.id]=v(e)}));let n=0;for(const x of['keydown','pointerdown'])addEventListener(x,e=>e.isTrusted&&(n=0),true);addEventListener('input',e=>{t[e.target.id]=1;h?.snapshot(()=>({_:Object.keys(t).filter(i=>i in was&&$(i)).map(i=>[i,was[i],v($(i))]),n:n+1}))},true);h?.ready(async d=>{await L;if((n=d.n|0)<9)d._?.forEach(([i,a,b])=>{const e=$(i),c=e&&v(e);if(e&&was[i]===a&&c!==b)if(b===!!b)e.click();else if(e.value=b,e.value!==b)e.value=c;else for(const x of['input','change'])e.dispatchEvent(new Event(x,{bubbles:true}))})})</script>
+</body>
+</html>
