@@ -25,7 +25,7 @@
           </Border>
           <TextBlock Text="{x:Static s:AppInfo.Name}" FontFamily="{StaticResource DisplayFont}" FontSize="40" FontWeight="Bold"
                      Foreground="{DynamicResource OnPrimary}" Margin="0,24,0,0" />
-          <TextBlock Text="Vendas, produtos e caixa da sua loja, num lugar só." FontSize="16" Foreground="{DynamicResource OnPrimary}"
+          <TextBlock Text="O caixa, os pedidos e o cardápio da sua loja." FontSize="16" Foreground="{DynamicResource OnPrimary}"
                      Opacity="0.85" TextWrapping="Wrap" Margin="0,10,0,0" />
         </StackPanel>
         <StackPanel VerticalAlignment="Bottom">
@@ -37,7 +37,7 @@
                          ToolTip="{Binding Text, RelativeSource={RelativeSource Self}}" />
             </StackPanel>
           </Border>
-          <TextBlock Text="Tudo fica salvo neste computador." Foreground="{DynamicResource OnPrimary}" Opacity="0.7" />
+          <TextBlock Text="Funciona sem internet. Os dados ficam neste computador." Foreground="{DynamicResource OnPrimary}" Opacity="0.7" />
         </StackPanel>
       </Grid>
     </Border>
@@ -54,10 +54,10 @@
         <!-- Entrar -->
         <StackPanel x:Name="LoginPanel">
           <TextBlock Text="ENTRAR" Style="{StaticResource Overline}" />
-          <TextBlock Text="Bem-vindo de volta!" Style="{StaticResource H1}" FontSize="30" Margin="0,6,0,4" />
-          <TextBlock Text="Digite seu usuário e sua senha." Style="{StaticResource Subtle}" />
+          <TextBlock Text="Bom te ver de novo" Style="{StaticResource H1}" FontSize="30" Margin="0,6,0,4" />
+          <TextBlock Text="Entre com seu usuário e senha." Style="{StaticResource Subtle}" />
           <TextBlock Text="Usuário" Style="{StaticResource Label}" Margin="0,24,0,6" />
-          <TextBox x:Name="UserBox" Style="{StaticResource Field}" Tag="Ex.: maria" />
+          <TextBox x:Name="UserBox" Style="{StaticResource Field}" Tag="maria" />
           <TextBlock Text="Senha" Style="{StaticResource Label}" />
           <PasswordBox x:Name="PasswordBox" Style="{StaticResource PasswordField}" KeyDown="OnEnter" />
           <Button Style="{StaticResource PrimaryButton}" Height="50" Margin="0,24,0,0" Click="OnLogin" FontSize="15">
@@ -76,14 +76,14 @@
           <TextBlock Text="TROCAR SENHA" Style="{StaticResource Overline}" />
           <TextBlock Text="Esqueceu a senha?" Style="{StaticResource H1}" FontSize="30" Margin="0,6,0,4" />
           <TextBlock Style="{StaticResource Subtle}" TextWrapping="Wrap"
-                     Text="Sem problema, nada se perde. O código aparece num arquivo deste computador." />
+                     Text="Acontece. O Vendaí cria um código aqui no computador para você trocar." />
           <TextBlock Text="1. Seu usuário" Style="{StaticResource Label}" Margin="0,18,0,6" />
           <DockPanel>
             <Button DockPanel.Dock="Right" Style="{StaticResource BaseButton}" Margin="8,0,0,0" Click="OnMakeCode" Content="Gerar código" />
-            <TextBox x:Name="RecUserBox" Style="{StaticResource Field}" Tag="Ex.: maria" />
+            <TextBox x:Name="RecUserBox" Style="{StaticResource Field}" Tag="maria" />
           </DockPanel>
-          <TextBlock Text="2. Código (abre no Bloco de Notas)" Style="{StaticResource Label}" />
-          <TextBox x:Name="CodeBox" Style="{StaticResource Field}" Tag="6 números" FontSize="18" />
+          <TextBlock Text="2. Código que abriu no Bloco de Notas" Style="{StaticResource Label}" />
+          <TextBox x:Name="CodeBox" Style="{StaticResource Field}" Tag="São 6 números" FontSize="18" />
           <TextBlock Text="3. Nova senha" Style="{StaticResource Label}" />
           <PasswordBox x:Name="RecPasswordBox" Style="{StaticResource PasswordField}" KeyDown="OnRecoverEnter" />
           <Button Style="{StaticResource PrimaryButton}" Height="50" Margin="0,20,0,0" Click="OnReset" FontSize="15">
@@ -99,18 +99,18 @@
         <StackPanel x:Name="SetupPanel" Visibility="Collapsed">
           <TextBlock Text="PRIMEIRA VEZ" Style="{StaticResource Overline}" />
           <TextBlock Text="Vamos criar sua loja" Style="{StaticResource H1}" FontSize="30" Margin="0,6,0,4" />
-          <TextBlock Text="Leva menos de um minuto. Você será o administrador." Style="{StaticResource Subtle}" />
+          <TextBlock Text="Você entra como administrador e depois cadastra a equipe." Style="{StaticResource Subtle}" />
           <TextBlock Text="Nome da loja" Style="{StaticResource Label}" Margin="0,18,0,6" />
-          <TextBox x:Name="StoreBox" Style="{StaticResource Field}" Tag="Ex.: Açaí da Vila" />
+          <TextBox x:Name="StoreBox" Style="{StaticResource Field}" Tag="Açaí da Vila" />
           <TextBlock Text="Seu nome" Style="{StaticResource Label}" />
-          <TextBox x:Name="NameBox" Style="{StaticResource Field}" Tag="Ex.: Maria" />
+          <TextBox x:Name="NameBox" Style="{StaticResource Field}" Tag="Maria" />
           <Grid>
             <Grid.ColumnDefinitions>
               <ColumnDefinition /><ColumnDefinition Width="12" /><ColumnDefinition />
             </Grid.ColumnDefinitions>
             <StackPanel>
               <TextBlock Text="Usuário" Style="{StaticResource Label}" />
-              <TextBox x:Name="NewUserBox" Style="{StaticResource Field}" Tag="Ex.: maria" />
+              <TextBox x:Name="NewUserBox" Style="{StaticResource Field}" Tag="maria" />
             </StackPanel>
             <StackPanel Grid.Column="2">
               <TextBlock Text="Senha" Style="{StaticResource Label}" />

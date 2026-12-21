@@ -3,26 +3,23 @@
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
+    xmlns:c="clr-namespace:StoreManager.Desktop.Controls"
     x:Name="Root">
-  <UserControl.Resources>
-    <Style x:Key="Kpi" TargetType="Border" BasedOn="{StaticResource Card}">
-      <Setter Property="Margin" Value="0,0,14,14" />
-      <Setter Property="Padding" Value="18,14" />
-    </Style>
-  </UserControl.Resources>
   <ScrollViewer VerticalScrollBarVisibility="Auto" Focusable="False">
     <StackPanel Margin="0,0,18,0">
-      <StackPanel Margin="0,0,0,22">
-        <StackPanel Orientation="Horizontal">
-          <Border Style="{StaticResource OverlineDash}" />
-          <TextBlock Text="CAIXA" Style="{StaticResource Overline}" />
-        </StackPanel>
-        <TextBlock Text="Caixa" Style="{StaticResource H1}" Margin="0,4,0,2" />
-        <TextBlock Text="Abra no começo do dia com o troco da gaveta e feche no fim contando o dinheiro." Style="{StaticResource Subtle}" FontSize="15" />
-      </StackPanel>
+      <DockPanel Margin="0,0,0,20">
+        <Border DockPanel.Dock="Right" Style="{StaticResource Toast}" VerticalAlignment="Center" c:Motion.Enter="120"
+                Visibility="{Binding IsOpen, Converter={StaticResource Show}}">
+          <StackPanel Orientation="Horizontal">
+            <ui:SymbolIcon Symbol="LockOpen24" FontSize="18" Foreground="{DynamicResource Success}" Margin="0,0,8,0" />
+            <TextBlock Text="{Binding OpenedText}" FontWeight="SemiBold" Foreground="{DynamicResource Ink}" VerticalAlignment="Center" />
+          </StackPanel>
+        </Border>
+        <TextBlock Text="Caixa" Style="{StaticResource H1}" />
+      </DockPanel>
 
       <!-- ===== Caixa fechado: abrir ===== -->
-      <Border Style="{StaticResource Card}" Padding="28" Margin="0,0,0,22" MaxWidth="620" HorizontalAlignment="Left"
+      <Border Style="{StaticResource Card}" Padding="28" Margin="0,0,0,22" Width="520" HorizontalAlignment="Left" c:Motion.Enter="60"
               Visibility="{Binding IsOpen, Converter={StaticResource Hide}}">
         <StackPanel>
           <StackPanel Orientation="Horizontal">
@@ -31,79 +28,111 @@
             </Border>
             <StackPanel VerticalAlignment="Center">
               <TextBlock Text="O caixa está fechado" Style="{StaticResource H2}" FontSize="22" />
-              <TextBlock Text="Para receber pagamentos, abra o caixa." Style="{StaticResource Subtle}" />
+              <TextBlock Text="Abra para começar a receber." Style="{StaticResource Subtle}" />
             </StackPanel>
           </StackPanel>
-          <TextBlock Text="Quanto tem de troco na gaveta agora?" Style="{StaticResource Label}" Margin="0,22,0,6" FontSize="15" />
+          <TextBlock Text="Quanto tem de troco na gaveta?" Style="{StaticResource Label}" Margin="0,22,0,6" FontSize="15" />
           <DockPanel>
             <Button DockPanel.Dock="Right" Style="{StaticResource SuccessButton}" Height="52" Padding="22,0" Margin="10,0,0,0" Command="{Binding OpenCashCommand}">
               <StackPanel Orientation="Horizontal"><ui:SymbolIcon Symbol="LockOpen24" FontSize="18" Margin="0,0,8,0" /><TextBlock Text="Abrir caixa" VerticalAlignment="Center" FontSize="16" /></StackPanel>
             </Button>
             <TextBox Style="{StaticResource Field}" Height="52" FontSize="20" Tag="R$ 0,00" Text="{Binding OpeningInput, UpdateSourceTrigger=PropertyChanged}" />
           </DockPanel>
-          <TextBlock Text="Pode deixar vazio se a gaveta está sem troco." Style="{StaticResource Subtle}" FontSize="12" Margin="2,6,0,0" />
+          <TextBlock Text="Sem troco? Deixe em branco." Style="{StaticResource Subtle}" FontSize="12" Margin="2,6,0,0" />
         </StackPanel>
       </Border>
 
-      <!-- ===== Caixa aberto ===== -->
-      <StackPanel Visibility="{Binding IsOpen, Converter={StaticResource Show}}">
-        <Border Style="{StaticResource Toast}" Margin="0,0,0,18" HorizontalAlignment="Left">
-          <StackPanel Orientation="Horizontal">
-            <ui:SymbolIcon Symbol="LockOpen24" FontSize="18" Foreground="{DynamicResource Success}" Margin="0,0,8,0" />
-            <TextBlock Text="{Binding OpenedText}" FontWeight="SemiBold" Foreground="{DynamicResource Ink}" VerticalAlignment="Center" />
-          </StackPanel>
-        </Border>
+      <!-- ===== Caixa aberto: à esquerda o que aconteceu no turno, à direita a conferência ===== -->
+      <Grid Margin="0,0,0,28" Visibility="{Binding IsOpen, Converter={StaticResource Show}}">
+        <Grid.ColumnDefinitions>
+          <ColumnDefinition Width="1.35*" /><ColumnDefinition Width="18" /><ColumnDefinition Width="*" />
+        </Grid.ColumnDefinitions>
 
-        <UniformGrid Columns="4" Margin="0,0,-14,0">
-          <Border Style="{StaticResource Kpi}">
+        <StackPanel>
+          <!-- Gaveta -->
+          <Border Style="{StaticResource Card}" Background="{DynamicResource PrimarySoft}" BorderThickness="0" Padding="24" Margin="0,0,0,18" c:Motion.Enter="40">
             <StackPanel>
-              <TextBlock Text="Troco inicial" Style="{StaticResource Subtle}" FontWeight="SemiBold" />
-              <TextBlock Text="{Binding Report.Opening, StringFormat=C}" FontSize="24" FontWeight="Bold" Foreground="{DynamicResource Ink}" Margin="0,6,0,0" />
-            </StackPanel>
-          </Border>
-          <Border Style="{StaticResource Kpi}">
-            <StackPanel>
-              <StackPanel Orientation="Horizontal"><ui:SymbolIcon Symbol="Money24" FontSize="16" Foreground="{DynamicResource Muted}" Margin="0,0,6,0" /><TextBlock Text="Vendas em dinheiro" Style="{StaticResource Subtle}" FontWeight="SemiBold" /></StackPanel>
-              <TextBlock Text="{Binding Report.CashSales, StringFormat=C}" FontSize="24" FontWeight="Bold" Foreground="{DynamicResource Ink}" Margin="0,6,0,0" />
-            </StackPanel>
-          </Border>
-          <Border Style="{StaticResource Kpi}">
-            <StackPanel>
-              <StackPanel Orientation="Horizontal"><ui:SymbolIcon Symbol="Payment24" FontSize="16" Foreground="{DynamicResource Muted}" Margin="0,0,6,0" /><TextBlock Text="Cartão" Style="{StaticResource Subtle}" FontWeight="SemiBold" /></StackPanel>
-              <TextBlock Text="{Binding Report.CardSales, StringFormat=C}" FontSize="24" FontWeight="Bold" Foreground="{DynamicResource Ink}" Margin="0,6,0,0" />
-            </StackPanel>
-          </Border>
-          <Border Style="{StaticResource Kpi}">
-            <StackPanel>
-              <StackPanel Orientation="Horizontal"><ui:SymbolIcon Symbol="QrCode24" FontSize="16" Foreground="{DynamicResource Muted}" Margin="0,0,6,0" /><TextBlock Text="Pix" Style="{StaticResource Subtle}" FontWeight="SemiBold" /></StackPanel>
-              <TextBlock Text="{Binding Report.PixSales, StringFormat=C}" FontSize="24" FontWeight="Bold" Foreground="{DynamicResource Ink}" Margin="0,6,0,0" />
-            </StackPanel>
-          </Border>
-        </UniformGrid>
-
-        <Grid Margin="0,4,0,22">
-          <Grid.ColumnDefinitions>
-            <ColumnDefinition Width="*" /><ColumnDefinition Width="18" /><ColumnDefinition Width="*" />
-          </Grid.ColumnDefinitions>
-
-          <!-- Movimentos -->
-          <Border Style="{StaticResource Card}">
-            <StackPanel>
-              <TextBlock Text="Dinheiro na gaveta" Style="{StaticResource H2}" />
-              <TextBlock Text="Anote quando colocar troco ou tirar dinheiro da gaveta." Style="{StaticResource Subtle}" Margin="0,4,0,14" />
-              <UniformGrid Columns="2">
-                <Button Style="{StaticResource BaseButton}" Height="48" Margin="0,0,6,0" Command="{Binding SupplyCommand}">
-                  <StackPanel Orientation="Horizontal"><ui:SymbolIcon Symbol="AddCircle24" FontSize="18" Foreground="{DynamicResource Success}" Margin="0,0,8,0" /><TextBlock Text="Colocar dinheiro" VerticalAlignment="Center" /></StackPanel>
-                </Button>
-                <Button Style="{StaticResource BaseButton}" Height="48" Margin="6,0,0,0" Command="{Binding WithdrawCommand}">
-                  <StackPanel Orientation="Horizontal"><ui:SymbolIcon Symbol="SubtractCircle24" FontSize="18" Foreground="{DynamicResource Danger}" Margin="0,0,8,0" /><TextBlock Text="Tirar dinheiro" VerticalAlignment="Center" /></StackPanel>
-                </Button>
+              <DockPanel>
+                <StackPanel DockPanel.Dock="Right" VerticalAlignment="Center" Width="184">
+                  <Button Style="{StaticResource BaseButton}" Command="{Binding SupplyCommand}">
+                    <StackPanel Orientation="Horizontal"><ui:SymbolIcon Symbol="AddCircle24" FontSize="18" Foreground="{DynamicResource Success}" Margin="0,0,8,0" /><TextBlock Text="Colocar dinheiro" VerticalAlignment="Center" /></StackPanel>
+                  </Button>
+                  <Button Style="{StaticResource BaseButton}" Margin="0,8,0,0" Command="{Binding WithdrawCommand}">
+                    <StackPanel Orientation="Horizontal"><ui:SymbolIcon Symbol="SubtractCircle24" FontSize="18" Foreground="{DynamicResource Danger}" Margin="0,0,8,0" /><TextBlock Text="Tirar dinheiro" VerticalAlignment="Center" /></StackPanel>
+                  </Button>
+                </StackPanel>
+                <StackPanel VerticalAlignment="Center">
+                  <TextBlock Text="Na gaveta agora" FontSize="15" FontWeight="SemiBold" Foreground="{DynamicResource PrimaryText}" />
+                  <TextBlock c:Motion.Money="{Binding Report.ExpectedCash}" FontFamily="{StaticResource DisplayFont}" FontSize="44" FontWeight="Bold" Foreground="{DynamicResource PrimaryText}" />
+                </StackPanel>
+              </DockPanel>
+              <UniformGrid Columns="4" Margin="0,18,0,0">
+                  <StackPanel>
+                    <TextBlock Text="Troco inicial" FontSize="12" Foreground="{DynamicResource PrimaryText}" />
+                    <TextBlock c:Motion.Money="{Binding Report.Opening}" FontSize="15" FontWeight="SemiBold" Foreground="{DynamicResource PrimaryText}" Margin="0,2,0,0" />
+                  </StackPanel>
+                  <StackPanel>
+                    <TextBlock Text="Vendas" FontSize="12" Foreground="{DynamicResource PrimaryText}" />
+                    <TextBlock c:Motion.Money="{Binding Report.CashSales}" FontSize="15" FontWeight="SemiBold" Foreground="{DynamicResource PrimaryText}" Margin="0,2,0,0" />
+                  </StackPanel>
+                  <StackPanel>
+                    <TextBlock Text="Colocado" FontSize="12" Foreground="{DynamicResource PrimaryText}" />
+                    <TextBlock c:Motion.Money="{Binding Report.Supplies}" FontSize="15" FontWeight="SemiBold" Foreground="{DynamicResource PrimaryText}" Margin="0,2,0,0" />
+                  </StackPanel>
+                  <StackPanel>
+                    <TextBlock Text="Tirado" FontSize="12" Foreground="{DynamicResource PrimaryText}" />
+                    <TextBlock c:Motion.Money="{Binding Report.Withdrawals}" FontSize="15" FontWeight="SemiBold" Foreground="{DynamicResource PrimaryText}" Margin="0,2,0,0" />
+                  </StackPanel>
               </UniformGrid>
-              <TextBlock Text="Nenhuma retirada ou reforço ainda." Style="{StaticResource Subtle}" Margin="0,16,0,0" Visibility="{Binding Movements.Count, Converter={StaticResource Hide}}" />
+            </StackPanel>
+          </Border>
+
+          <!-- Vendas do turno -->
+          <Border Style="{StaticResource Card}" Padding="24" Margin="0,0,0,18" c:Motion.Enter="100">
+            <StackPanel>
+              <DockPanel>
+                <TextBlock DockPanel.Dock="Right" c:Motion.Money="{Binding Report.SalesTotal}" FontSize="24" FontWeight="Bold" Foreground="{DynamicResource Ink}" VerticalAlignment="Center" />
+                <StackPanel>
+                  <TextBlock Text="Vendas do turno" Style="{StaticResource H2}" />
+                  <TextBlock Text="{Binding SalesCountText}" Style="{StaticResource Subtle}" Margin="0,2,0,0" />
+                </StackPanel>
+              </DockPanel>
+              <DockPanel Margin="0,14,0,0">
+                <ui:SymbolIcon DockPanel.Dock="Left" Symbol="Money24" FontSize="18" Foreground="{DynamicResource Muted}" Margin="0,0,10,0" />
+                <TextBlock DockPanel.Dock="Left" Text="Dinheiro" Style="{StaticResource Body}" Width="74" VerticalAlignment="Center" />
+                <TextBlock DockPanel.Dock="Right" c:Motion.Money="{Binding Report.CashSales}" Style="{StaticResource Money}" Width="110" TextAlignment="Right" VerticalAlignment="Center" />
+                <Border Height="10" CornerRadius="5" Background="{DynamicResource SurfaceAlt}" VerticalAlignment="Center">
+                  <Border CornerRadius="5" Background="{DynamicResource Success}" c:Motion.Fraction="{Binding CashShare}" />
+                </Border>
+              </DockPanel>
+              <DockPanel Margin="0,14,0,0">
+                <ui:SymbolIcon DockPanel.Dock="Left" Symbol="Payment24" FontSize="18" Foreground="{DynamicResource Muted}" Margin="0,0,10,0" />
+                <TextBlock DockPanel.Dock="Left" Text="Cartão" Style="{StaticResource Body}" Width="74" VerticalAlignment="Center" />
+                <TextBlock DockPanel.Dock="Right" c:Motion.Money="{Binding Report.CardSales}" Style="{StaticResource Money}" Width="110" TextAlignment="Right" VerticalAlignment="Center" />
+                <Border Height="10" CornerRadius="5" Background="{DynamicResource SurfaceAlt}" VerticalAlignment="Center">
+                  <Border CornerRadius="5" Background="{DynamicResource Primary}" c:Motion.Fraction="{Binding CardShare}" />
+                </Border>
+              </DockPanel>
+              <DockPanel Margin="0,14,0,0">
+                <ui:SymbolIcon DockPanel.Dock="Left" Symbol="QrCode24" FontSize="18" Foreground="{DynamicResource Muted}" Margin="0,0,10,0" />
+                <TextBlock DockPanel.Dock="Left" Text="Pix" Style="{StaticResource Body}" Width="74" VerticalAlignment="Center" />
+                <TextBlock DockPanel.Dock="Right" c:Motion.Money="{Binding Report.PixSales}" Style="{StaticResource Money}" Width="110" TextAlignment="Right" VerticalAlignment="Center" />
+                <Border Height="10" CornerRadius="5" Background="{DynamicResource SurfaceAlt}" VerticalAlignment="Center">
+                  <Border CornerRadius="5" Background="{DynamicResource Warning}" c:Motion.Fraction="{Binding PixShare}" />
+                </Border>
+              </DockPanel>
+            </StackPanel>
+          </Border>
+
+          <!-- Entradas e saídas -->
+          <Border Style="{StaticResource Card}" Padding="24" c:Motion.Enter="160">
+            <StackPanel>
+              <TextBlock Text="O que entrou e saiu da gaveta" Style="{StaticResource H2}" />
+              <TextBlock Text="Nada por enquanto. Se pagar o gelo ou buscar troco, anote pelos botões acima para a conta bater no fim." Style="{StaticResource Subtle}" Margin="0,6,0,0" Visibility="{Binding Movements.Count, Converter={StaticResource Hide}}" />
               <ItemsControl ItemsSource="{Binding Movements}" Margin="0,12,0,0" Focusable="False">
                 <ItemsControl.ItemTemplate>
                   <DataTemplate>
-                    <Border BorderBrush="{DynamicResource Line}" BorderThickness="0,0,0,1" Padding="0,9">
+                    <Border BorderBrush="{DynamicResource Line}" BorderThickness="0,0,0,1" Padding="0,9" c:Motion.Stagger="True">
                       <DockPanel>
                         <TextBlock DockPanel.Dock="Right" Text="{Binding Amount}" FontWeight="Bold" VerticalAlignment="Center">
                           <TextBlock.Style>
@@ -126,23 +155,16 @@
               </ItemsControl>
             </StackPanel>
           </Border>
+        </StackPanel>
 
-          <!-- Fechar -->
-          <Border Grid.Column="2" Style="{StaticResource Card}">
-            <StackPanel>
-              <TextBlock Text="Fechar o caixa" Style="{StaticResource H2}" />
-              <Border Background="{DynamicResource PrimarySoft}" CornerRadius="12" Padding="16,12" Margin="0,14,0,0">
-                <DockPanel>
-                  <TextBlock DockPanel.Dock="Right" Text="{Binding Report.ExpectedCash, StringFormat=C}" FontSize="26" FontWeight="Bold" Foreground="{DynamicResource PrimaryText}" VerticalAlignment="Center" />
-                  <StackPanel VerticalAlignment="Center">
-                    <TextBlock Text="Deve ter na gaveta" FontWeight="SemiBold" Foreground="{DynamicResource PrimaryText}" />
-                    <TextBlock Text="troco + dinheiro das vendas + colocado − tirado" FontSize="12" Foreground="{DynamicResource PrimaryText}" Opacity="0.8" />
-                  </StackPanel>
-                </DockPanel>
-              </Border>
-              <TextBlock Text="Quanto você contou na gaveta?" Style="{StaticResource Label}" Margin="0,16,0,6" FontSize="15" />
-              <TextBox Style="{StaticResource Field}" Height="52" FontSize="20" Tag="R$ 0,00" Text="{Binding CountedInput, UpdateSourceTrigger=PropertyChanged}" />
-              <Border CornerRadius="12" Padding="14,10" Margin="0,10,0,0" BorderThickness="1">
+        <!-- Fechar -->
+        <Border Grid.Column="2" Style="{StaticResource Card}" Padding="24" VerticalAlignment="Top" c:Motion.Enter="220">
+          <StackPanel>
+            <TextBlock Text="Fechar o caixa" Style="{StaticResource H2}" />
+            <TextBlock Text="Conte as notas e moedas, já com o troco." Style="{StaticResource Subtle}" Margin="0,4,0,0" />
+            <TextBlock Text="Quanto deu?" Style="{StaticResource Label}" Margin="0,16,0,6" FontSize="15" />
+            <TextBox Style="{StaticResource Field}" Height="56" FontSize="22" Tag="R$ 0,00" Text="{Binding CountedInput, UpdateSourceTrigger=PropertyChanged}" />
+              <Border CornerRadius="12" Padding="14,10" Margin="0,10,0,0" BorderThickness="1" c:Motion.Pulse="{Binding DifferenceState}">
                 <Border.Style>
                   <Style TargetType="Border">
                     <Setter Property="Background" Value="{DynamicResource SurfaceAlt}" />
@@ -162,40 +184,36 @@
                 </Border.Style>
                 <TextBlock Text="{Binding DifferenceText}" FontWeight="SemiBold" FontSize="15" Foreground="{DynamicResource Ink}" TextWrapping="Wrap" />
               </Border>
-              <TextBlock Text="Observação (opcional)" Style="{StaticResource Label}" Margin="0,12,0,6" />
-              <TextBox Style="{StaticResource Field}" Tag="Ex.: faltou porque dei troco errado" Text="{Binding NotesInput, UpdateSourceTrigger=PropertyChanged}" />
-              <Button Style="{StaticResource PrimaryButton}" Height="52" Margin="0,16,0,0" FontSize="16" Command="{Binding CloseCashCommand}">
-                <StackPanel Orientation="Horizontal"><ui:SymbolIcon Symbol="LockClosed24" FontSize="18" Margin="0,0,8,0" /><TextBlock Text="Fechar caixa" VerticalAlignment="Center" /></StackPanel>
-              </Button>
-              <TextBlock Style="{StaticResource Subtle}" FontSize="12" Margin="2,8,0,0">
-                <Run Text="Vendas do turno:" /> <Run Text="{Binding Report.SalesCount, Mode=OneWay}" FontWeight="SemiBold" /> <Run Text="· total" /> <Run Text="{Binding Report.SalesTotal, StringFormat=C, Mode=OneWay}" FontWeight="SemiBold" />
-              </TextBlock>
-            </StackPanel>
-          </Border>
-        </Grid>
-      </StackPanel>
+            <TextBlock Text="Observação" Style="{StaticResource Label}" Margin="0,14,0,6" />
+            <TextBox Style="{StaticResource Field}" Tag="Se quiser, anote o que aconteceu" Text="{Binding NotesInput, UpdateSourceTrigger=PropertyChanged}" />
+            <Button Style="{StaticResource PrimaryButton}" Height="52" Margin="0,18,0,0" FontSize="16" Command="{Binding CloseCashCommand}">
+              <StackPanel Orientation="Horizontal"><ui:SymbolIcon Symbol="LockClosed24" FontSize="18" Margin="0,0,8,0" /><TextBlock Text="Fechar caixa" VerticalAlignment="Center" /></StackPanel>
+            </Button>
+          </StackPanel>
+        </Border>
+      </Grid>
 
       <!-- ===== Fechamentos anteriores ===== -->
       <TextBlock Text="Fechamentos anteriores" Style="{StaticResource H2}" Margin="0,0,0,12" />
       <Border Style="{StaticResource Card}" Padding="0">
         <StackPanel>
-          <TextBlock Text="Nenhum caixa fechado ainda." Style="{StaticResource Subtle}" Margin="20" Visibility="{Binding History.Count, Converter={StaticResource Hide}}" />
+          <TextBlock Text="Quando você fechar o primeiro caixa, ele aparece aqui." Style="{StaticResource Subtle}" Margin="20" Visibility="{Binding History.Count, Converter={StaticResource Hide}}" />
           <Grid Margin="20,12,20,8" Visibility="{Binding History.Count, Converter={StaticResource Show}}">
             <Grid.ColumnDefinitions>
               <ColumnDefinition Width="120" /><ColumnDefinition Width="130" /><ColumnDefinition Width="*" /><ColumnDefinition Width="120" /><ColumnDefinition Width="120" /><ColumnDefinition Width="120" /><ColumnDefinition Width="150" />
             </Grid.ColumnDefinitions>
             <TextBlock Text="DIA" Style="{StaticResource Overline}" FontSize="11" />
             <TextBlock Grid.Column="1" Text="HORÁRIO" Style="{StaticResource Overline}" FontSize="11" />
-            <TextBlock Grid.Column="2" Text="QUEM" Style="{StaticResource Overline}" FontSize="11" />
+            <TextBlock Grid.Column="2" Text="ABRIU / FECHOU" Style="{StaticResource Overline}" FontSize="11" />
             <TextBlock Grid.Column="3" Text="VENDAS" Style="{StaticResource Overline}" FontSize="11" TextAlignment="Right" />
-            <TextBlock Grid.Column="4" Text="DEVIA TER" Style="{StaticResource Overline}" FontSize="11" TextAlignment="Right" />
+            <TextBlock Grid.Column="4" Text="ESPERADO" Style="{StaticResource Overline}" FontSize="11" TextAlignment="Right" />
             <TextBlock Grid.Column="5" Text="CONTADO" Style="{StaticResource Overline}" FontSize="11" TextAlignment="Right" />
             <TextBlock Grid.Column="6" Text="RESULTADO" Style="{StaticResource Overline}" FontSize="11" TextAlignment="Right" />
           </Grid>
           <ItemsControl ItemsSource="{Binding History}" Focusable="False">
             <ItemsControl.ItemTemplate>
               <DataTemplate>
-                <Border BorderBrush="{DynamicResource Line}" BorderThickness="0,1,0,0" Padding="20,11">
+                <Border BorderBrush="{DynamicResource Line}" BorderThickness="0,1,0,0" Padding="20,11" c:Motion.Stagger="True">
                   <Grid>
                     <Grid.ColumnDefinitions>
                       <ColumnDefinition Width="120" /><ColumnDefinition Width="130" /><ColumnDefinition Width="*" /><ColumnDefinition Width="120" /><ColumnDefinition Width="120" /><ColumnDefinition Width="120" /><ColumnDefinition Width="150" />

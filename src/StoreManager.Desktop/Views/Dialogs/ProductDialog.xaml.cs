@@ -76,7 +76,7 @@ public partial class ProductDialog : DialogWindow
     {
         var groups = ProductOptions.Parse(_optionsJson);
         OptionsSummary.Text = groups.Count == 0
-            ? "Sem montagem. Use para escolher tamanho, complementos e adicionais na venda (ex.: açaí)."
+            ? "Para produtos que o cliente monta, como açaí com complementos."
             : string.Join(" · ", groups.Select(g => $"{g.Name} ({g.Items.Count})"));
         OptionsButtonText.Text = groups.Count == 0 ? "Configurar" : "Editar";
     }
@@ -91,7 +91,7 @@ public partial class ProductDialog : DialogWindow
 
     private void OnNewCategory(object sender, RoutedEventArgs e)
     {
-        var name = StoreManager.Desktop.Services.Dialogs.Prompt("Nova categoria", "Nome da categoria", hint: "Ex.: Pastéis");
+        var name = StoreManager.Desktop.Services.Dialogs.Prompt("Nova categoria", "Nome da categoria", hint: "Pastéis");
         if (string.IsNullOrWhiteSpace(name)) return;
         var c = _store.SaveCategory(null, name);
         LoadCategories(c.Id);
@@ -101,7 +101,7 @@ public partial class ProductDialog : DialogWindow
     {
         if (!decimal.TryParse(PriceBox.Text.Replace("R$", "").Trim(), out var price))
         {
-            ShowError("Digite o preço só com números, por exemplo 13 ou 13,50.");
+            ShowError("Não entendi o preço. Use só números, tipo 13 ou 13,50.");
             return;
         }
         try

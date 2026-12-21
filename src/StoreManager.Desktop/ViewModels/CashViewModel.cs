@@ -42,13 +42,24 @@ public sealed partial class CashViewModel(StoreService store, Session session, M
     public ObservableCollection<ClosedCashRow> History { get; } = [];
 
     [ObservableProperty] private bool _isOpen;
-    [ObservableProperty] private CashReportData? _report;
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(SalesCountText), nameof(CashShare), nameof(CardShare), nameof(PixShare))]
+    private CashReportData? _report;
     [ObservableProperty] private string _openedText = string.Empty;
     [ObservableProperty] private string _openingInput = string.Empty;
     [ObservableProperty] private string _countedInput = string.Empty;
     [ObservableProperty] private string _notesInput = string.Empty;
-    [ObservableProperty] private string _differenceText = "Conte o dinheiro da gaveta e digite acima.";
+    private const string CountHint = "Digite o valor e eu digo se bateu.";
+    [ObservableProperty] private string _differenceText = CountHint;
     [ObservableProperty] private string _differenceState = "neutro";
+
+    public string SalesCountText => Report?.SalesCount switch { null or 0 => "Nenhuma venda ainda", 1 => "1 venda", var n => $"{n} vendas" };
+
+    // Parte de cada forma de pagamento no total (0 a 1), para as barras.
+    public double CashShare => Share(Report?.CashSales);
+    public double CardShare => Share(Report?.CardSales);
+    public double PixShare => Share(Report?.PixSales);
+    private double Share(decimal? part) => Report is { SalesTotal: > 0 } r ? (double)((part ?? 0) / r.SalesTotal) : 0;
 
     partial void OnCountedInputChanged(string value) => UpdateDifference();
 
@@ -81,14 +92,14 @@ public sealed partial class CashViewModel(StoreService store, Session session, M
     private void UpdateDifference()
     {
         var counted = Parse(CountedInput);
-        if (Report is null || counted is null) { DifferenceText = "Conte o dinheiro da gaveta e digite acima."; DifferenceState = "neutro"; return; }
-        if (counted < 0) { DifferenceText = "Digite só números, por exemplo 250 ou 250,50."; DifferenceState = "neutro"; return; }
+        if (Report is null || counted is null) { DifferenceText = CountHint; DifferenceState = "neutro"; return; }
+        if (counted < 0) { DifferenceText = "Só números aqui, tipo 250 ou 250,50."; DifferenceState = "neutro"; return; }
         var diff = counted.Value - Report.ExpectedCash;
         (DifferenceText, DifferenceState) = diff switch
         {
-            0 => ("Bateu certinho!", "ok"),
-            > 0 => ($"Está sobrando {diff:C}", "sobra"),
-            _ => ($"Está faltando {-diff:C}", "falta")
+            0 => ("Bateu certinho", "ok"),
+            > 0 => ($"Sobrou {diff:C}", "sobra"),
+            _ => ($"Faltou {-diff:C}", "falta")
         };
     }
 
@@ -96,7 +107,7 @@ public sealed partial class CashViewModel(StoreService store, Session session, M
     private void OpenCash()
     {
         var amount = Parse(OpeningInput) ?? 0;
-        if (amount < 0) { Dialogs.Error("Digite o troco só com números, por exemplo 100 ou 50,00."); return; }
+        if (amount < 0) { Dialogs.Error("Não entendi o valor do troco. Use só números, tipo 100 ou 50,00."); return; }
         try
         {
             store.OpenCash(amount, session.User?.Name);
@@ -107,18 +118,18 @@ public sealed partial class CashViewModel(StoreService store, Session session, M
     }
 
     [RelayCommand]
-    private void Supply() => Move(CashMovementKind.Suprimento, "Colocar dinheiro na gaveta", "Ex.: reforço de troco");
+    private void Supply() => Move(CashMovementKind.Suprimento, "Colocar dinheiro na gaveta", "Mais troco");
 
     [RelayCommand]
-    private void Withdraw() => Move(CashMovementKind.Sangria, "Tirar dinheiro da gaveta", "Ex.: pagar o gelo, depósito no banco");
+    private void Withdraw() => Move(CashMovementKind.Sangria, "Tirar dinheiro da gaveta", "Pagar o gelo, depósito no banco...");
 
     private void Move(CashMovementKind kind, string title, string reasonHint)
     {
-        var amountText = Dialogs.Prompt(title, "Quanto, em reais?", hint: "Ex.: 50,00");
+        var amountText = Dialogs.Prompt(title, "Quanto?", hint: "50,00");
         if (amountText is null) return;
         var amount = Parse(amountText);
-        if (amount is null or <= 0) { Dialogs.Error("Digite um valor maior que zero, por exemplo 50."); return; }
-        var reason = Dialogs.Prompt(title, "Motivo (opcional)", hint: reasonHint);
+        if (amount is null or <= 0) { Dialogs.Error("O valor precisa ser maior que zero."); return; }
+        var reason = Dialogs.Prompt(title, "Para quê? Pode deixar em branco.", hint: reasonHint);
         if (reason is null) return;
         try
         {
@@ -132,19 +143,19 @@ public sealed partial class CashViewModel(StoreService store, Session session, M
     private void CloseCash()
     {
         var counted = Parse(CountedInput);
-        if (counted is null or < 0) { Dialogs.Error("Conte o dinheiro da gaveta e digite o valor antes de fechar."); return; }
+        if (counted is null or < 0) { Dialogs.Error("Antes de fechar, conte o dinheiro da gaveta e digite quanto deu."); return; }
         if (main.OpenOrders > 0 &&
-            !Dialogs.Confirm("Ainda há pedidos em aberto", $"{main.OpenOrders} pedido(s) ainda não foram pagos. Fechar o caixa mesmo assim?", "Fechar mesmo assim"))
+            !Dialogs.Confirm("Ainda tem pedido sem pagar", main.OpenOrders == 1 ? "Falta receber 1 pedido." : $"Falta receber {main.OpenOrders} pedidos.", "Fechar mesmo assim"))
             return;
-        if (!Dialogs.Confirm("Fechar o caixa?", $"{DifferenceText}. Depois de fechar, as próximas vendas pedem um caixa novo.", "Fechar caixa"))
+        if (!Dialogs.Confirm("Fechar o caixa?", $"{DifferenceText}. Para vender de novo, é só abrir outro caixa.", "Fechar caixa"))
             return;
         try
         {
             var cash = store.CloseCash(counted.Value, NotesInput, session.User?.Name);
             CountedInput = NotesInput = string.Empty;
             Load();
-            Dialogs.Info("Caixa fechado!",
-                $"Vendas do turno: {cash.SalesTotal:C}\nDeveria ter na gaveta: {cash.ExpectedCash:C}\nContado: {cash.CountedCash:C}\n{new ClosedCashRow(cash).Difference}");
+            Dialogs.Info("Caixa fechado",
+                $"Vendas: {cash.SalesTotal:C}\nEsperado na gaveta: {cash.ExpectedCash:C}\nContado: {cash.CountedCash:C}\n{new ClosedCashRow(cash).Difference}");
         }
         catch (StoreException ex) { Dialogs.Error(ex.Message); }
     }

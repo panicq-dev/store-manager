@@ -57,7 +57,7 @@ public partial class WhatsAppOrderDialog : DialogWindow
 
     private async void OnRefuse(object sender, RoutedEventArgs e)
     {
-        var reason = StoreManager.Desktop.Services.Dialogs.Prompt("Recusar o pedido", "Quer dizer o motivo para o cliente? (opcional)", null, "Ex.: acabou o açaí de 700 ml");
+        var reason = StoreManager.Desktop.Services.Dialogs.Prompt("Recusar o pedido", "Quer contar o motivo para o cliente? Pode deixar em branco.", null, "Acabou o açaí de 700 ml");
         if (reason is null) return;
         Busy(true, "Avisando o cliente...");
         try

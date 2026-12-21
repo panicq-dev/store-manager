@@ -19,7 +19,7 @@
               <TextBlock Text="MONTAGEM DO PRODUTO" Style="{StaticResource Overline}" />
               <TextBlock x:Name="TitleText" Text="Como montar" Style="{StaticResource H1}" FontSize="26" Margin="0,4,0,2" />
               <TextBlock Style="{StaticResource Subtle}" TextWrapping="Wrap"
-                         Text="Crie grupos de escolhas, como Tamanho, Complementos grátis e Adicionais pagos. Na hora de vender, é só tocar." />
+                         Text="Tudo que o cliente escolhe neste produto: tamanho, complementos, adicionais. Na venda, é só tocar." />
             </StackPanel>
           </DockPanel>
           <WrapPanel Margin="0,14,0,0">
@@ -65,8 +65,8 @@
           <Border Width="64" Height="64" CornerRadius="32" Background="{DynamicResource PrimarySoft}" HorizontalAlignment="Center">
             <ui:SymbolIcon Symbol="Options24" FontSize="28" Foreground="{DynamicResource PrimaryText}" />
           </Border>
-          <TextBlock Text="Este produto ainda não tem montagem" Style="{StaticResource H2}" HorizontalAlignment="Center" Margin="0,12,0,4" />
-          <TextBlock Text="Use um modelo acima ou toque em &quot;Novo grupo&quot;." Style="{StaticResource Subtle}" HorizontalAlignment="Center" />
+          <TextBlock Text="Nada para escolher ainda" Style="{StaticResource H2}" HorizontalAlignment="Center" Margin="0,12,0,4" />
+          <TextBlock Text="Comece por um modelo pronto ou crie um grupo." Style="{StaticResource Subtle}" HorizontalAlignment="Center" />
         </StackPanel>
         <ScrollViewer x:Name="Scroller" VerticalScrollBarVisibility="Auto" MaxHeight="500" Focusable="False">
           <ItemsControl x:Name="GroupsList" Margin="26,18,18,6" Focusable="False">
@@ -80,7 +80,7 @@
                               Click="OnRemoveGroup" ToolTip="Apagar este grupo">
                         <ui:SymbolIcon Symbol="Delete24" FontSize="16" />
                       </Button>
-                      <TextBox Style="{StaticResource Field}" Margin="0" FontSize="16" FontWeight="SemiBold" Tag="Nome do grupo (ex.: Tamanho, Complementos)"
+                      <TextBox Style="{StaticResource Field}" Margin="0" FontSize="16" FontWeight="SemiBold" Tag="Nome do grupo, tipo Tamanho"
                                Text="{Binding Name, UpdateSourceTrigger=PropertyChanged}" />
                     </DockPanel>
 
@@ -105,16 +105,16 @@
                         <TextBlock Text="opções" Style="{StaticResource Body}" VerticalAlignment="Center" Margin="8,0,0,0" />
                       </StackPanel>
                       <StackPanel Orientation="Horizontal" Margin="0,0,22,8" Visibility="{Binding IsMulti, Converter={StaticResource Show}}"
-                                  ToolTip="Ex.: 3 grátis. Do 4º em diante, cobra o preço de cada opção.">
+                                  ToolTip="Com 3 grátis, a partir da quarta cobra o preço de cada opção. Com 0, cobra todas.">
                         <TextBox Style="{StaticResource Field}" Width="64" Margin="0" Height="40" TextAlignment="Center" Text="{Binding Free, UpdateSourceTrigger=PropertyChanged}" />
-                        <TextBlock Text="saem grátis (0 = cobra todas)" Style="{StaticResource Body}" VerticalAlignment="Center" Margin="8,0,0,0" />
+                        <TextBlock Text="saem grátis" Style="{StaticResource Body}" VerticalAlignment="Center" Margin="8,0,0,0" />
                       </StackPanel>
                       <CheckBox Style="{StaticResource Switch}" Content="Obrigatório escolher" IsChecked="{Binding Required}" Margin="0,8,0,8" VerticalAlignment="Center" />
                     </WrapPanel>
 
                     <!-- Opções -->
                     <DockPanel Margin="0,10,0,6">
-                      <TextBlock DockPanel.Dock="Right" Text="Preço em branco = grátis" Style="{StaticResource Subtle}" FontSize="12" VerticalAlignment="Bottom" />
+                      <TextBlock DockPanel.Dock="Right" Text="Sem preço, sai grátis" Style="{StaticResource Subtle}" FontSize="12" VerticalAlignment="Bottom" />
                       <TextBlock Text="Opções" Style="{StaticResource Label}" Margin="0" />
                     </DockPanel>
                     <ItemsControl ItemsSource="{Binding Items}" Focusable="False">
@@ -133,7 +133,7 @@
                                        Text="{Binding Price, UpdateSourceTrigger=PropertyChanged}" />
                               <TextBlock Text="R$" Style="{StaticResource Subtle}" FontSize="12" Margin="10,0,0,0" VerticalAlignment="Center" IsHitTestVisible="False" />
                             </Grid>
-                            <TextBox Style="{StaticResource Field}" Margin="0,0,6,0" Height="40" Tag="Nome (ex.: Granola)" Text="{Binding Name, UpdateSourceTrigger=PropertyChanged}" />
+                            <TextBox Style="{StaticResource Field}" Margin="0,0,6,0" Height="40" Tag="Granola" Text="{Binding Name, UpdateSourceTrigger=PropertyChanged}" />
                           </DockPanel>
                         </DataTemplate>
                       </ItemsControl.ItemTemplate>

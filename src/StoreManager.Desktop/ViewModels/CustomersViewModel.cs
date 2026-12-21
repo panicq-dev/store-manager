@@ -80,7 +80,7 @@ public sealed partial class CustomersViewModel(StoreService store, Session sessi
     private void Delete()
     {
         if (Selected is null) return;
-        if (!Dialogs.Confirm($"Apagar {Selected.Name}?", "O cadastro sai da lista. As vendas continuam no resumo, só sem o nome ligado.", "Apagar cliente", danger: true))
+        if (!Dialogs.Confirm($"Apagar {Selected.Name}?", "O cadastro some da lista. As vendas continuam no resumo, só que sem o nome.", "Apagar cliente", danger: true))
             return;
         store.DeleteCustomer(Selected.Customer.Id);
         Selected = null;

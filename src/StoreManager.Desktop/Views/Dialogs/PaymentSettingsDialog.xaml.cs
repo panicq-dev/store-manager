@@ -62,7 +62,7 @@ public partial class PaymentSettingsDialog : DialogWindow
             TerminalBox.SelectedItem = items.FirstOrDefault(i => i.Id == keep) ?? items.FirstOrDefault();
             Notice(items.Count == 0
                 ? "A chave funcionou, mas não achei maquininha Point nesta conta. Confira se ela está ligada à mesma conta do Mercado Pago."
-                : $"Chave funcionando! Achei {items.Count} maquininha(s). Escolha a sua.", ok: items.Count > 0);
+                : items.Count == 1 ? "A chave funcionou e achei 1 maquininha." : $"A chave funcionou. Achei {items.Count} maquininhas, escolha a sua.", ok: items.Count > 0);
         }
         catch (PaymentException ex)
         {

@@ -80,7 +80,9 @@ public sealed partial class SellViewModel : ObservableObject, IPage
     [ObservableProperty] private decimal _discount;
     [ObservableProperty] private decimal _subtotal;
     [ObservableProperty] private decimal _total;
-    [ObservableProperty] private int _itemCount;
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ItemWord))]
+    private int _itemCount;
     [ObservableProperty] private int? _editingId;
     [ObservableProperty] private int? _editingNumber;
     /// <summary>Número da comanda do pedido na tela (se veio de uma comanda).</summary>
@@ -90,6 +92,7 @@ public sealed partial class SellViewModel : ObservableObject, IPage
     /// <summary>Cliente cadastrado ligado a este pedido (a venda entra no histórico dele).</summary>
     [ObservableProperty] private Customer? _linkedCustomer;
 
+    public string ItemWord => ItemCount == 1 ? " item" : " itens";
     public string OrderTitle => EditingTab is { } t ? $"Comanda {t}" : EditingNumber is { } n ? $"Pedido #{n:000}" : "Novo pedido";
     public string TabButtonText => EditingTab is { } t ? $"Comanda {t}" : "Na comanda";
     public string OrderSubtitle => Labels.Of(Type) + (string.IsNullOrWhiteSpace(CustomerName) ? string.Empty : $" · {CustomerName}");
@@ -97,10 +100,10 @@ public sealed partial class SellViewModel : ObservableObject, IPage
     /// <summary>O que escrever no campo de cliente, conforme o tipo.</summary>
     public string CustomerHint => Type switch
     {
-        OrderType.Mesa => "Número da mesa (ex.: Mesa 4)",
-        OrderType.Delivery => "Nome e endereço do cliente",
+        OrderType.Mesa => "Qual mesa?",
+        OrderType.Delivery => "Nome e endereço de entrega",
         OrderType.Retirada => "Nome de quem vem buscar",
-        _ => "Nome do cliente (opcional)"
+        _ => "Nome do cliente, se quiser"
     };
 
     partial void OnTypeChanged(OrderType value)
@@ -173,11 +176,12 @@ public sealed partial class SellViewModel : ObservableObject, IPage
     private void Filter()
     {
         var term = Search.Trim();
+        var found = _all.Where(p =>
+            (Category?.Id is null || p.Product.CategoryId == Category.Id) &&
+            (term.Length == 0 || p.Name.Contains(term, StringComparison.CurrentCultureIgnoreCase))).ToList();
+        if (Visible.SequenceEqual(found)) return; // nada mudou: não refaz os cartões nem a animação
         Visible.Clear();
-        foreach (var p in _all.Where(p =>
-                     (Category?.Id is null || p.Product.CategoryId == Category.Id) &&
-                     (term.Length == 0 || p.Name.Contains(term, StringComparison.CurrentCultureIgnoreCase))))
-            Visible.Add(p);
+        foreach (var p in found) Visible.Add(p);
     }
 
     private void Recalculate()
@@ -218,7 +222,7 @@ public sealed partial class SellViewModel : ObservableObject, IPage
     [RelayCommand]
     private void EditNote(CartLine line)
     {
-        var text = Dialogs.Prompt("Observação", $"Observação para {line.Name}", line.Notes, "Ex.: sem cebola, bem passado");
+        var text = Dialogs.Prompt("Observação", $"O que a cozinha precisa saber sobre {line.Name}?", line.Notes, "Sem cebola, bem passado...");
         if (text is null) return;
         line.Notes = string.IsNullOrWhiteSpace(text) ? null : text.Trim();
     }
@@ -243,11 +247,11 @@ public sealed partial class SellViewModel : ObservableObject, IPage
     private void SetDiscount()
     {
         if (Lines.Count == 0) return;
-        var text = Dialogs.Prompt("Dar desconto", "Quanto de desconto, em reais?", Discount == 0 ? null : Discount.ToString("0.00"), "Ex.: 2,00");
+        var text = Dialogs.Prompt("Dar desconto", "Quanto você quer tirar do total?", Discount == 0 ? null : Discount.ToString("0.00"), "2,00");
         if (text is null) return;
         if (!decimal.TryParse(text.Replace("R$", "").Trim(), out var value) || value < 0)
         {
-            Dialogs.Error("Digite só o valor, por exemplo 2,50.");
+            Dialogs.Error("Não entendi o desconto. Use só números, tipo 2,50.");
             return;
         }
         Discount = Math.Min(value, Subtotal);
@@ -257,7 +261,7 @@ public sealed partial class SellViewModel : ObservableObject, IPage
     private void Clear()
     {
         if (Lines.Count > 0 && EditingId is null &&
-            !Dialogs.Confirm("Limpar o pedido?", "Todos os itens vão sair da tela.", "Limpar", danger: true))
+            !Dialogs.Confirm("Limpar o pedido?", "Os itens vão sair da tela e não dá para desfazer.", "Limpar", danger: true))
             return;
         Reset();
     }
@@ -281,7 +285,7 @@ public sealed partial class SellViewModel : ObservableObject, IPage
     {
         if (Lines.Count == 0)
         {
-            Dialogs.Error("O pedido está vazio. Toque nos produtos para adicionar.");
+            Dialogs.Error("Ainda não tem nada no pedido. Toque num produto para começar.");
             return;
         }
         if (!EnsureCashOpen()) return;
@@ -297,8 +301,8 @@ public sealed partial class SellViewModel : ObservableObject, IPage
             var sale = _store.SaveSale(EditingId, Type, CustomerName, Items(), Discount, _session.User?.Name, dialog.Method, dialog.Received,
                 LinkedCustomer?.Id, dialog.Provider, dialog.Reference);
             ShowToast(sale.Change > 0
-                ? $"Venda #{sale.Number:000} registrada! Troco: {sale.Change:C}"
-                : $"Venda #{sale.Number:000} registrada! ({Labels.Of(sale.PaymentMethod)})");
+                ? $"Venda #{sale.Number:000} feita. Troco de {sale.Change:C}"
+                : $"Venda #{sale.Number:000} feita, no {Labels.Of(sale.PaymentMethod).ToLower()}");
             Reset();
             if (fromTab)
             {
@@ -313,11 +317,11 @@ public sealed partial class SellViewModel : ObservableObject, IPage
     private bool EnsureCashOpen()
     {
         if (_store.GetOpenCash() is not null) return true;
-        var text = Dialogs.Prompt("Abrir o caixa", "O caixa está fechado. Quanto tem de troco na gaveta agora?", "0,00", "Ex.: 100,00");
+        var text = Dialogs.Prompt("Abrir o caixa", "Antes de receber, abra o caixa. Quanto tem de troco na gaveta?", "0,00", "100,00");
         if (text is null) return false;
         if (!decimal.TryParse(text.Replace("R$", "").Trim(), out var amount) || amount < 0)
         {
-            Dialogs.Error("Digite o troco só com números, por exemplo 100 ou 50,00.");
+            Dialogs.Error("Não entendi o valor do troco. Use só números, tipo 100 ou 50,00.");
             return false;
         }
         try
@@ -338,13 +342,13 @@ public sealed partial class SellViewModel : ObservableObject, IPage
     {
         if (Lines.Count == 0)
         {
-            Dialogs.Error("O pedido está vazio. Toque nos produtos para adicionar.");
+            Dialogs.Error("Ainda não tem nada no pedido. Toque num produto para começar.");
             return;
         }
         Try(() =>
         {
             var sale = _store.SaveSale(EditingId, Type, CustomerName, Items(), Discount, _session.User?.Name, customerId: LinkedCustomer?.Id);
-            ShowToast($"Pedido #{sale.Number:000} guardado em \"Pedidos\". Dá para continuar depois.");
+            ShowToast($"Pedido #{sale.Number:000} guardado. Ele está em Pedidos.");
             Reset();
         });
     }
@@ -358,7 +362,7 @@ public sealed partial class SellViewModel : ObservableObject, IPage
     {
         if (Lines.Count == 0)
         {
-            Dialogs.Error("O pedido está vazio. Toque nos produtos para adicionar.");
+            Dialogs.Error("Ainda não tem nada no pedido. Toque num produto para começar.");
             return;
         }
         if (EditingTab is { } current)
@@ -368,17 +372,17 @@ public sealed partial class SellViewModel : ObservableObject, IPage
                 var before = _store.FindOpenTab(current)?.Items ?? [];
                 var added = Kitchen.NewItems(before, Items());
                 var saved = _store.SaveSale(EditingId, Type, CustomerName, Items(), Discount, _session.User?.Name, customerId: LinkedCustomer?.Id);
-                ShowToast($"Comanda {current} salva. Total até agora: {saved.Total:C}");
+                ShowToast($"Comanda {current} atualizada. Já soma {saved.Total:C}");
                 Reset();
                 if (added.Count > 0) _main.AutoPrint(saved, added);
             });
             return;
         }
-        var text = Dialogs.Prompt("Lançar na comanda", "Qual o número da comanda?", null, "Ex.: 12");
+        var text = Dialogs.Prompt("Lançar na comanda", "Qual é o número dela?", null, "12");
         if (text is null) return;
         if (!int.TryParse(text.Trim(), out var number) || number <= 0)
         {
-            Dialogs.Error("Digite só o número da comanda, por exemplo 12.");
+            Dialogs.Error("A comanda precisa ser um número, tipo 12.");
             return;
         }
         Try(() =>
@@ -389,8 +393,8 @@ public sealed partial class SellViewModel : ObservableObject, IPage
                 ? _store.SaveSale(EditingId, Type, CustomerName, Items(), Discount, _session.User?.Name, customerId: LinkedCustomer?.Id, tabNumber: number)
                 : _store.AddToTab(number, Items(), Type, CustomerName, _session.User?.Name, LinkedCustomer?.Id, Discount);
             ShowToast(opening
-                ? $"Comanda {number} aberta. Total: {sale.Total:C}"
-                : $"Itens lançados na comanda {number}. Total até agora: {sale.Total:C}");
+                ? $"Comanda {number} aberta com {sale.Total:C}"
+                : $"Foi para a comanda {number}. Já soma {sale.Total:C}");
             Reset();
             _main.AutoPrint(sale, opening ? null : added); // comanda nova: papel normal; depois, só "MAIS ITENS"
         });

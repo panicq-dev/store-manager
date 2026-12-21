@@ -116,20 +116,20 @@ public partial class PaymentDialog : DialogWindow
         if (received is null)
         {
             ChangeText.Text = "—";
-            ChangeHint.Text = "Digite o valor ou use os botões. Vazio = valor exato.";
+            ChangeHint.Text = "Em branco, vale o valor exato.";
             ConfirmButton.IsEnabled = true;
             return;
         }
         if (received < 0)
         {
             ChangeText.Text = "—";
-            ChangeHint.Text = "Digite só números, por exemplo 50 ou 32,50.";
+            ChangeHint.Text = "Só números aqui, tipo 50 ou 32,50.";
             ConfirmButton.IsEnabled = false;
             return;
         }
         var change = received.Value - _total;
         ChangeText.Text = change >= 0 ? change.ToString("C") : "—";
-        ChangeHint.Text = change >= 0 ? "Confira antes de entregar." : $"Faltam {(-change):C} para completar o total.";
+        ChangeHint.Text = change >= 0 ? "Confira antes de devolver." : $"Ainda faltam {(-change):C}.";
         ConfirmButton.IsEnabled = change >= 0;
     }
 
@@ -173,7 +173,7 @@ public partial class PaymentDialog : DialogWindow
         if (_pixCharge is null) return;
         try { Clipboard.SetText(_pixCharge.CopyPaste); }
         catch (System.Runtime.InteropServices.ExternalException) { return; }
-        SetStatus(Status.Working, "Pix copia e cola copiado!", "Cole no WhatsApp do cliente, se ele estiver longe. A tela continua esperando o pagamento.");
+        SetStatus(Status.Working, "Código do Pix copiado", "Cole no WhatsApp do cliente, se ele estiver longe. A tela continua esperando o pagamento.");
     }
 
     private async void OnNewPix(object sender, RoutedEventArgs e)
@@ -321,7 +321,7 @@ public partial class PaymentDialog : DialogWindow
         Provider = provider;
         Reference = id;
         Received = _total;
-        SetStatus(Status.Ok, "Pagamento aprovado!", $"{_total:C} recebido pelo {provider}.");
+        SetStatus(Status.Ok, "Pagamento aprovado", $"{_total:C} recebido pelo {provider}.");
         ManualButton.Visibility = Visibility.Collapsed;
         await Task.Delay(1300);
         _forceClose = true;
@@ -342,8 +342,8 @@ public partial class PaymentDialog : DialogWindow
     /// <summary>Internet caiu, cliente pagou em outra maquininha etc.: confirma sem a integração.</summary>
     private async void OnManual(object sender, RoutedEventArgs e)
     {
-        if (!StoreManager.Desktop.Services.Dialogs.Confirm("Confirmar sem a integração?",
-                $"Use só se o pagamento de {_total:C} já foi aprovado de outro jeito (outra maquininha, transferência...).", "Já recebi, confirmar"))
+        if (!StoreManager.Desktop.Services.Dialogs.Confirm("Confirmar por conta própria?",
+                $"Só confirme se os {_total:C} já entraram de outro jeito, como outra maquininha ou transferência.", "Já recebi, confirmar"))
             return;
         if (_cardOrder is not null && !await CancelCardAsync()) return;
         await CancelPixQuietlyAsync();

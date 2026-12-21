@@ -99,7 +99,7 @@ public sealed partial class OrdersViewModel(StoreService store, Session session,
     private void Continue(SaleCard card)
     {
         if (main.Sell.Lines.Count > 0 &&
-            !Dialogs.Confirm("Trocar de pedido?", "Há itens na tela de vendas que ainda não foram salvos. Eles serão descartados.", "Trocar", danger: true))
+            !Dialogs.Confirm("Trocar de pedido?", "O pedido que está na tela de vendas não foi guardado e vai se perder.", "Trocar", danger: true))
             return;
         main.Sell.LoadSale(card.Sale);
         main.Go(Page.Vender);
@@ -114,7 +114,7 @@ public sealed partial class OrdersViewModel(StoreService store, Session session,
         TabSearch = string.Empty;
         if (card is null)
         {
-            Dialogs.Info($"Comanda {number} está livre", "Não tem nada lançado nela. Para abrir, vá em Vender, toque nos produtos e use \"Lançar na comanda\".");
+            Dialogs.Info($"Comanda {number} está livre", "Para abrir, monte o pedido em Vender e toque em \"Na comanda\".");
             return;
         }
         Continue(card);
@@ -124,7 +124,7 @@ public sealed partial class OrdersViewModel(StoreService store, Session session,
     private void Cancel(SaleCard card)
     {
         var what = card.Tab is { } t ? $"A comanda {t}" : card.Sale.Status == SaleStatus.Aberta ? "Este pedido em aberto" : "Esta venda já paga";
-        if (!Dialogs.Confirm(card.Tab is { } n ? $"Cancelar a comanda {n}?" : $"Cancelar o pedido {card.Number}?", $"{what} será cancelado e não vai contar no resumo.", "Cancelar pedido", danger: true))
+        if (!Dialogs.Confirm(card.Tab is { } n ? $"Cancelar a comanda {n}?" : $"Cancelar o pedido {card.Number}?", $"{what} vai ser cancelado e sai das contas do resumo.", "Cancelar pedido", danger: true))
             return;
         store.CancelSale(card.Sale.Id);
         Load();
@@ -172,7 +172,7 @@ public sealed partial class OrdersViewModel(StoreService store, Session session,
         {
             var warning = await main.WhatsApp.NotifyAsync(id, delivery ? "saiu" : "pronto");
             if (warning is not null) Dialogs.Info("WhatsApp", warning);
-            else Dialogs.Info("Cliente avisado", delivery ? "Ele recebeu no WhatsApp que o pedido saiu para entrega." : "Ele recebeu no WhatsApp que o pedido está pronto para retirar.");
+            else Dialogs.Info("Cliente avisado", delivery ? "Ele já sabe que o pedido saiu para entrega." : "Ele já sabe que pode vir buscar.");
         }
         catch (Core.Services.WhatsApp.WhatsAppException ex) { Dialogs.Error(ex.Message); }
     }

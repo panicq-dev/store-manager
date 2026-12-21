@@ -80,8 +80,8 @@ public partial class App : Application
     public static string? LicenseNotice(LicenseInfo info) => Notice(info);
 
     private static string? Notice(LicenseInfo info) => !info.EndingSoon ? null : info.DaysLeft == 0
-        ? "A mensalidade vence hoje. Amanhã o sistema trava até ativar o código novo."
-        : $"A mensalidade vence em {info.DaysLeft} dia(s), em {info.Expires:dd/MM}. Depois disso o sistema trava até ativar o código novo.";
+        ? "A mensalidade vence hoje. Sem o código novo, o Vendaí trava amanhã."
+        : $"A mensalidade vence {(info.DaysLeft == 1 ? "amanhã" : $"em {info.DaysLeft} dias")}, {info.Expires:dd/MM}. Peça o código novo para o Vendaí não travar.";
 
     /// <summary>Com o sistema aberto: se a mensalidade vencer, fecha tudo e pede a ativação.</summary>
     private void CheckLicenseWhileOpen()

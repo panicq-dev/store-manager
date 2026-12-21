@@ -214,11 +214,11 @@ public sealed partial class SummaryViewModel(StoreService store) : ObservableObj
         var diff = revenue - previous;
         ChartVerdict = (revenue, previous) switch
         {
-            (0, 0) => "Sem vendas nos dois períodos ainda.",
-            (_, 0) => $"Vendeu {revenue:C}. No período anterior não teve venda.",
-            _ when diff > 0 => $"Vendeu {diff:C} a mais que no período anterior. Boa!",
+            (0, 0) => "Sem vendas nos dois períodos.",
+            (_, 0) => $"Vendeu {revenue:C}. Antes disso, não teve venda.",
+            _ when diff > 0 => $"Vendeu {diff:C} a mais que no período anterior.",
             _ when diff < 0 => $"Vendeu {-diff:C} a menos que no período anterior.",
-            _ => "Vendeu igual ao período anterior."
+            _ => "Vendeu o mesmo que no período anterior."
         };
 
         var months = store.LastMonths(6, DateOnly.FromDateTime(DateTime.Today));
@@ -235,7 +235,7 @@ public sealed partial class SummaryViewModel(StoreService store) : ObservableObj
     {
         if (!decimal.TryParse(ExpenseAmount.Replace("R$", "").Trim(), out var amount))
         {
-            Dialogs.Error("Digite o valor da despesa, por exemplo 25,90.");
+            Dialogs.Error("Falta o valor da despesa. Use só números, tipo 25,90.");
             return;
         }
         try
@@ -251,7 +251,7 @@ public sealed partial class SummaryViewModel(StoreService store) : ObservableObj
     [RelayCommand]
     private void DeleteExpense(Expense e)
     {
-        if (!Dialogs.Confirm("Apagar despesa?", $"\"{e.Description}\" de {e.Amount:C} será apagada.", "Apagar", danger: true)) return;
+        if (!Dialogs.Confirm("Apagar despesa?", $"\"{e.Description}\" de {e.Amount:C} vai sair da lista.", "Apagar", danger: true)) return;
         store.DeleteExpense(e.Id);
         Load();
     }

@@ -15,7 +15,7 @@
           <TextBlock Text="PAGAMENTOS" Style="{StaticResource Overline}" />
           <TextBlock Text="Maquininha e Pix" Style="{StaticResource H1}" FontSize="28" Margin="0,4,0,0" />
           <TextBlock Style="{StaticResource Subtle}" Margin="0,4,0,0" TextWrapping="Wrap"
-                     Text="Ligue o sistema à sua conta para o QR Code do Pix aparecer na tela e o valor ir sozinho para a maquininha. Só essa parte usa internet." />
+                     Text="Com a sua conta ligada, o QR Code do Pix aparece na tela e o valor vai sozinho para a maquininha. Só isso precisa de internet." />
         </StackPanel>
       </DockPanel>
 
@@ -54,7 +54,7 @@
             <RadioButton x:Name="CardMp" Style="{StaticResource SegmentOption}" GroupName="card" Height="48" Content="Mercado Pago Point" Margin="0" Checked="OnChoice" />
           </UniformGrid>
           <TextBlock Style="{StaticResource Subtle}" FontSize="12" Margin="2,6,0,0" TextWrapping="Wrap"
-                     Text="PagBank: a cobrança de cartão pelo computador não está liberada para sistemas novos. Com PagBank, o cartão continua sendo digitado na maquininha (o Pix na tela funciona)." />
+                     Text="O PagBank ainda não libera cartão pelo computador. Com ele, o Pix aparece na tela, mas o cartão você digita na maquininha." />
 
           <!-- Mercado Pago -->
           <Border x:Name="MpPanel" Margin="0,20,0,0" Padding="18" CornerRadius="14" Background="{DynamicResource SurfaceAlt}" BorderBrush="{DynamicResource Line}" BorderThickness="1">
@@ -66,7 +66,7 @@
               <PasswordBox x:Name="MpToken" Style="{StaticResource PasswordField}" />
               <StackPanel x:Name="MpEmailPanel">
                 <TextBlock Text="E-mail para o Pix (o Mercado Pago pede um e-mail de quem paga)" Style="{StaticResource Label}" />
-                <TextBox x:Name="MpEmail" Style="{StaticResource Field}" Tag="Ex.: o e-mail da loja" />
+                <TextBox x:Name="MpEmail" Style="{StaticResource Field}" Tag="o e-mail da loja" />
               </StackPanel>
               <StackPanel x:Name="MpTerminalPanel">
                 <TextBlock Text="Qual maquininha?" Style="{StaticResource Label}" />
@@ -101,7 +101,7 @@
                 </Grid.ColumnDefinitions>
                 <StackPanel>
                   <TextBlock Text="E-mail da loja" Style="{StaticResource Label}" />
-                  <TextBox x:Name="PbEmail" Style="{StaticResource Field}" Tag="Ex.: loja@email.com" />
+                  <TextBox x:Name="PbEmail" Style="{StaticResource Field}" Tag="loja@email.com" />
                 </StackPanel>
                 <StackPanel Grid.Column="2">
                   <TextBlock Text="CPF ou CNPJ da loja" Style="{StaticResource Label}" />
@@ -117,7 +117,7 @@
             <StackPanel Orientation="Horizontal">
               <ui:SymbolIcon Symbol="LockClosed24" FontSize="16" Foreground="{DynamicResource PrimaryText}" Margin="0,0,8,0" />
               <TextBlock Foreground="{DynamicResource PrimaryText}" FontSize="12" TextWrapping="Wrap" MaxWidth="660"
-                         Text="As chaves ficam guardadas só neste computador, protegidas pelo Windows. Não mostre para ninguém." />
+                         Text="As chaves ficam só neste computador, protegidas pelo Windows. Não passe para ninguém." />
             </StackPanel>
           </Border>
         </StackPanel>

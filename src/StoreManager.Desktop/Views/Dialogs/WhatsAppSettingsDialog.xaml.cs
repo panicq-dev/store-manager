@@ -66,7 +66,7 @@ public partial class WhatsAppSettingsDialog : DialogWindow
         if (text.Length == 0) text = "0";
         if (!decimal.TryParse(text, NumberStyles.Number, CultureInfo.GetCultureInfo("pt-BR"), out var fee) || fee < 0)
         {
-            Notice("A taxa de entrega precisa ser um valor, ex.: 5,00", ok: false);
+            Notice("A taxa de entrega precisa ser um valor, tipo 5,00", ok: false);
             return false;
         }
         _wa.Open = OpenBox.IsChecked == true;

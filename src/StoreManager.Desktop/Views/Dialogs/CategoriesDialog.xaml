@@ -14,7 +14,7 @@
         <StackPanel>
           <TextBlock Text="CARDÁPIO" Style="{StaticResource Overline}" />
           <TextBlock Text="Categorias" Style="{StaticResource H1}" FontSize="28" Margin="0,4,0,0" />
-          <TextBlock Text="Separe os produtos em grupos, como Açaí, Pastéis e Bebidas." Style="{StaticResource Subtle}" Margin="0,4,0,0" />
+          <TextBlock Text="Os grupos do seu cardápio, tipo Açaí, Pastéis e Bebidas." Style="{StaticResource Subtle}" Margin="0,4,0,0" />
         </StackPanel>
       </DockPanel>
 

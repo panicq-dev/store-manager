@@ -1,6 +1,7 @@
 using System.Windows;
 using System.Windows.Input;
 using System.Windows.Media;
+using StoreManager.Desktop.Controls;
 
 namespace StoreManager.Desktop.Views.Dialogs;
 
@@ -22,6 +23,7 @@ public class DialogWindow : Window
         if (owner is not null && owner != this && owner.IsVisible) Owner = owner;
         else WindowStartupLocation = WindowStartupLocation.CenterScreen;
         Language = System.Windows.Markup.XmlLanguage.GetLanguage("pt-BR");
+        Loaded += (_, _) => { if (Content is FrameworkElement card) Motion.Rise(card, 0); };
         PreviewKeyDown += (_, e) =>
         {
             if (e.Key == Key.Escape) { DialogResult = false; }

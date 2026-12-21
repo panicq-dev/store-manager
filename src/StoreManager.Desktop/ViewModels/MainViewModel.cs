@@ -53,7 +53,7 @@ public sealed partial class MainViewModel : ObservableObject
         try { Printer.Print(sale, onlyNew, open: false); }
         catch (StoreException ex)
         {
-            Dialogs.Error($"A venda foi salva, mas o papel da cozinha não saiu. {ex.Message}\n\nDá para imprimir de novo pelo botão de imprimir na aba Pedidos.");
+            Dialogs.Error($"A venda está salva, mas o papel da cozinha não saiu. {ex.Message}\n\nVocê pode imprimir de novo em Pedidos.");
         }
     }
 
@@ -75,9 +75,9 @@ public sealed partial class MainViewModel : ObservableObject
             AutoPrint(sale);
             RefreshOpenOrders();
             if (Page == Page.Pedidos) Orders.Load();
-            Dialogs.Info("Pedido aceito!", dialog.Warning is { } w
-                ? $"O pedido #{sale.Number:000} está em Pedidos, em aberto. Mas a mensagem não chegou ao cliente: {w}"
-                : $"O cliente já foi avisado. O pedido #{sale.Number:000} está em Pedidos, em aberto.");
+            Dialogs.Info("Pedido aceito", dialog.Warning is { } w
+                ? $"O pedido #{sale.Number:000} está em Pedidos, mas a mensagem não chegou ao cliente: {w}"
+                : $"O cliente já sabe. O pedido #{sale.Number:000} está em Pedidos, esperando o pagamento.");
         }
     }
     public SellViewModel Sell { get; }
@@ -134,7 +134,7 @@ public sealed partial class MainViewModel : ObservableObject
     [RelayCommand]
     private void Logout()
     {
-        if (Sell.Lines.Count > 0 && !Dialogs.Confirm("Sair do sistema?", "O pedido que está na tela de vendas ainda não foi salvo e será perdido.", "Sair mesmo assim", danger: true))
+        if (Sell.Lines.Count > 0 && !Dialogs.Confirm("Sair agora?", "O pedido que está na tela de vendas não foi guardado e vai se perder.", "Sair mesmo assim", danger: true))
             return;
         WhatsApp.Stop();
         LogoutRequested?.Invoke();

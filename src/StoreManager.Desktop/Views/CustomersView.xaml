@@ -9,14 +9,7 @@
       <Button DockPanel.Dock="Right" Style="{StaticResource PrimaryButton}" VerticalAlignment="Bottom" Command="{Binding NewCommand}">
         <StackPanel Orientation="Horizontal"><ui:SymbolIcon Symbol="PersonAdd24" FontSize="18" Margin="0,0,8,0" /><TextBlock Text="Novo cliente" VerticalAlignment="Center" /></StackPanel>
       </Button>
-      <StackPanel>
-        <StackPanel Orientation="Horizontal">
-          <Border Style="{StaticResource OverlineDash}" />
-          <TextBlock Text="CLIENTES" Style="{StaticResource Overline}" />
-        </StackPanel>
-        <TextBlock Text="Clientes" Style="{StaticResource H1}" Margin="0,4,0,2" />
-        <TextBlock Text="Cadastre quem compra sempre e veja tudo o que cada um já comprou." Style="{StaticResource Subtle}" FontSize="15" />
-      </StackPanel>
+        <TextBlock Text="Clientes" Style="{StaticResource H1}" />
     </DockPanel>
 
     <!-- Vazio -->
@@ -26,7 +19,7 @@
       </Border>
       <TextBlock Text="Nenhum cliente ainda" Style="{StaticResource H2}" FontSize="22" HorizontalAlignment="Center" Margin="0,14,0,4" />
       <TextBlock Style="{StaticResource Subtle}" HorizontalAlignment="Center" TextAlignment="Center"
-                 Text="Clique em &quot;Novo cliente&quot;. Na tela de vendas também dá: digite o nome e toque no botão de pessoa com +." />
+                 Text="Cadastre quem compra sempre para ver o que cada um já levou." />
     </StackPanel>
 
     <Grid Visibility="{Binding Total, Converter={StaticResource Show}}">
@@ -37,7 +30,7 @@
       <!-- Lista -->
       <DockPanel>
         <Grid DockPanel.Dock="Top" Margin="0,0,0,12">
-          <TextBox Style="{StaticResource Field}" Padding="42,0,12,0" Tag="Buscar por nome ou telefone"
+          <TextBox Style="{StaticResource Field}" Padding="42,0,12,0" Tag="Nome ou telefone"
                    Text="{Binding Search, UpdateSourceTrigger=PropertyChanged, Delay=250}" />
           <ui:SymbolIcon Symbol="Search24" FontSize="18" Foreground="{DynamicResource Muted}" HorizontalAlignment="Left" Margin="14,0,0,0" IsHitTestVisible="False" />
         </Grid>
@@ -116,27 +109,27 @@
               </Border>
               <Border Background="{DynamicResource SurfaceAlt}" CornerRadius="12" Padding="14,10" Margin="0,0,10,0">
                 <StackPanel>
-                  <TextBlock Text="Gasta em média" Style="{StaticResource Subtle}" FontSize="12" />
+                  <TextBlock Text="Média por compra" Style="{StaticResource Subtle}" FontSize="12" />
                   <TextBlock Text="{Binding AverageTicket, StringFormat=C}" FontSize="22" FontWeight="Bold" Foreground="{DynamicResource Ink}" />
                 </StackPanel>
               </Border>
               <Border Background="{DynamicResource SurfaceAlt}" CornerRadius="12" Padding="14,10">
                 <StackPanel>
-                  <TextBlock Text="Mais pede" Style="{StaticResource Subtle}" FontSize="12" />
+                  <TextBlock Text="Pedido favorito" Style="{StaticResource Subtle}" FontSize="12" />
                   <TextBlock Text="{Binding Favorite}" FontSize="16" FontWeight="Bold" Foreground="{DynamicResource Ink}" TextTrimming="CharacterEllipsis" Margin="0,4,0,0" />
                 </StackPanel>
               </Border>
             </UniformGrid>
 
             <Button Style="{StaticResource PrimaryButton}" Height="50" Margin="0,16,0,0" HorizontalAlignment="Left" Padding="22,0" Command="{Binding SellCommand}">
-              <StackPanel Orientation="Horizontal"><ui:SymbolIcon Symbol="Cart24" FontSize="18" Margin="0,0,8,0" /><TextBlock Text="Nova venda para este cliente" VerticalAlignment="Center" /></StackPanel>
+              <StackPanel Orientation="Horizontal"><ui:SymbolIcon Symbol="Cart24" FontSize="18" Margin="0,0,8,0" /><TextBlock Text="Vender para este cliente" VerticalAlignment="Center" /></StackPanel>
             </Button>
 
-            <TextBlock Text="Histórico de compras" Style="{StaticResource H2}" FontSize="18" Margin="0,24,0,8" />
+            <TextBlock Text="O que já comprou" Style="{StaticResource H2}" FontSize="18" Margin="0,24,0,8" />
           </StackPanel>
 
           <Grid>
-            <TextBlock Text="Ainda não tem vendas ligadas a este cliente. Na tela de vendas, escolha o cliente antes de receber." Style="{StaticResource Subtle}"
+            <TextBlock Text="Nenhuma compra ainda. Escolha o cliente na hora da venda e ela aparece aqui." Style="{StaticResource Subtle}"
                        Margin="24,0,24,24" TextWrapping="Wrap" Visibility="{Binding History.Count, Converter={StaticResource Hide}}" />
             <ScrollViewer VerticalScrollBarVisibility="Auto" Focusable="False">
               <ItemsControl ItemsSource="{Binding History}" Focusable="False" Margin="0,0,0,12">

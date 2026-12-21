@@ -5,6 +5,7 @@
     xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
     xmlns:vm="clr-namespace:StoreManager.Desktop.ViewModels"
     xmlns:views="clr-namespace:StoreManager.Desktop.Views"
+    xmlns:c="clr-namespace:StoreManager.Desktop.Controls"
     xmlns:conv="clr-namespace:StoreManager.Desktop.Converters"
     ShutdownMode="OnExplicitShutdown">
   <Application.Resources>
@@ -24,13 +25,13 @@
       <conv:EnumIsConverter x:Key="EnumIs" />
 
       <!-- Cada tela (ViewModel) é desenhada pela sua View -->
-      <DataTemplate DataType="{x:Type vm:SellViewModel}"><views:SellView /></DataTemplate>
-      <DataTemplate DataType="{x:Type vm:OrdersViewModel}"><views:OrdersView /></DataTemplate>
-      <DataTemplate DataType="{x:Type vm:CashViewModel}"><views:CashView /></DataTemplate>
-      <DataTemplate DataType="{x:Type vm:CustomersViewModel}"><views:CustomersView /></DataTemplate>
-      <DataTemplate DataType="{x:Type vm:ProductsViewModel}"><views:ProductsView /></DataTemplate>
-      <DataTemplate DataType="{x:Type vm:SummaryViewModel}"><views:SummaryView /></DataTemplate>
-      <DataTemplate DataType="{x:Type vm:SettingsViewModel}"><views:SettingsView /></DataTemplate>
+      <DataTemplate DataType="{x:Type vm:SellViewModel}"><views:SellView c:Motion.Enter="0" /></DataTemplate>
+      <DataTemplate DataType="{x:Type vm:OrdersViewModel}"><views:OrdersView c:Motion.Enter="0" /></DataTemplate>
+      <DataTemplate DataType="{x:Type vm:CashViewModel}"><views:CashView c:Motion.Enter="0" /></DataTemplate>
+      <DataTemplate DataType="{x:Type vm:CustomersViewModel}"><views:CustomersView c:Motion.Enter="0" /></DataTemplate>
+      <DataTemplate DataType="{x:Type vm:ProductsViewModel}"><views:ProductsView c:Motion.Enter="0" /></DataTemplate>
+      <DataTemplate DataType="{x:Type vm:SummaryViewModel}"><views:SummaryView c:Motion.Enter="0" /></DataTemplate>
+      <DataTemplate DataType="{x:Type vm:SettingsViewModel}"><views:SettingsView c:Motion.Enter="0" /></DataTemplate>
     </ResourceDictionary>
   </Application.Resources>
 </Application>

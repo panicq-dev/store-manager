@@ -31,7 +31,7 @@
               <Border CornerRadius="12" Background="{DynamicResource PhotoBack}">
                 <StackPanel VerticalAlignment="Center">
                   <ui:SymbolIcon Symbol="ImageAdd24" FontSize="44" Foreground="{DynamicResource Muted}" HorizontalAlignment="Center" />
-                  <TextBlock Text="Clique para escolher uma foto" Style="{StaticResource Subtle}" HorizontalAlignment="Center" Margin="0,8,0,0" />
+                  <TextBlock Text="Escolher uma foto" Style="{StaticResource Subtle}" HorizontalAlignment="Center" Margin="0,8,0,0" />
                 </StackPanel>
               </Border>
               <Border CornerRadius="12">
@@ -49,15 +49,15 @@
               <StackPanel Orientation="Horizontal"><ui:SymbolIcon Symbol="Delete24" FontSize="16" Margin="0,0,6,0" /><TextBlock Text="Tirar" /></StackPanel>
             </Button>
           </UniformGrid>
-          <TextBlock Text="Dica: foto quadrada, de cima ou de lado, com fundo limpo." Style="{StaticResource Subtle}" FontSize="12" Margin="2,10,0,0" />
+          <TextBlock Text="Foto quadrada e com fundo limpo fica melhor." Style="{StaticResource Subtle}" FontSize="12" Margin="2,10,0,0" />
         </StackPanel>
 
         <!-- Dados -->
         <StackPanel Grid.Column="2">
           <TextBlock Text="Nome do produto" Style="{StaticResource Label}" Margin="0,0,0,6" />
-          <TextBox x:Name="NameBox" Style="{StaticResource Field}" Tag="Ex.: Açaí no copo 300 ml" />
-          <TextBlock Text="Descrição curta (aparece embaixo do nome)" Style="{StaticResource Label}" />
-          <TextBox x:Name="DescriptionBox" Style="{StaticResource Field}" Tag="Ex.: Com 2 complementos" />
+          <TextBox x:Name="NameBox" Style="{StaticResource Field}" Tag="Açaí no copo 300 ml" />
+          <TextBlock Text="Descrição curta" Style="{StaticResource Label}" />
+          <TextBox x:Name="DescriptionBox" Style="{StaticResource Field}" Tag="Com 2 complementos" />
           <Grid>
             <Grid.ColumnDefinitions>
               <ColumnDefinition Width="150" /><ColumnDefinition Width="14" /><ColumnDefinition Width="*" />
@@ -77,8 +77,8 @@
             </StackPanel>
           </Grid>
           <StackPanel Margin="0,20,0,0">
-            <CheckBox x:Name="PopularBox" Style="{StaticResource Switch}" Content="Popular (aparece primeiro, com selo)" />
-            <CheckBox x:Name="ActiveBox" Style="{StaticResource Switch}" Content="À venda (desligue para esconder da tela de vendas)" Margin="0,12,0,0" IsChecked="True" />
+            <CheckBox x:Name="PopularBox" Style="{StaticResource Switch}" Content="Popular, aparece primeiro na lista" />
+            <CheckBox x:Name="ActiveBox" Style="{StaticResource Switch}" Content="À venda" Margin="0,12,0,0" IsChecked="True" />
           </StackPanel>
           <!-- Montagem (açaí: tamanho, complementos, adicionais) -->
           <Border CornerRadius="14" BorderThickness="1" BorderBrush="{DynamicResource Line}" Background="{DynamicResource SurfaceAlt}" Padding="14" Margin="0,20,0,0">

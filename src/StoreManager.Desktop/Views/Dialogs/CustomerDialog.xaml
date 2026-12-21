@@ -18,13 +18,13 @@
       </DockPanel>
 
       <TextBlock Text="Nome" Style="{StaticResource Label}" Margin="0,0,0,6" />
-      <TextBox x:Name="NameBox" Style="{StaticResource Field}" Tag="Ex.: Ana Souza" />
-      <TextBlock Text="Telefone / WhatsApp (opcional)" Style="{StaticResource Label}" />
-      <TextBox x:Name="PhoneBox" Style="{StaticResource Field}" Tag="Ex.: (11) 99999-0000" />
-      <TextBlock Text="Endereço (opcional, ajuda no delivery)" Style="{StaticResource Label}" />
-      <TextBox x:Name="AddressBox" Style="{StaticResource Field}" Tag="Ex.: Rua das Flores, 120, ap. 3" />
-      <TextBlock Text="Observações (opcional)" Style="{StaticResource Label}" />
-      <TextBox x:Name="NotesBox" Style="{StaticResource Field}" Tag="Ex.: Gosta de açaí sem granola" />
+      <TextBox x:Name="NameBox" Style="{StaticResource Field}" Tag="Ana Souza" />
+      <TextBlock Text="Telefone ou WhatsApp" Style="{StaticResource Label}" />
+      <TextBox x:Name="PhoneBox" Style="{StaticResource Field}" Tag="(11) 99999-0000" />
+      <TextBlock Text="Endereço para entrega" Style="{StaticResource Label}" />
+      <TextBox x:Name="AddressBox" Style="{StaticResource Field}" Tag="Rua das Flores, 120, ap. 3" />
+      <TextBlock Text="Observações" Style="{StaticResource Label}" />
+      <TextBox x:Name="NotesBox" Style="{StaticResource Field}" Tag="Gosta de açaí sem granola" />
 
       <Border x:Name="ErrorBox" Style="{StaticResource Toast}" Background="{DynamicResource DangerSoft}" BorderBrush="{DynamicResource Danger}"
               Margin="0,16,0,0" Visibility="Collapsed">

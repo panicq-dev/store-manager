@@ -14,7 +14,7 @@
         <StackPanel Margin="0,0,24,0">
           <TextBlock Text="PAPEL DA COZINHA" Style="{StaticResource Overline}" />
           <TextBlock Text="Como fica o papel" Style="{StaticResource H1}" FontSize="24" Margin="0,4,0,0" />
-          <TextBlock Text="Exemplo no tamanho real do papel escolhido." Style="{StaticResource Subtle}" Margin="0,4,0,0" />
+          <TextBlock Text="No tamanho real do papel que você escolheu." Style="{StaticResource Subtle}" Margin="0,4,0,0" />
         </StackPanel>
       </DockPanel>
       <Button DockPanel.Dock="Bottom" Style="{StaticResource PrimaryButton}" Content="Fechar" HorizontalAlignment="Right" MinWidth="120" Margin="0,16,0,0" Click="OnClose" />

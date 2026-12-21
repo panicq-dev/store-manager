@@ -3,6 +3,7 @@
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
+    xmlns:c="clr-namespace:StoreManager.Desktop.Controls"
     x:Name="Root">
   <Grid>
     <Grid.ColumnDefinitions>
@@ -15,77 +16,22 @@
     <DockPanel Grid.Column="0">
       <!-- Cabeçalho -->
       <DockPanel DockPanel.Dock="Top" Margin="0,0,0,18">
-        <Button DockPanel.Dock="Right" Style="{StaticResource BaseButton}" VerticalAlignment="Bottom" Command="{Binding OpenOrdersCommand}"
-                ToolTip="Pedidos guardados para continuar depois">
+        <Button DockPanel.Dock="Right" Style="{StaticResource BaseButton}" VerticalAlignment="Center" Command="{Binding OpenOrdersCommand}"
+                ToolTip="Comandas e pedidos que ainda não foram pagos">
           <StackPanel Orientation="Horizontal">
             <ui:SymbolIcon Symbol="Clock24" FontSize="18" Margin="0,0,8,0" />
             <TextBlock Text="Pedidos em aberto" VerticalAlignment="Center" />
-            <Border Style="{StaticResource Pill}" Margin="10,0,0,0">
+            <Border Style="{StaticResource Pill}" Margin="10,0,0,0" c:Motion.Pulse="{Binding DataContext.OpenOrders, RelativeSource={RelativeSource AncestorType=Window}}">
               <TextBlock Text="{Binding DataContext.OpenOrders, RelativeSource={RelativeSource AncestorType=Window}}" FontSize="12" FontWeight="Bold"
                          Foreground="{DynamicResource PrimaryText}" />
             </Border>
           </StackPanel>
         </Button>
-        <StackPanel>
-          <StackPanel Orientation="Horizontal">
-            <Border Style="{StaticResource OverlineDash}" />
-            <TextBlock Text="VENDAS" Style="{StaticResource Overline}" />
-          </StackPanel>
-          <TextBlock Text="Nova venda" Style="{StaticResource H1}" Margin="0,4,0,2" />
-          <TextBlock Text="Escolha o tipo, toque nos produtos e receba o pagamento." Style="{StaticResource Subtle}" FontSize="15" />
-        </StackPanel>
-      </DockPanel>
-
-      <!-- Aviso de venda concluída -->
-      <Border DockPanel.Dock="Top" Style="{StaticResource Toast}" Margin="0,0,0,14"
-              Visibility="{Binding Toast, Converter={StaticResource Show}}">
-        <StackPanel Orientation="Horizontal">
-          <ui:SymbolIcon Symbol="CheckmarkCircle24" FontSize="22" Foreground="{DynamicResource Success}" Margin="0,0,10,0" />
-          <TextBlock Text="{Binding Toast}" FontSize="15" FontWeight="SemiBold" Foreground="{DynamicResource Ink}" VerticalAlignment="Center" />
-        </StackPanel>
-      </Border>
-
-      <!-- 01 Tipo de pedido -->
-      <Border DockPanel.Dock="Top" Style="{StaticResource Card}" Margin="0,0,0,22">
-        <StackPanel>
-          <StackPanel Orientation="Horizontal" Margin="0,0,0,14">
-            <Border Style="{StaticResource StepBadge}"><TextBlock Text="01" Style="{StaticResource StepBadgeText}" /></Border>
-            <TextBlock Text="Tipo de pedido" Style="{StaticResource H2}" FontSize="16" VerticalAlignment="Center" />
-          </StackPanel>
-          <UniformGrid Columns="4">
-            <RadioButton Style="{StaticResource SegmentOption}" GroupName="type"
-                         IsChecked="{Binding Type, Converter={StaticResource EnumIs}, ConverterParameter=Balcao}">
-              <StackPanel Orientation="Horizontal"><ui:SymbolIcon Symbol="BuildingShop24" FontSize="18" Margin="0,0,8,0" /><TextBlock Text="Balcão" VerticalAlignment="Center" /></StackPanel>
-            </RadioButton>
-            <RadioButton Style="{StaticResource SegmentOption}" GroupName="type"
-                         IsChecked="{Binding Type, Converter={StaticResource EnumIs}, ConverterParameter=Mesa}">
-              <StackPanel Orientation="Horizontal"><ui:SymbolIcon Symbol="TableSimple24" FontSize="18" Margin="0,0,8,0" /><TextBlock Text="Mesa" VerticalAlignment="Center" /></StackPanel>
-            </RadioButton>
-            <RadioButton Style="{StaticResource SegmentOption}" GroupName="type"
-                         IsChecked="{Binding Type, Converter={StaticResource EnumIs}, ConverterParameter=Delivery}">
-              <StackPanel Orientation="Horizontal"><ui:SymbolIcon Symbol="VehicleTruckProfile24" FontSize="18" Margin="0,0,8,0" /><TextBlock Text="Delivery" VerticalAlignment="Center" /></StackPanel>
-            </RadioButton>
-            <RadioButton Style="{StaticResource SegmentOption}" GroupName="type" Margin="0"
-                         IsChecked="{Binding Type, Converter={StaticResource EnumIs}, ConverterParameter=Retirada}">
-              <StackPanel Orientation="Horizontal"><ui:SymbolIcon Symbol="ShoppingBag24" FontSize="18" Margin="0,0,8,0" /><TextBlock Text="Retirada" VerticalAlignment="Center" /></StackPanel>
-            </RadioButton>
-          </UniformGrid>
-        </StackPanel>
-      </Border>
-
-      <!-- 02 Produtos -->
-      <DockPanel DockPanel.Dock="Top" Margin="0,0,0,12">
-        <TextBlock DockPanel.Dock="Right" Style="{StaticResource Subtle}" VerticalAlignment="Center">
-          <Run Text="{Binding Visible.Count, Mode=OneWay}" /><Run Text=" produtos" />
-        </TextBlock>
-        <StackPanel Orientation="Horizontal">
-          <Border Style="{StaticResource StepBadge}"><TextBlock Text="02" Style="{StaticResource StepBadgeText}" /></Border>
-          <TextBlock Text="Produtos" Style="{StaticResource H2}" VerticalAlignment="Center" />
-        </StackPanel>
+        <TextBlock Text="Nova venda" Style="{StaticResource H1}" />
       </DockPanel>
 
       <Grid DockPanel.Dock="Top" Margin="0,0,0,12">
-        <TextBox x:Name="SearchBox" Style="{StaticResource Field}" Padding="42,0,50,0" Tag="Buscar produto pelo nome"
+        <TextBox x:Name="SearchBox" Style="{StaticResource Field}" Padding="42,0,50,0" Tag="Buscar produto"
                  Text="{Binding Search, UpdateSourceTrigger=PropertyChanged}">
           <TextBox.InputBindings>
             <KeyBinding Key="Enter" Command="{Binding AddFirstMatchCommand}" />
@@ -108,8 +54,8 @@
         <!-- Sem produtos cadastrados -->
         <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center" Visibility="{Binding HasProducts, Converter={StaticResource Hide}}">
           <ui:SymbolIcon Symbol="Food24" FontSize="48" Foreground="{DynamicResource Muted}" HorizontalAlignment="Center" />
-          <TextBlock Text="Nenhum produto cadastrado ainda" Style="{StaticResource H2}" HorizontalAlignment="Center" Margin="0,10,0,4" />
-          <TextBlock Text="Vá em Produtos, no menu à esquerda, para cadastrar." Style="{StaticResource Subtle}" HorizontalAlignment="Center" />
+          <TextBlock Text="Seu cardápio está vazio" Style="{StaticResource H2}" HorizontalAlignment="Center" Margin="0,10,0,4" />
+          <TextBlock Text="Cadastre o primeiro em Produtos, no menu ao lado." Style="{StaticResource Subtle}" HorizontalAlignment="Center" />
         </StackPanel>
 
         <ScrollViewer VerticalScrollBarVisibility="Auto" Focusable="False">
@@ -119,10 +65,10 @@
             </ItemsControl.ItemsPanel>
             <ItemsControl.ItemTemplate>
               <DataTemplate>
-                <Button Style="{StaticResource ProductCard}" Command="{Binding DataContext.AddCommand, ElementName=Root}" CommandParameter="{Binding}"
-                        ToolTip="Clique para adicionar ao pedido">
+                <Button Style="{StaticResource ProductCard}" Width="172" c:Motion.Stagger="True" Click="OnProductClick" Command="{Binding DataContext.AddCommand, ElementName=Root}" CommandParameter="{Binding}"
+                        ToolTip="{Binding Name}">
                   <StackPanel>
-                    <Grid Height="132">
+                    <Grid Height="108">
                       <Border CornerRadius="12" Background="{DynamicResource PhotoBack}">
                         <ui:SymbolIcon Symbol="Food24" FontSize="40" Foreground="{DynamicResource Muted}" Opacity="0.6" />
                       </Border>
@@ -142,12 +88,12 @@
                               HorizontalAlignment="Right" VerticalAlignment="Bottom" Visibility="{Binding HasOptions, Converter={StaticResource Show}}">
                         <StackPanel Orientation="Horizontal">
                           <ui:SymbolIcon Symbol="Options24" FontSize="12" Margin="0,0,4,0" Foreground="{DynamicResource OnPrimary}" />
-                          <TextBlock Text="Monte o seu" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource OnPrimary}" />
+                          <TextBlock Text="Montar" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource OnPrimary}" />
                         </StackPanel>
                       </Border>
                     </Grid>
-                    <TextBlock Text="{Binding Name}" FontSize="15" FontWeight="Bold" Foreground="{DynamicResource Ink}" Margin="4,12,4,0"
-                               TextTrimming="CharacterEllipsis" />
+                    <TextBlock Text="{Binding Name}" FontSize="14" FontWeight="Bold" Foreground="{DynamicResource Ink}" Margin="4,10,4,0"
+                               Height="38" TextWrapping="Wrap" TextTrimming="CharacterEllipsis" />
                     <TextBlock Text="{Binding Description}" Style="{StaticResource Subtle}" FontSize="13" Margin="4,2,4,0" TextTrimming="CharacterEllipsis"
                                TextWrapping="NoWrap" />
                     <DockPanel Margin="4,10,0,2">
@@ -162,25 +108,35 @@
             </ItemsControl.ItemTemplate>
           </ItemsControl>
         </ScrollViewer>
+
+        <!-- Aviso de venda concluída: por cima, sem empurrar os produtos -->
+        <Border Style="{StaticResource Toast}" Margin="0,0,14,14" VerticalAlignment="Bottom" HorizontalAlignment="Center" c:Motion.Enter="0"
+              Visibility="{Binding Toast, Converter={StaticResource Show}}">
+        <StackPanel Orientation="Horizontal">
+          <ui:SymbolIcon Symbol="CheckmarkCircle24" FontSize="22" Foreground="{DynamicResource Success}" Margin="0,0,10,0" />
+          <TextBlock Text="{Binding Toast}" FontSize="15" FontWeight="SemiBold" Foreground="{DynamicResource Ink}" VerticalAlignment="Center" />
+        </StackPanel>
+      </Border>
       </Grid>
     </DockPanel>
 
     <!-- ================= Direita: pedido atual ================= -->
     <Border Grid.Column="2" Style="{StaticResource Card}" Padding="0">
       <DockPanel>
-        <!-- Cabeçalho do pedido -->
-        <Border DockPanel.Dock="Top" Padding="22,20" BorderBrush="{DynamicResource Line}" BorderThickness="0,0,0,1">
+        <!-- Cabeçalho do pedido: tipo e cliente -->
+        <Border DockPanel.Dock="Top" Padding="20,18,20,14" BorderBrush="{DynamicResource Line}" BorderThickness="0,0,0,1">
+          <StackPanel>
           <DockPanel>
             <Button DockPanel.Dock="Right" Style="{StaticResource IconButton}" Width="36" Height="36" Margin="8,0,0,0" Command="{Binding ClearCommand}"
                     ToolTip="Limpar o pedido" Foreground="{DynamicResource Muted}" VerticalAlignment="Center">
               <ui:SymbolIcon Symbol="Delete24" FontSize="16" />
             </Button>
-            <Border DockPanel.Dock="Right" Style="{StaticResource Pill}" VerticalAlignment="Center">
+            <Border DockPanel.Dock="Right" Style="{StaticResource Pill}" VerticalAlignment="Center" c:Motion.Pulse="{Binding ItemCount}">
               <TextBlock FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource PrimaryText}">
-                <Run Text="{Binding ItemCount, Mode=OneWay}" /><Run Text=" item(s)" />
+                <Run Text="{Binding ItemCount, Mode=OneWay}" /><Run Text="{Binding ItemWord, Mode=OneWay}" />
               </TextBlock>
             </Border>
-            <Border Width="46" Height="46" CornerRadius="12" Background="{DynamicResource PrimarySoft}" Margin="0,0,12,0">
+            <Border x:Name="CartIcon" Width="46" Height="46" CornerRadius="12" Background="{DynamicResource PrimarySoft}" Margin="0,0,12,0">
               <ui:SymbolIcon Symbol="Receipt24" FontSize="22" Foreground="{DynamicResource PrimaryText}" />
             </Border>
             <StackPanel VerticalAlignment="Center">
@@ -188,13 +144,27 @@
               <TextBlock Text="{Binding OrderSubtitle}" Style="{StaticResource Subtle}" TextTrimming="CharacterEllipsis" TextWrapping="NoWrap" />
             </StackPanel>
           </DockPanel>
-        </Border>
-
-        <!-- Rodapé: cliente, totais e botões -->
-        <StackPanel DockPanel.Dock="Bottom">
-          <StackPanel Margin="22,0,22,14">
+          <UniformGrid Columns="4" Margin="0,16,0,0">
+            <RadioButton Style="{StaticResource SegmentOption}" Padding="4,0" GroupName="type" Height="42" FontSize="13" Margin="0,0,6,0"
+                         IsChecked="{Binding Type, Converter={StaticResource EnumIs}, ConverterParameter=Balcao}">
+              <StackPanel Orientation="Horizontal"><ui:SymbolIcon Symbol="BuildingShop24" FontSize="16" Margin="0,0,5,0" /><TextBlock Text="Balcão" VerticalAlignment="Center" /></StackPanel>
+            </RadioButton>
+            <RadioButton Style="{StaticResource SegmentOption}" Padding="4,0" GroupName="type" Height="42" FontSize="13" Margin="0,0,6,0"
+                         IsChecked="{Binding Type, Converter={StaticResource EnumIs}, ConverterParameter=Mesa}">
+              <StackPanel Orientation="Horizontal"><ui:SymbolIcon Symbol="TableSimple24" FontSize="16" Margin="0,0,5,0" /><TextBlock Text="Mesa" VerticalAlignment="Center" /></StackPanel>
+            </RadioButton>
+            <RadioButton Style="{StaticResource SegmentOption}" Padding="4,0" GroupName="type" Height="42" FontSize="13" Margin="0,0,6,0"
+                         IsChecked="{Binding Type, Converter={StaticResource EnumIs}, ConverterParameter=Delivery}">
+              <StackPanel Orientation="Horizontal"><ui:SymbolIcon Symbol="VehicleTruckProfile24" FontSize="16" Margin="0,0,5,0" /><TextBlock Text="Delivery" VerticalAlignment="Center" /></StackPanel>
+            </RadioButton>
+            <RadioButton Style="{StaticResource SegmentOption}" Padding="4,0" GroupName="type" Height="42" FontSize="13" Margin="0"
+                         IsChecked="{Binding Type, Converter={StaticResource EnumIs}, ConverterParameter=Retirada}">
+              <StackPanel Orientation="Horizontal"><ui:SymbolIcon Symbol="ShoppingBag24" FontSize="16" Margin="0,0,5,0" /><TextBlock Text="Retirada" VerticalAlignment="Center" /></StackPanel>
+            </RadioButton>
+          </UniformGrid>
+          <StackPanel Margin="0,10,0,0">
             <!-- Cliente cadastrado ligado ao pedido -->
-            <Border CornerRadius="12" Padding="12,8" Background="{DynamicResource PrimarySoft}"
+            <Border CornerRadius="12" Padding="12,8" Background="{DynamicResource PrimarySoft}" c:Motion.Enter="0"
                     Visibility="{Binding LinkedCustomer, Converter={StaticResource Show}}">
               <DockPanel>
                 <Button DockPanel.Dock="Right" Style="{StaticResource IconButton}" Width="32" Height="32" Command="{Binding UnlinkCustomerCommand}"
@@ -206,7 +176,7 @@
                 </Border>
                 <StackPanel VerticalAlignment="Center">
                   <TextBlock Text="{Binding LinkedCustomer.Name}" FontWeight="Bold" Foreground="{DynamicResource PrimaryText}" TextTrimming="CharacterEllipsis" />
-                  <TextBlock Text="Vai para o histórico do cliente" FontSize="12" Foreground="{DynamicResource PrimaryText}" Opacity="0.8" TextTrimming="CharacterEllipsis" />
+                  <TextBlock Text="Esta compra fica no histórico" FontSize="12" Foreground="{DynamicResource PrimaryText}" Opacity="0.8" TextTrimming="CharacterEllipsis" />
                 </StackPanel>
               </DockPanel>
             </Border>
@@ -215,7 +185,7 @@
             <StackPanel Visibility="{Binding LinkedCustomer, Converter={StaticResource Hide}}">
               <DockPanel>
                 <Button DockPanel.Dock="Right" Style="{StaticResource IconButton}" Width="46" Height="46" Margin="8,0,0,0"
-                        Command="{Binding RegisterCustomerCommand}" ToolTip="Cadastrar este cliente (a venda fica no histórico dele)">
+                        Command="{Binding RegisterCustomerCommand}" ToolTip="Cadastrar este cliente">
                   <ui:SymbolIcon Symbol="PersonAdd24" FontSize="18" />
                 </Button>
                 <Grid>
@@ -227,7 +197,7 @@
               <ItemsControl ItemsSource="{Binding Suggestions}" Focusable="False" Margin="0,6,0,0">
                 <ItemsControl.ItemTemplate>
                   <DataTemplate>
-                    <Button Style="{StaticResource BaseButton}" Height="40" Margin="0,0,0,4" HorizontalContentAlignment="Stretch" Padding="10,0"
+                    <Button Style="{StaticResource BaseButton}" c:Motion.Stagger="True" Height="40" Margin="0,0,0,4" HorizontalContentAlignment="Stretch" Padding="10,0"
                             Command="{Binding DataContext.LinkCustomerCommand, ElementName=Root}" CommandParameter="{Binding}"
                             ToolTip="Usar este cliente cadastrado">
                       <DockPanel>
@@ -243,15 +213,20 @@
               </ItemsControl>
             </StackPanel>
           </StackPanel>
-          <Border Padding="22,16,22,20" BorderBrush="{DynamicResource Line}" BorderThickness="0,1,0,0" Background="{DynamicResource SurfaceAlt}" CornerRadius="0,0,18,18">
+          </StackPanel>
+        </Border>
+
+        <!-- Rodapé: totais e botões -->
+        <StackPanel DockPanel.Dock="Bottom">
+          <Border Padding="20,12,20,18" BorderBrush="{DynamicResource Line}" BorderThickness="0,1,0,0" Background="{DynamicResource SurfaceAlt}" CornerRadius="0,0,18,18">
             <StackPanel>
-              <DockPanel>
+              <DockPanel Visibility="{Binding Discount, Converter={StaticResource Show}}" c:Motion.Enter="0" Margin="0,0,0,4">
                 <TextBlock DockPanel.Dock="Right" Text="{Binding Subtotal, StringFormat=C}" Style="{StaticResource Subtle}" />
-                <TextBlock Text="Subtotal" Style="{StaticResource Subtle}" />
+                <TextBlock Text="Soma dos itens" Style="{StaticResource Subtle}" />
               </DockPanel>
-              <DockPanel Margin="0,6,0,0">
+              <DockPanel>
                 <TextBlock DockPanel.Dock="Right" Text="{Binding Discount, StringFormat=- {0:C}}" Foreground="{DynamicResource Danger}"
-                           Visibility="{Binding Discount, Converter={StaticResource Show}}" VerticalAlignment="Center" />
+                           Visibility="{Binding Discount, Converter={StaticResource Show}}" VerticalAlignment="Center" c:Motion.Pulse="{Binding Discount}" />
                 <Button Style="{StaticResource GhostButton}" Height="28" Padding="0" HorizontalAlignment="Left" Command="{Binding SetDiscountCommand}"
                         HorizontalContentAlignment="Left">
                   <StackPanel Orientation="Horizontal">
@@ -260,33 +235,32 @@
                   </StackPanel>
                 </Button>
               </DockPanel>
-              <Border Height="1" Background="{DynamicResource Line}" Margin="0,10" />
-              <DockPanel Margin="0,0,0,16">
-                <TextBlock DockPanel.Dock="Right" Text="{Binding Total, StringFormat=C}" FontFamily="{StaticResource DisplayFont}" FontSize="30" FontWeight="Bold"
+              <DockPanel Margin="0,4,0,12">
+                <TextBlock DockPanel.Dock="Right" c:Motion.Money="{Binding Total}" FontFamily="{StaticResource DisplayFont}" FontSize="34" FontWeight="Bold"
                            Foreground="{DynamicResource Ink}" />
-                <TextBlock Text="Total a receber" FontSize="16" FontWeight="SemiBold" Foreground="{DynamicResource Ink}" VerticalAlignment="Center" />
+                <TextBlock Text="Total" FontSize="18" FontWeight="SemiBold" Foreground="{DynamicResource Ink}" VerticalAlignment="Center" />
               </DockPanel>
               <Button Style="{StaticResource PrimaryButton}" Height="54" FontSize="16" HorizontalContentAlignment="Stretch" Command="{Binding PayCommand}">
                 <DockPanel>
                   <ui:SymbolIcon DockPanel.Dock="Right" Symbol="ArrowRight24" FontSize="20" />
                   <StackPanel Orientation="Horizontal">
                     <ui:SymbolIcon Symbol="Money24" FontSize="20" Margin="0,0,10,0" />
-                    <TextBlock Text="Receber pagamento" VerticalAlignment="Center" />
+                    <TextBlock Text="Receber" VerticalAlignment="Center" />
                   </StackPanel>
                 </DockPanel>
               </Button>
               <UniformGrid Columns="2" Margin="0,8,0,0">
                 <Button Style="{StaticResource BaseButton}" Margin="0,0,6,0" Command="{Binding SendToTabCommand}"
-                        ToolTip="Lança os itens numa comanda (ex.: cliente que vai pedindo e paga no fim)">
+                        ToolTip="Para quem vai pedindo e paga no fim">
                   <StackPanel Orientation="Horizontal">
                     <ui:SymbolIcon Symbol="Receipt24" FontSize="16" Margin="0,0,6,0" />
                     <TextBlock Text="{Binding TabButtonText}" TextTrimming="CharacterEllipsis" />
                   </StackPanel>
                 </Button>
-                <Button Style="{StaticResource GhostButton}" Command="{Binding SaveForLaterCommand}" ToolTip="Guarda o pedido em Pedidos (ex.: mesa que vai pedir mais)">
+                <Button Style="{StaticResource GhostButton}" Command="{Binding SaveForLaterCommand}" ToolTip="Fica guardado em Pedidos até você voltar">
                   <StackPanel Orientation="Horizontal">
                     <ui:SymbolIcon Symbol="Clock24" FontSize="16" Margin="0,0,6,0" />
-                    <TextBlock Text="Salvar para depois" />
+                    <TextBlock Text="Guardar" />
                   </StackPanel>
                 </Button>
               </UniformGrid>
@@ -296,18 +270,18 @@
 
         <!-- Itens -->
         <Grid>
-          <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center" Margin="30" Visibility="{Binding Lines.Count, Converter={StaticResource Hide}}">
+          <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center" Margin="30" c:Motion.Enter="0" Visibility="{Binding Lines.Count, Converter={StaticResource Hide}}">
             <Border Width="64" Height="64" CornerRadius="32" Background="{DynamicResource PrimarySoft}" HorizontalAlignment="Center">
               <ui:SymbolIcon Symbol="Cart24" FontSize="28" Foreground="{DynamicResource PrimaryText}" />
             </Border>
-            <TextBlock Text="Pedido vazio" Style="{StaticResource H2}" HorizontalAlignment="Center" Margin="0,12,0,4" />
-            <TextBlock Text="Toque em um produto à esquerda para adicionar." Style="{StaticResource Subtle}" TextAlignment="Center" />
+            <TextBlock Text="Nada no pedido ainda" Style="{StaticResource H2}" HorizontalAlignment="Center" Margin="0,12,0,4" />
+            <TextBlock Text="Toque nos produtos para ir somando aqui." Style="{StaticResource Subtle}" TextAlignment="Center" />
           </StackPanel>
           <ScrollViewer VerticalScrollBarVisibility="Auto" Focusable="False">
-            <ItemsControl ItemsSource="{Binding Lines}" Margin="22,14,22,8" Focusable="False">
+            <ItemsControl ItemsSource="{Binding Lines}" Margin="20,14,20,4" Focusable="False">
               <ItemsControl.ItemTemplate>
                 <DataTemplate>
-                  <Grid Margin="0,0,0,12">
+                  <Grid Margin="0,0,0,12" c:Motion.Enter="0">
                     <Grid.ColumnDefinitions>
                       <ColumnDefinition Width="52" />
                       <ColumnDefinition Width="*" />
@@ -339,24 +313,24 @@
                                 Command="{Binding DataContext.DecrementCommand, ElementName=Root}" CommandParameter="{Binding}">
                           <ui:SymbolIcon Symbol="Subtract24" FontSize="16" />
                         </Button>
-                        <TextBlock Text="{Binding Quantity}" FontSize="16" FontWeight="Bold" Foreground="{DynamicResource Ink}" MinWidth="36"
+                        <TextBlock Text="{Binding Quantity}" FontSize="16" FontWeight="Bold" Foreground="{DynamicResource Ink}" MinWidth="36" c:Motion.Pulse="{Binding Quantity}"
                                    TextAlignment="Center" VerticalAlignment="Center" />
                         <Button Style="{StaticResource IconButton}" Width="32" Height="32" ToolTip="Mais um"
                                 Command="{Binding DataContext.IncrementCommand, ElementName=Root}" CommandParameter="{Binding}">
                           <ui:SymbolIcon Symbol="Add24" FontSize="16" />
                         </Button>
-                        <Button Style="{StaticResource GhostButton}" Height="32" Padding="8,0" Margin="6,0,0,0" ToolTip="Escrever uma observação (ex.: sem cebola)"
+                        <Button Style="{StaticResource GhostButton}" Height="32" Padding="8,0" Margin="6,0,0,0" ToolTip="Anotar algo, tipo sem cebola"
                                 Command="{Binding DataContext.EditNoteCommand, ElementName=Root}" CommandParameter="{Binding}">
                           <StackPanel Orientation="Horizontal">
                             <ui:SymbolIcon Symbol="Note24" FontSize="15" Foreground="{DynamicResource PrimaryText}" Margin="0,0,4,0" />
-                            <TextBlock Text="Obs." FontSize="13" Foreground="{DynamicResource PrimaryText}" />
+                            <TextBlock Text="Anotar" FontSize="13" Foreground="{DynamicResource PrimaryText}" />
                           </StackPanel>
                         </Button>
                       </StackPanel>
                     </StackPanel>
                     <StackPanel Grid.Column="2">
-                      <TextBlock Text="{Binding Total, StringFormat=C}" Style="{StaticResource Money}" FontSize="15" HorizontalAlignment="Right" />
-                      <TextBlock Text="{Binding UnitPrice, StringFormat={}{0:C} un.}" Style="{StaticResource Subtle}" FontSize="12" HorizontalAlignment="Right" />
+                      <TextBlock c:Motion.Money="{Binding Total}" Style="{StaticResource Money}" FontSize="15" HorizontalAlignment="Right" />
+                      <TextBlock Text="{Binding UnitPrice, StringFormat={}{0:C} cada}" Style="{StaticResource Subtle}" FontSize="12" HorizontalAlignment="Right" />
                     </StackPanel>
                   </Grid>
                 </DataTemplate>
@@ -366,5 +340,8 @@
         </Grid>
       </DockPanel>
     </Border>
+
+    <!-- Bolinha que voa do produto até o pedido -->
+    <Canvas x:Name="FlyLayer" Grid.ColumnSpan="3" IsHitTestVisible="False" />
   </Grid>
 </UserControl>

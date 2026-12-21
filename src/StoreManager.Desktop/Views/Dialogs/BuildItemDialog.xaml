@@ -38,7 +38,7 @@
         <StackPanel>
           <TextBlock x:Name="SummaryText" Style="{StaticResource Body}" FontWeight="SemiBold" TextWrapping="Wrap" Margin="0,0,0,10" />
           <Grid>
-            <TextBox x:Name="NotesBox" Style="{StaticResource Field}" Padding="40,0,12,0" Margin="0" Tag="Observação (opcional). Ex.: sem açúcar, granola separada" />
+            <TextBox x:Name="NotesBox" Style="{StaticResource Field}" Padding="40,0,12,0" Margin="0" Tag="Algum pedido especial? Sem açúcar, granola separada..." />
             <ui:SymbolIcon Symbol="Note24" FontSize="18" Foreground="{DynamicResource Muted}" HorizontalAlignment="Left" Margin="13,0,0,0" IsHitTestVisible="False" />
           </Grid>
           <Border x:Name="ErrorBox" Style="{StaticResource Toast}" Background="{DynamicResource DangerSoft}" BorderBrush="{DynamicResource Danger}"

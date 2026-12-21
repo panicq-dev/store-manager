@@ -15,9 +15,6 @@ public sealed partial class SettingsViewModel(StoreService store, Session sessio
 {
     public ThemeService Theme => theme;
     public bool IsAdmin => session.IsAdmin;
-    public string Subtitle => IsAdmin
-        ? "Nome da loja, maquininha e Pix, usuários e cópia de segurança. O modo escuro fica no botão da lua."
-        : "Aparência do sistema. O resto quem mexe é o administrador.";
     public string DataFolder => AppPaths.Folder;
 
     public ObservableCollection<User> Users { get; } = [];
@@ -72,9 +69,9 @@ public sealed partial class SettingsViewModel(StoreService store, Session sessio
         try
         {
             main.Printer.PrintTest();
-            Dialogs.Info("Teste enviado", main.Printer.UsesPdf
-                ? $"PDF salvo em {KitchenPrinter.PdfFolder}."
-                : "Confira o papel na impressora. Se saiu cortado dos lados, troque a largura do papel.");
+            Dialogs.Info("Teste feito", main.Printer.UsesPdf
+                ? $"O PDF está em {KitchenPrinter.PdfFolder}."
+                : "Veja se o papel saiu direito. Se cortou dos lados, troque a largura.");
         }
         catch (StoreException ex) { Dialogs.Error(ex.Message); }
     }
@@ -83,9 +80,9 @@ public sealed partial class SettingsViewModel(StoreService store, Session sessio
     {
         var wa = main.WhatsApp;
         WhatsAppSummary = !wa.Connected
-            ? "Desligado. O cliente pede pela conversa e o pedido aparece aqui com som."
-            : wa.Problem is { } p ? $"Número {wa.Number} · Problema: {p}"
-            : $"Número {wa.Number} · {(wa.Open ? "recebendo pedidos" : "loja fechada no robô")} · {(wa.Delivery ? $"entrega {wa.Fee:C}" : "só retirada")}";
+            ? "Desligado. Quando ligar, o cliente pede pela conversa e o Vendaí toca um som aqui."
+            : wa.Problem is { } p ? $"Número {wa.Number} com problema: {p}"
+            : $"{(wa.Open ? "Recebendo pedidos" : "Fechado para pedidos")} no {wa.Number}, {(wa.Delivery ? $"com entrega a {wa.Fee:C}" : "só para retirada")}.";
     }
 
     [RelayCommand]
@@ -102,7 +99,7 @@ public sealed partial class SettingsViewModel(StoreService store, Session sessio
     [ObservableProperty] private string _userPassword = string.Empty;
     [ObservableProperty] private bool _userIsAdmin;
     [ObservableProperty] private bool _userActive = true;
-    [ObservableProperty] private string _userFormTitle = "Novo usuário";
+    [ObservableProperty] private string _userFormTitle = "Nova pessoa";
 
     public void Load()
     {
@@ -116,8 +113,11 @@ public sealed partial class SettingsViewModel(StoreService store, Session sessio
         NewUser();
     }
 
+    public string PasswordHint => SelectedUser is null ? "Pelo menos 4 caracteres" : "Em branco, continua a mesma";
+
     partial void OnSelectedUserChanged(User? value)
     {
+        OnPropertyChanged(nameof(PasswordHint));
         if (value is null) return;
         UserFormTitle = $"Editar {value.Name}";
         UserName = value.Name;
@@ -132,14 +132,14 @@ public sealed partial class SettingsViewModel(StoreService store, Session sessio
         var p = main.Payments.Load();
         var pix = p.Pix switch
         {
-            Core.Services.Payments.PixProviderKind.MercadoPago => "Pix na tela pelo Mercado Pago",
-            Core.Services.Payments.PixProviderKind.PagBank => "Pix na tela pelo PagBank",
-            _ => "Pix sem integração"
+            Core.Services.Payments.PixProviderKind.MercadoPago => "Pix com QR Code pelo Mercado Pago",
+            Core.Services.Payments.PixProviderKind.PagBank => "Pix com QR Code pelo PagBank",
+            _ => "Pix pela chave da loja"
         };
         var card = p.Card == Core.Services.Payments.CardProviderKind.MercadoPago
-            ? "cartão vai sozinho para a maquininha Point"
-            : "cartão digitado na maquininha";
-        PaymentSummary = $"{pix} · {card}";
+            ? "o valor do cartão vai sozinho para a maquininha"
+            : "o cartão você digita na maquininha";
+        PaymentSummary = $"{pix}; {card}.";
     }
 
     [ObservableProperty] private string _licenseSummary = string.Empty;
@@ -149,8 +149,8 @@ public sealed partial class SettingsViewModel(StoreService store, Session sessio
     private void LoadLicense()
     {
         var info = new LicenseService(store).Current();
-        LicenseSummary = !LicenseService.Enabled ? "Versão de desenvolvimento: sem licença."
-            : info.Ok ? $"Ativa até {info.Expires:dd/MM/yyyy}" + (info.Customer is { Length: > 0 } c ? $" · {c}" : "")
+        LicenseSummary = !LicenseService.Enabled ? "Versão de desenvolvimento, sem licença."
+            : info.Ok ? $"Ativa até {info.Expires:dd/MM/yyyy}" + (info.Customer is { Length: > 0 } c ? $" para {c}" : "")
             : Core.Services.License.Explain(info);
     }
 
@@ -162,7 +162,7 @@ public sealed partial class SettingsViewModel(StoreService store, Session sessio
         if (new Views.Dialogs.ActivationWindow(license, license.Current(), renewing: true).ShowDialog() != true) return;
         LoadLicense();
         main.LicenseNotice = App.LicenseNotice(license.Current());
-        Dialogs.Info("Pronto!", $"Código ativado. {LicenseSummary}.");
+        Dialogs.Info("Licença renovada", $"{LicenseSummary}.");
     }
 
     [RelayCommand]
@@ -171,24 +171,24 @@ public sealed partial class SettingsViewModel(StoreService store, Session sessio
         if (new Views.Dialogs.PaymentSettingsDialog(main.Payments).ShowDialog() == true)
         {
             LoadPaymentSummary();
-            Dialogs.Info("Pronto!", "Pagamentos configurados. Faça uma venda de teste para conferir.");
+            Dialogs.Info("Pagamentos salvos", "Faça uma venda de valor baixo para conferir se está tudo certo.");
         }
     }
 
     [RelayCommand]
     private void SaveStore()
     {
-        if (string.IsNullOrWhiteSpace(StoreName)) { Dialogs.Error("Digite o nome da loja."); return; }
+        if (string.IsNullOrWhiteSpace(StoreName)) { Dialogs.Error("A loja precisa de um nome."); return; }
         store.StoreName = StoreName;
         main.StoreName = store.StoreName;
-        Dialogs.Info("Pronto!", "O nome da loja foi salvo.");
+        Dialogs.Info("Nome salvo", $"Agora a loja se chama {store.StoreName}.");
     }
 
     [RelayCommand]
     private void NewUser()
     {
         SelectedUser = null;
-        UserFormTitle = "Novo usuário";
+        UserFormTitle = "Nova pessoa";
         UserName = UserLogin = UserPassword = string.Empty;
         UserIsAdmin = false;
         UserActive = true;
@@ -200,7 +200,7 @@ public sealed partial class SettingsViewModel(StoreService store, Session sessio
         try
         {
             store.SaveUser(SelectedUser?.Id, UserName, UserLogin, UserPassword, UserIsAdmin, UserActive);
-            Dialogs.Info("Pronto!", $"Usuário {UserName} salvo.");
+            Dialogs.Info("Salvo", $"Os dados de {UserName} foram guardados.");
             Load();
         }
         catch (StoreException ex) { Dialogs.Error(ex.Message); }
@@ -221,6 +221,6 @@ public sealed partial class SettingsViewModel(StoreService store, Session sessio
         if (dialog.ShowDialog() != true) return;
         Microsoft.Data.Sqlite.SqliteConnection.ClearAllPools();
         File.Copy(AppPaths.Database, dialog.FileName, overwrite: true);
-        Dialogs.Info("Cópia salva!", $"Guarde este arquivo em um pendrive ou na nuvem:\n{dialog.FileName}");
+        Dialogs.Info("Cópia feita", $"Ela está em {dialog.FileName}.\n\nSe puder, leve para um pendrive ou para a nuvem.");
     }
 }

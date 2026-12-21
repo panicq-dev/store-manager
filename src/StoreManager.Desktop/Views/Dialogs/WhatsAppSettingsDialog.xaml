@@ -15,7 +15,7 @@
           <TextBlock Text="WHATSAPP" Style="{StaticResource Overline}" />
           <TextBlock Text="Pedidos pelo WhatsApp" Style="{StaticResource H1}" FontSize="28" Margin="0,4,0,0" />
           <TextBlock Style="{StaticResource Subtle}" Margin="0,4,0,0" TextWrapping="Wrap"
-                     Text="O cliente manda um oi para o número da loja, o robô mostra o cardápio, anota o pedido e ele aparece aqui com som. Vocês aceitam ou recusam e o cliente é avisado na hora." />
+                     Text="O cliente manda um oi, o robô mostra o cardápio e anota o pedido. Ele chega aqui com um som, você aceita ou recusa, e o cliente fica sabendo na hora." />
         </StackPanel>
       </DockPanel>
 
@@ -52,7 +52,7 @@
             <TextBlock Style="{StaticResource Subtle}" FontSize="13" TextWrapping="Wrap"
                        Text="Os dados vêm do painel da Meta (developers.facebook.com > seu app > WhatsApp > Configuração da API). O passo a passo completo está no arquivo whatsapp/LEIA-ME.md." />
             <TextBlock Text="Endereço do servidor do robô (Vercel)" Style="{StaticResource Label}" />
-            <TextBox x:Name="UrlBox" Style="{StaticResource Field}" Tag="Ex.: https://vendai-whatsapp.vercel.app" />
+            <TextBox x:Name="UrlBox" Style="{StaticResource Field}" Tag="https://vendai-whatsapp.vercel.app" />
             <TextBlock Text="Identificação do número de telefone (Phone number ID)" Style="{StaticResource Label}" />
             <TextBox x:Name="PhoneIdBox" Style="{StaticResource Field}" Tag="Só números. Ex.: 106540352242922" />
             <TextBlock Text="ID da conta do WhatsApp Business (opcional; preencha se o Vendaí pedir)" Style="{StaticResource Label}" />
@@ -69,12 +69,12 @@
             <Border Style="{StaticResource StepBadge}"><TextBlock Text="2" Style="{StaticResource StepBadgeText}" /></Border>
             <TextBlock Text="Como a loja atende" Style="{StaticResource H2}" FontSize="17" VerticalAlignment="Center" Margin="10,0,0,0" />
           </StackPanel>
-          <CheckBox x:Name="OpenBox" Style="{StaticResource Switch}" Content="Recebendo pedidos agora (desligado, o robô avisa que a loja está fechada)" />
-          <CheckBox x:Name="DeliveryBox" Style="{StaticResource Switch}" Content="Faz entrega (desligado, o cliente só pode retirar)" Margin="0,12,0,0" />
+          <CheckBox x:Name="OpenBox" Style="{StaticResource Switch}" Content="Loja aberta para pedidos" />
+          <CheckBox x:Name="DeliveryBox" Style="{StaticResource Switch}" Content="Faz entrega" Margin="0,12,0,0" />
           <TextBlock Text="Taxa de entrega (R$)" Style="{StaticResource Label}" />
-          <TextBox x:Name="FeeBox" Style="{StaticResource Field}" Width="180" HorizontalAlignment="Left" Tag="Ex.: 5,00" />
+          <TextBox x:Name="FeeBox" Style="{StaticResource Field}" Width="180" HorizontalAlignment="Left" Tag="5,00" />
           <TextBlock Style="{StaticResource Subtle}" FontSize="13" Margin="0,12,0,0" TextWrapping="Wrap"
-                     Text="O cardápio do robô é o mesmo da aba Produtos (só os ativos, com a montagem de cada um). Mudou um preço lá, o robô já usa o novo." />
+                     Text="Com a loja fechada, o robô avisa o cliente. Sem entrega, ele só oferece retirada. O cardápio e os preços são os mesmos da aba Produtos." />
         </StackPanel>
       </ScrollViewer>
     </DockPanel>

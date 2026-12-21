@@ -32,8 +32,8 @@ public partial class ActivationWindow : DialogWindow
             LockIcon.Foreground = (Brush)FindResource("PrimaryText");
         }
         else if (info.State == LicenseState.Missing)
-            TitleText.Text = "Ativar o sistema";
-        CloseButton.Content = renewing ? "Cancelar" : "Fechar o sistema";
+            TitleText.Text = "Ativar o Vendaí";
+        CloseButton.Content = renewing ? "Cancelar" : "Fechar";
         Loaded += (_, _) => KeyBox.Focus();
     }
 

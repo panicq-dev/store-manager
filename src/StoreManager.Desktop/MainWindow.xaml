@@ -31,7 +31,7 @@
         <StackPanel DockPanel.Dock="Bottom" HorizontalAlignment="Center">
           <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Margin="0,0,0,10">
             <Button Style="{StaticResource IconButton}" Width="36" Height="36" Margin="0,0,4,0" Padding="0"
-                    ToolTip="Configurações: maquininha e Pix, usuários, nome da loja, cópia de segurança"
+                    ToolTip="Configurações"
                     Command="{Binding GoCommand}" CommandParameter="{x:Static vm:Page.Ajustes}" Visibility="{Binding IsAdmin, Converter={StaticResource Show}}">
               <ui:SymbolIcon Symbol="Settings24" FontSize="17" />
             </Button>
@@ -43,7 +43,7 @@
             <TextBlock Text="{Binding UserInitial}" FontWeight="Bold" FontSize="17" Foreground="{DynamicResource PrimaryText}"
                        HorizontalAlignment="Center" VerticalAlignment="Center" />
           </Border>
-          <Button Style="{StaticResource GhostButton}" Height="34" Padding="6,0" Margin="0,6,0,0" Command="{Binding LogoutCommand}" ToolTip="Sair do sistema">
+          <Button Style="{StaticResource GhostButton}" Height="34" Padding="6,0" Margin="0,6,0,0" Command="{Binding LogoutCommand}" ToolTip="Sair">
             <StackPanel Orientation="Horizontal">
               <ui:SymbolIcon Symbol="SignOut24" FontSize="14" Foreground="{DynamicResource Muted}" />
               <TextBlock Text="Sair" FontSize="12" Foreground="{DynamicResource Muted}" Margin="4,0,0,0" />
@@ -75,7 +75,7 @@
             <TextBlock Text="Pedidos" HorizontalAlignment="Center" Margin="0,4,0,0" />
           </StackPanel>
         </RadioButton>
-        <RadioButton Style="{StaticResource NavItem}" GroupName="nav" ToolTip="Caixa: abrir e fechar"
+        <RadioButton Style="{StaticResource NavItem}" GroupName="nav" ToolTip="Caixa"
                      IsChecked="{Binding Page, Converter={StaticResource EnumIs}, ConverterParameter=Caixa}">
           <StackPanel>
             <Grid HorizontalAlignment="Center">

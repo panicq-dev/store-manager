@@ -33,7 +33,7 @@
 
       <!-- Dinheiro -->
       <StackPanel x:Name="CashPanel">
-        <TextBlock Text="Quanto o cliente entregou?" Style="{StaticResource Label}" Margin="0,18,0,6" FontSize="15" />
+        <TextBlock Text="Quanto o cliente deu?" Style="{StaticResource Label}" Margin="0,18,0,6" FontSize="15" />
         <TextBox x:Name="ReceivedBox" Style="{StaticResource Field}" FontSize="20" Height="52" Tag="R$ 0,00" TextChanged="OnReceivedChanged" />
         <WrapPanel Margin="0,10,0,0">
           <Button Style="{StaticResource BaseButton}" Content="Valor exato" Margin="0,0,8,0" Click="OnExact" />
@@ -45,7 +45,7 @@
           <DockPanel>
             <TextBlock x:Name="ChangeText" DockPanel.Dock="Right" FontSize="26" FontWeight="Bold" Foreground="{DynamicResource Success}" />
             <StackPanel VerticalAlignment="Center">
-              <TextBlock Text="Troco para devolver" FontWeight="SemiBold" FontSize="15" Foreground="{DynamicResource Ink}" />
+              <TextBlock Text="Troco" FontWeight="SemiBold" FontSize="15" Foreground="{DynamicResource Ink}" />
               <TextBlock x:Name="ChangeHint" Style="{StaticResource Subtle}" FontSize="13" />
             </StackPanel>
           </DockPanel>
@@ -81,7 +81,7 @@
             </Grid>
           </Border>
           <StackPanel Grid.Column="2" VerticalAlignment="Center">
-            <TextBlock Text="Peça para o cliente ler o QR Code com o app do banco." Style="{StaticResource Body}" FontWeight="SemiBold" TextWrapping="Wrap" />
+            <TextBlock Text="O cliente lê este código no app do banco." Style="{StaticResource Body}" FontWeight="SemiBold" TextWrapping="Wrap" />
             <TextBlock x:Name="PixProviderText" Style="{StaticResource Subtle}" FontSize="13" Margin="0,6,0,0" />
             <TextBlock x:Name="PixExpiryText" Style="{StaticResource Subtle}" FontSize="13" Margin="0,2,0,0" />
             <Button x:Name="CopyPixButton" Style="{StaticResource BaseButton}" Margin="0,14,0,0" HorizontalAlignment="Left" Click="OnCopyPix" IsEnabled="False">
@@ -119,7 +119,7 @@
         </StackPanel>
       </Button>
       <Button x:Name="ManualButton" Style="{StaticResource GhostButton}" Margin="0,8,0,0" HorizontalAlignment="Center" Click="OnManual" Visibility="Collapsed"
-              Foreground="{DynamicResource Muted}" Content="Recebi de outro jeito: confirmar sem a integração" />
+              Foreground="{DynamicResource Muted}" Content="Já recebi de outro jeito" />
     </StackPanel>
   </Border>
 </d:DialogWindow>
