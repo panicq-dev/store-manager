@@ -24,6 +24,23 @@ public sealed partial class SettingsViewModel(StoreService store, Session sessio
 
     [ObservableProperty] private string _storeName = string.Empty;
     [ObservableProperty] private string _paymentSummary = string.Empty;
+    [ObservableProperty] private string _whatsAppSummary = string.Empty;
+
+    private void LoadWhatsAppSummary()
+    {
+        var wa = main.WhatsApp;
+        WhatsAppSummary = !wa.Connected
+            ? "Desligado. O cliente pede pela conversa e o pedido aparece aqui com som."
+            : wa.Problem is { } p ? $"Número {wa.Number} · Problema: {p}"
+            : $"Número {wa.Number} · {(wa.Open ? "recebendo pedidos" : "loja fechada no robô")} · {(wa.Delivery ? $"entrega {wa.Fee:C}" : "só retirada")}";
+    }
+
+    [RelayCommand]
+    private void ConfigureWhatsApp()
+    {
+        new Views.Dialogs.WhatsAppSettingsDialog(main.WhatsApp).ShowDialog();
+        LoadWhatsAppSummary();
+    }
 
     // Formulário de usuário
     [ObservableProperty] private User? _selectedUser;
@@ -38,6 +55,7 @@ public sealed partial class SettingsViewModel(StoreService store, Session sessio
     {
         StoreName = store.StoreName;
         LoadPaymentSummary();
+        LoadWhatsAppSummary();
         LoadLicense();
         Users.Clear();
         if (IsAdmin) foreach (var u in store.GetUsers()) Users.Add(u);

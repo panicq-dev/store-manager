@@ -49,6 +49,22 @@
         </DockPanel>
       </Border>
 
+      <!-- Pedidos pelo WhatsApp -->
+      <Border Style="{StaticResource Card}" Margin="0,0,0,18" Visibility="{Binding IsAdmin, Converter={StaticResource Show}}">
+        <DockPanel>
+          <Button DockPanel.Dock="Right" Style="{StaticResource PrimaryButton}" VerticalAlignment="Center" Command="{Binding ConfigureWhatsAppCommand}">
+            <StackPanel Orientation="Horizontal"><ui:SymbolIcon Symbol="Settings24" FontSize="16" Margin="0,0,6,0" /><TextBlock Text="Configurar" /></StackPanel>
+          </Button>
+          <Border DockPanel.Dock="Left" Width="48" Height="48" CornerRadius="14" Background="{DynamicResource SuccessSoft}" Margin="0,0,14,0">
+            <ui:SymbolIcon Symbol="ChatMultiple24" FontSize="24" Foreground="{DynamicResource Success}" />
+          </Border>
+          <StackPanel VerticalAlignment="Center">
+            <TextBlock Text="Pedidos pelo WhatsApp (robô oficial)" Style="{StaticResource H2}" />
+            <TextBlock Text="{Binding WhatsAppSummary}" Style="{StaticResource Subtle}" Margin="0,4,0,0" TextWrapping="Wrap" />
+          </StackPanel>
+        </DockPanel>
+      </Border>
+
       <!-- Licença (mensalidade) -->
       <Border Style="{StaticResource Card}" Margin="0,0,0,18" Visibility="{Binding IsAdmin, Converter={StaticResource Show}}">
         <DockPanel>
@@ -89,7 +105,7 @@
                 <DataTemplate>
                   <StackPanel Orientation="Horizontal" Margin="4,6">
                     <Border Width="38" Height="38" CornerRadius="19" Background="{DynamicResource PrimarySoft}" Margin="0,0,12,0">
-                      <ui:SymbolIcon Symbol="Person24" FontSize="18" Foreground="{DynamicResource PrimaryText}" />
+                      <ui:SymbolIcon Symbol="PersonAccounts24" FontSize="18" Foreground="{DynamicResource PrimaryText}" />
                     </Border>
                     <StackPanel VerticalAlignment="Center">
                       <TextBlock Text="{Binding Name}" FontWeight="SemiBold" Foreground="{DynamicResource Ink}" />

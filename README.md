@@ -26,6 +26,10 @@ O sistema só abre com um código de ativação válido para aquele computador. 
 - 5 dias antes de vencer aparece um aviso no topo. O cliente pode colar o código novo antes, em Configurações > Licença do sistema.
 - Se alguém atrasar o relógio do Windows para enganar o vencimento, o sistema percebe e trava.
 
+## Pedidos pelo WhatsApp
+
+Robô oficial da Meta: o cliente pede pela conversa e o pedido aparece no Vendaí com som, para aceitar ou recusar. O servidor fica em `whatsapp/` (Vercel + Neon). Passo a passo em [whatsapp/LEIA-ME.md](whatsapp/LEIA-ME.md).
+
 ## Maquininha e Pix
 
 Na **engrenagem → Maquininha e Pix**:

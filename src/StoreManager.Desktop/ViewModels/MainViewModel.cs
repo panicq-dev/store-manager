@@ -25,6 +25,9 @@ public sealed partial class MainViewModel : ObservableObject
         Session = session;
         Theme = theme;
         Payments = new PaymentGateway(store);
+        WhatsApp = new WhatsAppService(store);
+        WhatsApp.Pending.CollectionChanged += (_, _) => OnPropertyChanged(nameof(WhatsAppNotice));
+        WhatsApp.Start();
         Sell = new SellViewModel(store, session, this);
         Customers = new CustomersViewModel(store, session, this);
         Cash = new CashViewModel(store, session, this);
@@ -39,6 +42,28 @@ public sealed partial class MainViewModel : ObservableObject
     public Session Session { get; }
     public ThemeService Theme { get; }
     public PaymentGateway Payments { get; }
+    public WhatsAppService WhatsApp { get; }
+
+    /// <summary>Faixa verde no topo quando há pedido do WhatsApp esperando resposta.</summary>
+    public string? WhatsAppNotice => WhatsApp.Pending.Count switch
+    {
+        0 => null,
+        1 => $"Pedido novo pelo WhatsApp: #{WhatsApp.Pending[0].Numero} de {WhatsApp.Pending[0].CustomerLabel} ({WhatsApp.Pending[0].Total:C})",
+        var n => $"{n} pedidos novos pelo WhatsApp esperando resposta"
+    };
+
+    [RelayCommand]
+    private void OpenWhatsAppOrder()
+    {
+        if (WhatsApp.Pending.Count == 0) return;
+        var dialog = new Views.Dialogs.WhatsAppOrderDialog(WhatsApp, WhatsApp.Pending[0], Session.User?.Name);
+        if (dialog.ShowDialog() == true && dialog.Sale is { } sale)
+        {
+            RefreshOpenOrders();
+            if (Page == Page.Pedidos) Orders.Load();
+            Dialogs.Info("Pedido aceito!", $"O cliente já foi avisado. O pedido #{sale.Number:000} está em Pedidos, em aberto.");
+        }
+    }
     public SellViewModel Sell { get; }
     public CustomersViewModel Customers { get; }
     public CashViewModel Cash { get; }
@@ -95,6 +120,7 @@ public sealed partial class MainViewModel : ObservableObject
     {
         if (Sell.Lines.Count > 0 && !Dialogs.Confirm("Sair do sistema?", "O pedido que está na tela de vendas ainda não foi salvo e será perdido.", "Sair mesmo assim", danger: true))
             return;
+        WhatsApp.Stop();
         LogoutRequested?.Invoke();
     }
 }
