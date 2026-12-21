@@ -340,7 +340,7 @@ async function q(query, params = []) {
   const host = new URL(cs.replace(/^postgres(ql)?:/, 'https:')).hostname;
   const r = await fetch('https://' + host.replace(/^[^.]+\./, 'api.') + '/sql', {
     method: 'POST',
-    headers: { 'Neon-Connection-String': cs, 'Neon-Raw-Text-Output': 'true', 'content-type': 'application/json' },
+    headers: { 'Neon-Connection-String': cs, 'Neon-Raw-Text-Output': 'true' },
     body: JSON.stringify({ query, params })
   });
   const d = await r.json().catch(() => null);
