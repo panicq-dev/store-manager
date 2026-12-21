@@ -55,6 +55,8 @@ public sealed partial class MainViewModel : ObservableObject
     [ObservableProperty] private object? _currentPage;
     [ObservableProperty] private Page _page;
     [ObservableProperty] private int _openOrders;
+    /// <summary>Aviso de mensalidade perto de vencer (vazio = sem aviso).</summary>
+    [ObservableProperty] private string? _licenseNotice;
     /// <summary>Caixa aberto? (mostra um aviso no menu quando está fechado)</summary>
     [ObservableProperty] private bool _cashOpen;
 

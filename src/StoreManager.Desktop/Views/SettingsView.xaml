@@ -49,6 +49,25 @@
         </DockPanel>
       </Border>
 
+      <!-- Licença (mensalidade) -->
+      <Border Style="{StaticResource Card}" Margin="0,0,0,18" Visibility="{Binding IsAdmin, Converter={StaticResource Show}}">
+        <DockPanel>
+          <Button DockPanel.Dock="Right" Style="{StaticResource BaseButton}" VerticalAlignment="Center" Command="{Binding ChangeLicenseCommand}"
+                  Visibility="{Binding LicenseEnabled, Converter={StaticResource Show}}">
+            <StackPanel Orientation="Horizontal"><ui:SymbolIcon Symbol="Key24" FontSize="16" Margin="0,0,6,0" /><TextBlock Text="Colar código novo" /></StackPanel>
+          </Button>
+          <Border DockPanel.Dock="Left" Width="48" Height="48" CornerRadius="14" Background="{DynamicResource PrimarySoft}" Margin="0,0,14,0">
+            <ui:SymbolIcon Symbol="ShieldCheckmark24" FontSize="24" Foreground="{DynamicResource PrimaryText}" />
+          </Border>
+          <StackPanel VerticalAlignment="Center">
+            <TextBlock Text="Licença do sistema" Style="{StaticResource H2}" />
+            <TextBlock Style="{StaticResource Subtle}" Margin="0,4,0,0">
+              <Run Text="{Binding LicenseSummary, Mode=OneWay}" /><Run Text="  ·  Código deste computador: " /><Run Text="{Binding MachineCode, Mode=OneWay}" FontWeight="Bold" FontFamily="Consolas" />
+            </TextBlock>
+          </StackPanel>
+        </DockPanel>
+      </Border>
+
       <!-- Usuários -->
       <Border Style="{StaticResource Card}" Margin="0,0,0,18" Visibility="{Binding IsAdmin, Converter={StaticResource Show}}">
         <StackPanel>

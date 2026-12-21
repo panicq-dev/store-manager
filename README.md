@@ -4,13 +4,26 @@ Sistema simples para lojas de comida (açaiteria, pastelaria, lanchonete), que r
 
 ## O que ele faz
 
-- **Vender**: escolha Balcão, Mesa, Delivery ou Retirada, toque nos produtos (com foto) e receba em dinheiro (com troco), cartão ou Pix. Dá para **salvar o pedido para depois**, como uma comanda de mesa.
+- **Vender**: escolha Balcão, Mesa, Delivery ou Retirada, toque nos produtos (com foto) e receba em dinheiro (com troco), cartão ou Pix. Dá para **salvar o pedido para depois** e escrever uma **observação** em cada item (ex.: sem cebola).
+- **Montar produto** (açaí, pastel...): no cadastro do produto, em "Montagem", crie grupos como Tamanho (escolhe 1), Complementos grátis (até 3) e Adicionais pagos, cada um com seu preço. Tem modelos prontos de açaí e pastel. Na venda, o produto mostra "Monte o seu": toque nas opções e o preço muda na hora.
+- **Comandas**: na venda, "Lançar na comanda" pede o número e soma os itens na comanda. Em Pedidos aparecem as comandas abertas com o número grande, há quanto tempo estão abertas e o total. Digite o número e Enter para abrir e receber.
 - **Clientes**: cadastro com telefone, endereço e observações. Na venda, digite o nome e escolha o cliente: a venda entra no **histórico** dele (quanto já gastou, o que mais pede).
 - **Caixa**: abra com o troco da gaveta, anote quando colocar ou tirar dinheiro e feche contando a gaveta. O app mostra se bateu, sobrou ou faltou, e guarda os fechamentos anteriores.
-- **Pedidos**: continue os pedidos guardados e veja as vendas do dia.
+- **Pedidos**: comandas abertas, pedidos guardados e as vendas do dia.
 - **Produtos**: cadastre nome, foto, preço, descrição e categoria. Marque como "Popular" ou tire de venda.
 - **Resumo**: quanto vendeu, ticket médio, mais vendidos, formas de pagamento e **gráficos** comparando com o período anterior (por hora ou por dia) e com os últimos 6 meses. Em **Comparar datas** dá para escolher quaisquer dois períodos e um horário (ex.: só a noite). Anote **despesas** para ver quanto sobrou.
 - **Configurações** (engrenagem embaixo do menu, só para o administrador): nome da loja, **maquininha e Pix**, usuários (administrador ou funcionário) e cópia de segurança.
+
+## Licença (mensalidade)
+
+O sistema só abre com um código de ativação válido para aquele computador. Quando a mensalidade vence, ele **trava por completo** (só mostra a tela de ativação) até colar um código novo. Os dados da loja nunca são apagados, e a tela de ativação deixa salvar uma cópia deles.
+
+- Na tela de ativação aparece o **código do computador** (ex.: `K7QM-2XPA-94HD`). O cliente manda esse código para você.
+- Você gera o código de ativação no seu computador com a ferramenta `tools/StoreManager.Licenca`:
+  - `dotnet run --project tools/StoreManager.Licenca -- chaves` (uma vez só): cria a chave privada em `%AppData%\StoreManagerLicenca`. Guarde uma cópia dela num lugar seguro e **nunca** coloque no GitHub. A chave pública vai em `src/StoreManager.Desktop/Services/LicenseKey.cs`.
+  - `dotnet run --project tools/StoreManager.Licenca -- gerar "Nome da loja" CODIGO-DO-PC +1` gera um código que vale 1 mês (ou use uma data, ex.: `2027-01-31`).
+- 5 dias antes de vencer aparece um aviso no topo. O cliente pode colar o código novo antes, em Configurações > Licença do sistema.
+- Se alguém atrasar o relógio do Windows para enganar o vencimento, o sistema percebe e trava.
 
 ## Maquininha e Pix
 

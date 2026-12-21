@@ -38,6 +38,7 @@ public sealed partial class SettingsViewModel(StoreService store, Session sessio
     {
         StoreName = store.StoreName;
         LoadPaymentSummary();
+        LoadLicense();
         Users.Clear();
         if (IsAdmin) foreach (var u in store.GetUsers()) Users.Add(u);
         NewUser();
@@ -67,6 +68,29 @@ public sealed partial class SettingsViewModel(StoreService store, Session sessio
             ? "cartão vai sozinho para a maquininha Point"
             : "cartão digitado na maquininha";
         PaymentSummary = $"{pix} · {card}";
+    }
+
+    [ObservableProperty] private string _licenseSummary = string.Empty;
+    public string MachineCode => LicenseService.MachineCode;
+    public bool LicenseEnabled => LicenseService.Enabled;
+
+    private void LoadLicense()
+    {
+        var info = new LicenseService(store).Current();
+        LicenseSummary = !LicenseService.Enabled ? "Versão de desenvolvimento: sem licença."
+            : info.Ok ? $"Ativa até {info.Expires:dd/MM/yyyy}" + (info.Customer is { Length: > 0 } c ? $" · {c}" : "")
+            : Core.Services.License.Explain(info);
+    }
+
+    /// <summary>Colar o código novo da mensalidade antes de vencer.</summary>
+    [RelayCommand]
+    private void ChangeLicense()
+    {
+        var license = new LicenseService(store);
+        if (new Views.Dialogs.ActivationWindow(license, license.Current(), renewing: true).ShowDialog() != true) return;
+        LoadLicense();
+        main.LicenseNotice = null;
+        Dialogs.Info("Pronto!", $"Código ativado. {LicenseSummary}.");
     }
 
     [RelayCommand]
