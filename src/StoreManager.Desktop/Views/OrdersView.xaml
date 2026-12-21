@@ -107,15 +107,19 @@
                       <TextBlock DockPanel.Dock="Right" Text="{Binding Time}" Style="{StaticResource Subtle}" />
                       <TextBlock Text="{Binding Number}" FontSize="20" FontWeight="Bold" Foreground="{DynamicResource Ink}" />
                     </DockPanel>
-                    <StackPanel Orientation="Horizontal" Margin="0,6,0,0">
-                      <Border Style="{StaticResource Pill}">
-                        <TextBlock Text="{Binding Type}" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource PrimaryText}" />
-                      </Border>
-                      <TextBlock Text="{Binding Customer}" Style="{StaticResource Body}" FontWeight="SemiBold" Margin="8,0,0,0" VerticalAlignment="Center"
-                                 TextTrimming="CharacterEllipsis" TextWrapping="NoWrap" MaxWidth="170" />
-                    </StackPanel>
+                    <Border Style="{StaticResource Pill}" HorizontalAlignment="Left" Margin="0,6,0,0">
+                      <TextBlock Text="{Binding Type}" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource PrimaryText}" />
+                    </Border>
+                    <!-- Nome inteiro: nos pedidos do WhatsApp vêm também o pagamento, o troco e o endereço -->
+                    <TextBlock Text="{Binding Customer}" Style="{StaticResource Body}" FontWeight="SemiBold" Margin="0,8,0,0" TextWrapping="Wrap"
+                               Visibility="{Binding Customer, Converter={StaticResource Show}}" />
                     <TextBlock Text="{Binding Items}" Style="{StaticResource Subtle}" Margin="0,10,0,0" MaxHeight="40" TextTrimming="CharacterEllipsis" />
                     <TextBlock Text="{Binding Total, StringFormat=C}" FontSize="22" FontWeight="Bold" Foreground="{DynamicResource Ink}" Margin="0,10,0,12" />
+                    <Button Style="{StaticResource BaseButton}" Height="38" Margin="0,0,0,8" HorizontalAlignment="Stretch"
+                            Command="{Binding DataContext.NotifyWhatsAppCommand, ElementName=Root}" CommandParameter="{Binding}"
+                            Visibility="{Binding WhatsAppNotify, Converter={StaticResource Show}}">
+                      <StackPanel Orientation="Horizontal"><ui:SymbolIcon Symbol="ChatMultiple24" FontSize="16" Margin="0,0,6,0" Foreground="{DynamicResource Success}" /><TextBlock Text="{Binding WhatsAppNotify}" /></StackPanel>
+                    </Button>
                     <DockPanel>
                       <Button DockPanel.Dock="Right" Style="{StaticResource IconButton}" Foreground="{DynamicResource Danger}" Margin="8,0,0,0"
                               Command="{Binding DataContext.CancelCommand, ElementName=Root}" CommandParameter="{Binding}" ToolTip="Cancelar pedido">

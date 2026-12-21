@@ -61,7 +61,9 @@ public sealed partial class MainViewModel : ObservableObject
         {
             RefreshOpenOrders();
             if (Page == Page.Pedidos) Orders.Load();
-            Dialogs.Info("Pedido aceito!", $"O cliente já foi avisado. O pedido #{sale.Number:000} está em Pedidos, em aberto.");
+            Dialogs.Info("Pedido aceito!", dialog.Warning is { } w
+                ? $"O pedido #{sale.Number:000} está em Pedidos, em aberto. Mas a mensagem não chegou ao cliente: {w}"
+                : $"O cliente já foi avisado. O pedido #{sale.Number:000} está em Pedidos, em aberto.");
         }
     }
     public SellViewModel Sell { get; }

@@ -9,8 +9,11 @@ using StoreManager.Desktop.Services;
 namespace StoreManager.Desktop.ViewModels;
 
 /// <summary>Pedido como aparece nos cartões e na lista.</summary>
-public sealed record SaleCard(Sale Sale)
+public sealed record SaleCard(Sale Sale, long? WhatsAppId = null)
 {
+    /// <summary>Texto do botão que avisa o cliente do WhatsApp (só em pedido que veio de lá).</summary>
+    public string? WhatsAppNotify => WhatsAppId is null ? null
+        : Sale.Type == OrderType.Delivery ? "Avisar: saiu para entrega" : "Avisar: está pronto";
     public string Number => $"#{Sale.Number:000}";
     public string Type => Labels.Of(Sale.Type);
     public string? Customer => Sale.CustomerName;
@@ -58,7 +61,7 @@ public sealed partial class OrdersViewModel(StoreService store, Session session,
         Open.Clear();
         Tabs.Clear();
         foreach (var s in store.GetOpenSales())
-            (s.TabNumber is null ? Open : Tabs).Add(new SaleCard(s));
+            (s.TabNumber is null ? Open : Tabs).Add(new SaleCard(s, main.WhatsApp.OrderIdOf(s.Id)));
         var sorted = Tabs.OrderBy(t => t.Tab).ToList();
         Tabs.Clear();
         foreach (var t in sorted) Tabs.Add(t);
@@ -103,6 +106,20 @@ public sealed partial class OrdersViewModel(StoreService store, Session session,
         store.CancelSale(card.Sale.Id);
         Load();
         main.RefreshOpenOrders();
+    }
+
+    [RelayCommand]
+    private async Task NotifyWhatsApp(SaleCard card)
+    {
+        if (card.WhatsAppId is not { } id) return;
+        var delivery = card.Sale.Type == OrderType.Delivery;
+        try
+        {
+            var warning = await main.WhatsApp.NotifyAsync(id, delivery ? "saiu" : "pronto");
+            if (warning is not null) Dialogs.Error(warning);
+            else Dialogs.Info("Cliente avisado", delivery ? "Ele recebeu no WhatsApp que o pedido saiu para entrega." : "Ele recebeu no WhatsApp que o pedido está pronto para retirar.");
+        }
+        catch (Core.Services.WhatsApp.WhatsAppException ex) { Dialogs.Error(ex.Message); }
     }
 
     [RelayCommand]

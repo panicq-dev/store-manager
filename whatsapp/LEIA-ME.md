@@ -8,7 +8,7 @@ Usa a API oficial do WhatsApp da Meta (sem risco de bloqueio do número). A Meta
 
 1. Na Vercel: **Add New > Project**, escolha o repositório `store-manager` e em **Root Directory** coloque `whatsapp`.
 2. Em **Environment Variables**, crie:
-   - `DATABASE_URL`: o endereço do Neon (pode ser o mesmo do gerador; as tabelas começam com `wa_`).
+   - `DATABASE_URL`: o endereço de um banco Neon **só para o robô** (crie um projeto novo no Neon). Não use o banco do gerador de códigos: aqui ficam os tokens da Meta e os telefones e endereços dos clientes.
    - `WA_VERIFY_TOKEN`: uma palavra que você inventa (ex.: `vendai-123`). Vai ser usada no passo 3.
    - `WA_APP_SECRET`: a chave secreta do app da Meta (passo 2).
 3. **Deploy**. Anote o endereço, ex.: `https://vendai-whatsapp.vercel.app`.
@@ -34,13 +34,13 @@ Em **WhatsApp > Configuração > Webhook**:
 
 Engrenagem > **Pedidos pelo WhatsApp > Configurar**: cole o endereço da Vercel, a identificação do número e o token permanente, e clique em **Conectar**. O cardápio da aba Produtos vai sozinho para o robô (e é reenviado quando muda).
 
-Teste mandando "oi" de outro celular. O Vendaí precisa estar aberto para os pedidos aparecerem; se fechar, os pedidos esperam no servidor.
+Teste mandando "oi" de outro celular. O Vendaí precisa estar aberto: com ele fechado por mais de 2 minutos, o robô avisa o cliente que a loja não está recebendo pedidos.
 
 Comandos do cliente: "cancelar" (desiste), "menu" (começa de novo).
 
 ## Outras lojas (clientes seus)
 
-Cada loja usa o número dela. O número precisa estar numa conta do WhatsApp Business que o seu usuário do sistema acessa (ou a loja cria o app e o token dela). No Vendaí da loja, coloque o mesmo endereço da Vercel com o número e o token dela.
+Cada loja usa o número dela. O número precisa estar numa conta do WhatsApp Business ligada ao **seu** app da Meta, e o seu usuário do sistema precisa ter acesso a ela (o servidor confere a assinatura do seu app, então não dá para cada loja usar um app próprio). No Vendaí da loja, coloque o mesmo endereço da Vercel com o número e o token dela.
 
 ## Dados
 

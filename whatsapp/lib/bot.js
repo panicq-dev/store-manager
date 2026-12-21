@@ -4,15 +4,24 @@ import { brl, conferir, produto, produtos, regra, total } from './cardapio.js';
 
 const POR_PAGINA = 9; // a lista do WhatsApp aceita 10 linhas: 9 itens + "Mais opções"
 const corta = (t, n) => (t = String(t ?? '').trim()).length > n ? t.slice(0, n - 1) + '…' : t;
+/** "1.000,50", "100", "50.5" → número (ou 0). */
+export function valor(t) {
+  let v = String(t).replace(/[^\d,.]/g, '');
+  if (v.includes(',')) v = v.replace(/\./g, '').replace(',', '.');
+  else if (/\.\d{3}$/.test(v)) v = v.replace(/\./g, '');
+  const n = Number(v);
+  return Number.isFinite(n) && n > 0 && n < 100000 ? n : 0;
+}
 const novo = () => ({ etapa: 'inicio', carrinho: [] });
 
 const texto = text => ({ kind: 'text', text });
 const botoes = (body, list) => ({ kind: 'buttons', body, buttons: list.map(([id, title]) => ({ id, title: corta(title, 20) })) });
-function lista(body, rows, pagina, prefixo, extras = []) {
-  const ini = pagina * POR_PAGINA, fatia = rows.slice(ini, ini + POR_PAGINA - extras.length);
+function lista(body, rows, pagina, etapa, extras = []) {
+  // Toda página tem os extras (ex.: "Pronto") + itens + uma linha de navegação: no máximo 10 linhas.
+  const tam = POR_PAGINA - extras.length, ini = pagina * tam, fatia = rows.slice(ini, ini + tam);
   const out = [...extras, ...fatia];
-  if (rows.length > ini + fatia.length) out.push({ id: `pg:${pagina + 1}`, title: 'Mais opções ▸', desc: 'Ver o resto da lista' });
-  else if (pagina > 0) out.push({ id: 'pg:0', title: '◂ Voltar ao começo', desc: '' });
+  if (rows.length > ini + fatia.length) out.push({ id: `pg:${etapa}:${pagina + 1}`, title: 'Mais opções ▸', desc: 'Ver o resto da lista' });
+  else if (pagina > 0) out.push({ id: `pg:${etapa}:0`, title: '◂ Voltar ao começo', desc: '' });
   return { kind: 'list', body, button: 'Ver opções', rows: out.map(r => ({ id: r.id, title: corta(r.title, 24), desc: corta(r.desc, 72) })) };
 }
 
@@ -25,15 +34,15 @@ function telaCategorias(loja, e, saudacao) {
   if (cats.length === 1) { e.cat = 0; return telaProdutos(loja, e, saudacao); }
   e.etapa = 'cat';
   const rows = cats.map((c, i) => ({ id: `c:${i}`, title: c.nome, desc: `${c.produtos.length} opção(ões)` }));
-  return [lista(`${saudacao ? saudacao + '\n\n' : ''}O que você vai querer? Escolha uma categoria.`, rows, e.pagina || 0, 'c')];
+  return [lista(`${saudacao ? saudacao + '\n\n' : ''}O que você vai querer? Escolha uma categoria.`, rows, e.pagina || 0, 'cat')];
 }
 
 function telaProdutos(loja, e, saudacao) {
   e.etapa = 'prod';
   const cat = categorias(loja)[e.cat] || { produtos: [] };
   const rows = cat.produtos.map(p => ({ id: `p:${p.id}`, title: p.nome, desc: `${brl(p.preco)}${p.descricao ? ' · ' + p.descricao : ''}` }));
-  const extras = categorias(loja).length > 1 && !(e.pagina > 0) ? [{ id: 'voltar', title: '◂ Outras categorias', desc: '' }] : [];
-  return [lista(`${saudacao ? saudacao + '\n\n' : ''}*${cat.nome || 'Cardápio'}*: escolha o produto.`, rows, e.pagina || 0, 'p', extras)];
+  const extras = categorias(loja).length > 1 ? [{ id: 'voltar', title: '◂ Outras categorias', desc: '' }] : [];
+  return [lista(`${saudacao ? saudacao + '\n\n' : ''}*${cat.nome || 'Cardápio'}*: escolha o produto.`, rows, e.pagina || 0, 'prod', extras)];
 }
 
 function telaOpcoes(loja, e) {
@@ -41,13 +50,13 @@ function telaOpcoes(loja, e) {
   const g = p.grupos[e.atual.g], esc = e.atual.esc[e.atual.g] || [];
   e.etapa = 'opc';
   const rows = g.itens.map((it, i) => ({ i, it })).filter(x => !esc.includes(x.i)).map(({ i, it }) => ({
-    id: `o:${i}`, title: it.nome,
+    id: `o:${p.id}:${e.atual.g}:${i}`, title: it.nome,
     desc: !it.preco ? 'grátis' : (esc.length < (g.gratis || 0) ? `grátis (depois ${brl(it.preco)})` : `+ ${brl(it.preco)}`)
   }));
   const pronto = esc.length >= (g.min || 0) && !(g.min === 1 && g.max === 1)
-    ? [{ id: 'ok', title: esc.length ? '✅ Pronto' : '➡️ Pular', desc: esc.length ? 'Seguir para o próximo passo' : 'Não quero nada daqui' }] : [];
+    ? [{ id: `ok:${p.id}:${e.atual.g}`, title: esc.length ? '✅ Pronto' : '➡️ Pular', desc: esc.length ? 'Seguir para o próximo passo' : 'Não quero nada daqui' }] : [];
   const ja = esc.length ? `\nJá escolheu: ${esc.map(i => g.itens[i].nome).join(', ')}` : '';
-  return [lista(`*${p.nome}* · ${g.nome} (${regra(g)})${ja}`, rows, e.pagina || 0, 'o', pronto)];
+  return [lista(`*${p.nome}* · ${g.nome} (${regra(g)})${ja}`, rows, e.pagina || 0, 'opc', pronto)];
 }
 
 function resumo(loja, e) {
@@ -137,7 +146,8 @@ export function responder(loja, estado, entrada, cliente = {}) {
   }
 
   if (id.startsWith('pg:')) {
-    e.pagina = Number(id.slice(3)) || 0;
+    const [, etapa, n] = id.split(':');
+    if (etapa === e.etapa) e.pagina = Number(n) || 0; // lista velha: só mostra de novo a etapa atual
     if (e.etapa === 'cat') msgs.push(...telaCategorias(loja, e));
     else if (e.etapa === 'prod') msgs.push(...telaProdutos(loja, e));
     else if (e.etapa === 'opc') msgs.push(...telaOpcoes(loja, e));
@@ -162,8 +172,9 @@ export function responder(loja, estado, entrada, cliente = {}) {
       const p = produto(loja.cardapio, e.atual?.pid);
       if (!p) { e = novo(); msgs.push(...telaCategorias(loja, e)); break; }
       const g = p.grupos[e.atual.g], esc = e.atual.esc[e.atual.g];
-      if (id === 'ok' && esc.length >= (g.min || 0)) { e.atual.g++; msgs.push(...avancar(loja, e)); break; }
-      const i = id.startsWith('o:') ? Number(id.slice(2)) : -1;
+      const aqui = `${p.id}:${e.atual.g}`; // ignora toque numa lista de outro passo
+      if (id === `ok:${aqui}` && esc.length >= (g.min || 0)) { e.atual.g++; msgs.push(...avancar(loja, e)); break; }
+      const i = id.startsWith(`o:${aqui}:`) ? Number(id.split(':')[3]) : -1;
       if (g.itens[i] && !esc.includes(i)) {
         esc.push(i);
         if ((g.min === 1 && g.max === 1) || (g.max > 0 && esc.length >= g.max)) e.atual.g++;
@@ -196,8 +207,10 @@ export function responder(loja, estado, entrada, cliente = {}) {
       else msgs.push(...telaPagamento(loja, e));
       break;
     case 'troco': {
-      const n = Number(txt.replace(/[^\d,.]/g, '').replace(',', '.'));
-      e.troco = /^n[ãa]o|^nao|^sem/i.test(txt) || !n ? null : brl(n);
+      if (/^(n[ãa]o|sem|nada)/i.test(txt)) { e.troco = null; msgs.push(...telaConfirmar(loja, e)); break; }
+      const n = valor(txt);
+      if (!n) { msgs.push(texto('Não entendi o valor. Mande só o número (ex.: 50 ou 100,00) ou "não".')); break; }
+      e.troco = brl(n);
       msgs.push(...telaConfirmar(loja, e));
       break;
     }

@@ -36,6 +36,9 @@ public partial class WhatsAppOrderDialog : DialogWindow
     /// <summary>O pedido que virou venda em aberto (quando aceito).</summary>
     public Core.Data.Sale? Sale { get; private set; }
 
+    /// <summary>Quando o pedido foi aceito mas a mensagem não chegou ao cliente.</summary>
+    public string? Warning { get; private set; }
+
     private async void OnAccept(object sender, RoutedEventArgs e)
     {
         Busy(true, "Avisando o cliente...");
@@ -43,12 +46,12 @@ public partial class WhatsAppOrderDialog : DialogWindow
         {
             var (sale, warning) = await _wa.AcceptAsync(_order, _userName);
             Sale = sale;
-            if (warning is not null) StoreManager.Desktop.Services.Dialogs.Info("Pedido aceito", warning);
+            Warning = warning;
             DialogResult = true;
         }
-        catch (Exception ex) when (ex is WhatsAppException or StoreException)
+        catch (Exception ex)
         {
-            Busy(false, ex.Message, ok: false);
+            Busy(false, ex is WhatsAppException or StoreException ? ex.Message : "Não consegui aceitar: " + ex.Message, ok: false);
         }
     }
 
@@ -63,9 +66,9 @@ public partial class WhatsAppOrderDialog : DialogWindow
             if (warning is not null) StoreManager.Desktop.Services.Dialogs.Info("Pedido recusado", warning);
             DialogResult = false;
         }
-        catch (WhatsAppException ex)
+        catch (Exception ex)
         {
-            Busy(false, ex.Message, ok: false);
+            Busy(false, ex is WhatsAppException ? ex.Message : "Não consegui recusar: " + ex.Message, ok: false);
         }
     }
 

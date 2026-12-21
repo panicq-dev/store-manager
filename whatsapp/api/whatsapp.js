@@ -41,6 +41,9 @@ async function tratar(v) {
   const q = sql();
   const [loja] = await q`select * from wa_lojas where phone_id = ${v.metadata?.phone_number_id}`;
   if (!loja) return;
+  // Com o Vendaí fechado (sem buscar pedidos há mais de 2 minutos), ninguém veria o pedido: o robô diz que está fechado.
+  const ligado = loja.visto && Date.now() - new Date(loja.visto).getTime() < 2 * 60e3;
+  const aberto = loja.aberto && !!ligado;
   const nomes = Object.fromEntries((v.contacts || []).map(c => [c.wa_id, c.profile?.name]));
   for (const msg of v.messages) {
     // A Meta pode mandar a mesma mensagem de novo: cada uma só é tratada uma vez.
@@ -50,7 +53,7 @@ async function tratar(v) {
     if (!ent) continue;
     const cliente = msg.from;
     const [conv] = await q`select estado from wa_conversas where loja_id = ${loja.id} and cliente = ${cliente}`;
-    const r = responder({ ...loja, taxa: Number(loja.taxa) }, conv?.estado, ent, { nome: nomes[cliente] });
+    const r = responder({ ...loja, aberto, taxa: Number(loja.taxa) }, conv?.estado, ent, { nome: nomes[cliente] });
     await q`insert into wa_conversas (loja_id, cliente, estado, atualizado) values (${loja.id}, ${cliente}, ${JSON.stringify(r.estado)}, now())
             on conflict (loja_id, cliente) do update set estado = excluded.estado, atualizado = now()`;
     for (const m of r.msgs) await enviar(loja, cliente, m);

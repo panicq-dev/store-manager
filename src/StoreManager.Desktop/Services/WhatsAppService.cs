@@ -141,14 +141,34 @@ public sealed partial class WhatsAppService : ObservableObject
         SystemSounds.Exclamation.Play();
     }
 
-    /// <summary>Aceita: avisa o cliente e cria o pedido em aberto no sistema.</summary>
+    /// <summary>
+    /// Aceita: primeiro cria o pedido em aberto no sistema, depois avisa o cliente. Se o aviso não sair por falta de
+    /// conexão, o pedido criado é desfeito (o cliente não fica com um "sim" que a loja não tem).
+    /// </summary>
     public async Task<(Sale Sale, string? Warning)> AcceptAsync(WaOrder order, string? userName)
     {
-        var warning = await Client().SetStatusAsync(order.Id, "aceito");
         var sale = WhatsAppMenu.Accept(_store, order, userName);
+        string? warning;
+        try
+        {
+            warning = await Client().SetStatusAsync(order.Id, "aceito");
+        }
+        catch
+        {
+            _store.CancelSale(sale.Id);
+            throw;
+        }
+        _store.SetSetting($"wa.sale.{sale.Id}", order.Id.ToString(CultureInfo.InvariantCulture));
         Pending.Remove(order);
         return (sale, warning);
     }
+
+    /// <summary>Pedido do WhatsApp ligado a esta venda (para avisar "pronto" ou "saiu para entrega").</summary>
+    public long? OrderIdOf(int saleId) =>
+        long.TryParse(_store.GetSetting($"wa.sale.{saleId}"), NumberStyles.Integer, CultureInfo.InvariantCulture, out var id) ? id : null;
+
+    /// <summary>pronto ou saiu. Devolve um aviso se a mensagem não chegou ao cliente.</summary>
+    public Task<string?> NotifyAsync(long orderId, string status) => Client().SetStatusAsync(orderId, status);
 
     public async Task<string?> RefuseAsync(WaOrder order, string? reason)
     {

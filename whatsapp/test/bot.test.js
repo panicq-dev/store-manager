@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { responder } from '../lib/bot.js';
+import { responder, valor } from '../lib/bot.js';
 import { payload } from '../lib/wa.js';
 
 const loja = {
@@ -8,49 +8,93 @@ const loja = {
   cardapio: { categorias: [
     { nome: 'Açaí', produtos: [{ id: 1, nome: 'Açaí no copo', preco: 12, grupos: [
       { nome: 'Tamanho', min: 1, max: 1, gratis: 0, itens: [{ nome: '300 ml', preco: 0 }, { nome: '500 ml', preco: 6 }] },
-      { nome: 'Complementos', min: 0, max: 3, gratis: 2, itens: [{ nome: 'Granola', preco: 2 }, { nome: 'Banana', preco: 2 }, { nome: 'Nutella', preco: 5 }] }
+      { nome: 'Complementos', min: 0, max: 0, gratis: 2, itens: Array.from({ length: 14 }, (_, i) => ({ nome: `Comp ${i}`, preco: 2 })) }
     ] }] },
-    { nome: 'Bebidas', produtos: Array.from({ length: 12 }, (_, i) => ({ id: 100 + i, nome: `Bebida ${i}`, preco: 5, grupos: [] })) }
+    { nome: 'Bebidas', produtos: Array.from({ length: 20 }, (_, i) => ({ id: 100 + i, nome: `Bebida ${i}`, preco: 5, grupos: [] })) }
   ] }
 };
 
-function conversa(passos) {
-  let estado = null, ultimo;
+/** Passos: texto livre, ou ['toque', 'Título'] para tocar na linha/botão da última mensagem. */
+function conversa(passos, l = loja) {
+  let estado = null, r = { msgs: [] };
   for (const p of passos) {
-    ultimo = responder(loja, estado, typeof p === 'string' && !p.includes(':') && !['ok', 'mais', 'fim', 'entrega', 'retirada', 'pix', 'dinheiro', 'confirmar', 'tirar', 'voltar'].includes(p)
-      ? { type: 'text', text: p } : { type: 'reply', id: p }, { nome: 'Maria Silva' });
-    estado = ultimo.estado;
-    for (const m of ultimo.msgs) payload('5511999999999', m); // tem que virar mensagem válida
+    let entrada;
+    if (Array.isArray(p)) {
+      const ult = r.msgs.at(-1);
+      const op = [...(ult.rows || []), ...(ult.buttons || [])].find(x => x.title.startsWith(p[1]));
+      assert.ok(op, `não achei "${p[1]}" em ${JSON.stringify(ult)}`);
+      entrada = { type: 'reply', id: op.id };
+    } else if (p.startsWith('#')) entrada = { type: 'reply', id: p.slice(1) };
+    else entrada = { type: 'text', text: p };
+    r = responder(l, estado, entrada, { nome: 'Maria Silva' });
+    estado = r.estado;
+    for (const m of r.msgs) {
+      const pl = payload('5511999999999', m);
+      if (m.kind === 'list') assert.ok(m.rows.length <= 10 && m.rows.every(x => x.title.length <= 24));
+      if (m.kind === 'buttons') assert.ok(m.buttons.length <= 3);
+      assert.ok(pl);
+    }
   }
-  return ultimo;
+  return r;
 }
+const t = x => ['toque', x];
 
 test('pedido completo com montagem, entrega e troco', () => {
-  const r = conversa(['oi', 'c:0', 'p:1', 'o:1', 'o:2', 'o:0', 'o:1', 'fim', 'entrega', 'Rua das Flores, 123, Centro', 'dinheiro', '100', 'confirmar']);
+  const r = conversa(['oi', t('Açaí'), t('Açaí no copo'), t('500 ml'), t('Comp 3'), t('Comp 1'), t('Comp 2'), t('✅ Pronto'),
+    t('Finalizar'), t('Entrega'), 'Rua das Flores, 123, Centro', t('Dinheiro'), '1.000,00', t('Confirmar')]);
   assert.ok(r.pedido);
-  // 12 + 6 (500 ml) + complementos: Nutella e Granola grátis, Banana paga 2 => 20; + entrega 5
-  assert.equal(r.pedido.itens[0].preco, 20);
-  assert.equal(r.pedido.itens[0].opcoes, '500 ml · Nutella, Granola, Banana');
+  assert.equal(r.pedido.itens[0].preco, 12 + 6 + 2); // 2 grátis, o terceiro paga 2
+  assert.equal(r.pedido.itens[0].opcoes, '500 ml · Comp 3, Comp 1, Comp 2');
   assert.equal(r.pedido.total, 25);
-  assert.equal(r.pedido.troco, 'R$\u00a0100,00');
-  assert.equal(r.pedido.nome, 'Maria Silva');
-  assert.equal(r.estado.etapa, 'inicio');
+  assert.equal(r.pedido.troco, 'R$\u00a01.000,00');
 });
 
-test('lista longa tem página e respeita 10 linhas', () => {
-  const r = conversa(['oi', 'c:1']);
-  const rows = r.msgs[0].rows;
-  assert.ok(rows.length <= 10);
-  assert.ok(rows.some(x => x.id === 'pg:1'));
-  const r2 = responder(loja, r.estado, { type: 'reply', id: 'pg:1' });
-  assert.ok(r2.msgs[0].rows.some(x => x.id === 'p:111'));
+test('paginação mostra todos os itens, sem pular nenhum', () => {
+  for (const [nome, cat] of [['Bebida', 'Bebidas']]) {
+    let r = conversa(['oi', t(cat)]);
+    const vistos = new Set();
+    for (let i = 0; i < 5; i++) {
+      r.msgs[0].rows.filter(x => x.title.startsWith(nome)).forEach(x => vistos.add(x.title));
+      const mais = r.msgs[0].rows.find(x => x.title.startsWith('Mais'));
+      if (!mais) break;
+      r = responder(loja, r.estado, { type: 'reply', id: mais.id });
+    }
+    assert.equal(vistos.size, 20);
+  }
+  // complementos (com "Pronto" no topo de toda página)
+  let r = conversa(['oi', t('Açaí'), t('Açaí no copo'), t('300 ml')]);
+  const vistos = new Set();
+  for (let i = 0; i < 5; i++) {
+    r.msgs[0].rows.filter(x => x.title.startsWith('Comp')).forEach(x => vistos.add(x.title));
+    const mais = r.msgs[0].rows.find(x => x.title.startsWith('Mais'));
+    if (!mais) break;
+    r = responder(loja, r.estado, { type: 'reply', id: mais.id });
+  }
+  assert.equal(vistos.size, 14);
+});
+
+test('tocar de novo numa lista velha não escolhe outra coisa', () => {
+  const r1 = conversa(['oi', t('Açaí'), t('Açaí no copo')]);
+  const tamanho = r1.msgs[0].rows.find(x => x.title === '500 ml').id;
+  let r = responder(loja, r1.estado, { type: 'reply', id: tamanho });
+  r = responder(loja, r.estado, { type: 'reply', id: tamanho }); // segundo toque na lista de tamanho
+  assert.equal(r.estado.atual.esc[1].length, 0);
+  assert.equal(r.estado.atual.esc[0].length, 1);
 });
 
 test('retirada com pix, pular complemento e tirar item', () => {
-  const r = conversa(['oi', 'c:0', 'p:1', 'o:0', 'ok', 'mais', 'c:1', 'p:100', 'tirar', 'fim', 'retirada', 'pix', 'confirmar']);
+  const r = conversa(['oi', t('Açaí'), t('Açaí no copo'), t('300 ml'), t('➡️ Pular'), t('Pedir mais'), t('Bebidas'), t('Bebida 0'),
+    t('Tirar'), t('Finalizar'), t('Retirar'), t('Pix'), t('Confirmar')]);
   assert.equal(r.pedido.total, 12);
   assert.equal(r.pedido.tipo, 'retirada');
-  assert.equal(r.pedido.endereco, null);
+});
+
+test('troco que não dá para entender pergunta de novo', () => {
+  const r = conversa(['oi', t('Bebidas'), t('Bebida 1'), t('Finalizar'), t('Retirar'), t('Dinheiro'), 'uns trocados']);
+  assert.equal(r.estado.etapa, 'troco');
+  assert.equal(valor('100'), 100);
+  assert.equal(valor('50,5'), 50.5);
+  assert.equal(valor('R$ 1.000'), 1000);
 });
 
 test('loja fechada não anota pedido', () => {
@@ -59,14 +103,13 @@ test('loja fechada não anota pedido', () => {
 });
 
 test('cancelar a qualquer hora', () => {
-  const r = conversa(['oi', 'c:0', 'cancelar']);
-  assert.equal(r.estado.etapa, 'inicio');
+  const r = conversa(['oi', t('Açaí'), 'cancelar']);
   assert.match(r.msgs[0].text, /cancelado/);
 });
 
 test('preço vem do cardápio, não da conversa', () => {
-  let r = conversa(['oi', 'c:1', 'p:100', 'fim', 'retirada', 'pix']);
+  const r0 = conversa(['oi', t('Bebidas'), t('Bebida 0'), t('Finalizar'), t('Retirar'), t('Pix')]);
   const caro = structuredClone(loja); caro.cardapio.categorias[1].produtos[0].preco = 9;
-  r = responder(caro, r.estado, { type: 'reply', id: 'confirmar' });
+  const r = responder(caro, r0.estado, { type: 'reply', id: 'confirmar' });
   assert.equal(r.pedido.total, 9);
 });

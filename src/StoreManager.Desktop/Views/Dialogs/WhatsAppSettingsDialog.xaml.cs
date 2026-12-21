@@ -43,7 +43,7 @@ public partial class WhatsAppSettingsDialog : DialogWindow
         Notice("Conferindo com a Meta...", ok: null);
         try
         {
-            SaveOptions();
+            if (!SaveOptions()) return;
             var number = await _wa.ConnectAsync(url, PhoneIdBox.Text, TokenBox.Password);
             TokenBox.Password = string.Empty;
             ShowState(changing: false);
