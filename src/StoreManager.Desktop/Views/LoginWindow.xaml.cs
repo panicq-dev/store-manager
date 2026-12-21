@@ -65,6 +65,53 @@ public partial class LoginWindow : FluentWindow
         Finish(user);
     }
 
+    // ---------- Esqueci a senha ----------
+
+    private void OnForgot(object sender, RoutedEventArgs e)
+    {
+        ErrorBox.Visibility = Visibility.Collapsed;
+        LoginPanel.Visibility = Visibility.Collapsed;
+        RecoverPanel.Visibility = Visibility.Visible;
+        RecUserBox.Text = UserBox.Text;
+        if (RecUserBox.Text.Length > 0) CodeBox.Focus(); else RecUserBox.Focus();
+    }
+
+    private void OnBackToLogin(object sender, RoutedEventArgs e)
+    {
+        ErrorBox.Visibility = Visibility.Collapsed;
+        RecoverPanel.Visibility = Visibility.Collapsed;
+        LoginPanel.Visibility = Visibility.Visible;
+        PasswordBox.Focus();
+    }
+
+    private void OnMakeCode(object sender, RoutedEventArgs e)
+    {
+        try
+        {
+            var file = PasswordRecovery.Create(_store, AppPaths.Folder, RecUserBox.Text);
+            System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(file) { UseShellExecute = true });
+            ErrorBox.Visibility = Visibility.Collapsed;
+            CodeBox.Focus();
+        }
+        catch (StoreException ex) { ShowError(ex.Message); }
+    }
+
+    private void OnRecoverEnter(object sender, KeyEventArgs e)
+    {
+        if (e.Key == Key.Enter) OnReset(sender, e);
+    }
+
+    private void OnReset(object sender, RoutedEventArgs e)
+    {
+        try
+        {
+            PasswordRecovery.Reset(_store, AppPaths.Folder, RecUserBox.Text, CodeBox.Text, RecPasswordBox.Password);
+            var user = _store.Login(RecUserBox.Text, RecPasswordBox.Password);
+            if (user is not null) Finish(user);
+        }
+        catch (StoreException ex) { ShowError(ex.Message); }
+    }
+
     private void OnSetup(object sender, RoutedEventArgs e)
     {
         if (string.IsNullOrWhiteSpace(StoreBox.Text))

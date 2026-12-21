@@ -98,6 +98,16 @@ public sealed class StoreService(string dbPath, string photosFolder)
         return user;
     }
 
+    public void ResetPassword(string username, string newPassword)
+    {
+        if (newPassword.Length < 4) throw new StoreException("A senha precisa ter pelo menos 4 caracteres.");
+        using var db = Db();
+        var user = db.Users.FirstOrDefault(u => u.Username == username.Trim().ToLower() && u.Active)
+                   ?? throw new StoreException("Não achei esse usuário.");
+        user.PasswordHash = Passwords.Hash(newPassword);
+        db.SaveChanges();
+    }
+
     // ---------- Cardápio ----------
 
     public List<Category> GetCategories()

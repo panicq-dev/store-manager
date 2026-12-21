@@ -169,4 +169,17 @@ public sealed class StoreServiceTests : IDisposable
         Assert.Equal(6, months.Count);
         Assert.Equal(10m, months[^1].Revenue);
     }
+
+    [Fact]
+    public void Forgotten_password_can_be_reset_with_code_from_file()
+    {
+        _store.SaveUser(null, "Maria", "maria", "1234", true, true);
+        var file = PasswordRecovery.Create(_store, _folder, "Maria");
+        var code = System.Text.RegularExpressions.Regex.Match(File.ReadAllText(file), @"\d{6}").Value;
+        Assert.Throws<StoreException>(() => PasswordRecovery.Reset(_store, _folder, "maria", "000000", "nova1"));
+        PasswordRecovery.Reset(_store, _folder, "maria", code, "nova1");
+        Assert.NotNull(_store.Login("maria", "nova1"));
+        Assert.False(File.Exists(file));
+        Assert.Throws<StoreException>(() => PasswordRecovery.Reset(_store, _folder, "maria", code, "outra"));
+    }
 }
