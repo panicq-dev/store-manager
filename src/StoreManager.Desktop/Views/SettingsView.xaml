@@ -13,7 +13,7 @@
             <TextBlock Text="AJUSTES" Style="{StaticResource Overline}" />
           </StackPanel>
           <TextBlock Text="Ajustes" Style="{StaticResource H1}" Margin="0,4,0,2" />
-          <TextBlock Text="Nome da loja, aparência, usuários e cópia de segurança." Style="{StaticResource Subtle}" FontSize="15" />
+          <TextBlock Text="Nome da loja, aparência, maquininha e Pix, usuários e cópia de segurança." Style="{StaticResource Subtle}" FontSize="15" />
         </StackPanel>
       </DockPanel>
       <Grid Margin="0,0,0,18">
@@ -40,6 +40,22 @@
           </StackPanel>
         </Border>
       </Grid>
+
+      <!-- Maquininha e Pix -->
+      <Border Style="{StaticResource Card}" Margin="0,0,0,18" Visibility="{Binding IsAdmin, Converter={StaticResource Show}}">
+        <DockPanel>
+          <Button DockPanel.Dock="Right" Style="{StaticResource PrimaryButton}" VerticalAlignment="Center" Command="{Binding ConfigurePaymentsCommand}">
+            <StackPanel Orientation="Horizontal"><ui:SymbolIcon Symbol="Settings24" FontSize="16" Margin="0,0,6,0" /><TextBlock Text="Configurar" /></StackPanel>
+          </Button>
+          <Border DockPanel.Dock="Left" Width="48" Height="48" CornerRadius="14" Background="{DynamicResource PrimarySoft}" Margin="0,0,14,0">
+            <ui:SymbolIcon Symbol="QrCode24" FontSize="24" Foreground="{DynamicResource PrimaryText}" />
+          </Border>
+          <StackPanel VerticalAlignment="Center">
+            <TextBlock Text="Maquininha e Pix (Mercado Pago e PagBank)" Style="{StaticResource H2}" />
+            <TextBlock Text="{Binding PaymentSummary}" Style="{StaticResource Subtle}" Margin="0,4,0,0" />
+          </StackPanel>
+        </DockPanel>
+      </Border>
 
       <!-- Usuários -->
       <Border Style="{StaticResource Card}" Margin="0,0,0,18" Visibility="{Binding IsAdmin, Converter={StaticResource Show}}">

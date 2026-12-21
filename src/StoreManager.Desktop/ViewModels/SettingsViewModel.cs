@@ -20,6 +20,7 @@ public sealed partial class SettingsViewModel(StoreService store, Session sessio
     public ObservableCollection<User> Users { get; } = [];
 
     [ObservableProperty] private string _storeName = string.Empty;
+    [ObservableProperty] private string _paymentSummary = string.Empty;
 
     // Formulário de usuário
     [ObservableProperty] private User? _selectedUser;
@@ -33,6 +34,7 @@ public sealed partial class SettingsViewModel(StoreService store, Session sessio
     public void Load()
     {
         StoreName = store.StoreName;
+        LoadPaymentSummary();
         Users.Clear();
         if (IsAdmin) foreach (var u in store.GetUsers()) Users.Add(u);
         NewUser();
@@ -47,6 +49,31 @@ public sealed partial class SettingsViewModel(StoreService store, Session sessio
         UserPassword = string.Empty;
         UserIsAdmin = value.IsAdmin;
         UserActive = value.Active;
+    }
+
+    private void LoadPaymentSummary()
+    {
+        var p = main.Payments.Load();
+        var pix = p.Pix switch
+        {
+            Core.Services.Payments.PixProviderKind.MercadoPago => "Pix na tela pelo Mercado Pago",
+            Core.Services.Payments.PixProviderKind.PagBank => "Pix na tela pelo PagBank",
+            _ => "Pix sem integração"
+        };
+        var card = p.Card == Core.Services.Payments.CardProviderKind.MercadoPago
+            ? "cartão vai sozinho para a maquininha Point"
+            : "cartão digitado na maquininha";
+        PaymentSummary = $"{pix} · {card}";
+    }
+
+    [RelayCommand]
+    private void ConfigurePayments()
+    {
+        if (new Views.Dialogs.PaymentSettingsDialog(main.Payments).ShowDialog() == true)
+        {
+            LoadPaymentSummary();
+            Dialogs.Info("Pronto!", "Pagamentos configurados. Faça uma venda de teste para conferir.");
+        }
     }
 
     [RelayCommand]
