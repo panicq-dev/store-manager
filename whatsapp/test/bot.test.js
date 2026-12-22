@@ -138,3 +138,18 @@ test('despedida não reabre o cardápio e loja fechada avisa uma vez', () => {
   assert.equal(responder(fechada, r.estado, { type: 'text', text: 'oi' }).msgs.length, 0);
   assert.equal(responder(loja, r.estado, { type: 'text', text: 'oi' }).msgs.length, 1);
 });
+
+test('cardápio que muda no meio do pedido', () => {
+  const v = (versao, muda) => { const l = structuredClone({ ...loja, versao }); muda?.(l.cardapio.categorias[0].produtos[0], l); return l; };
+  const { estado } = conversa(['oi', t('Açaí'), t('Açaí no copo'), t('500 ml'), t('Comp 3'), t('✅ Pronto'), t('Finalizar'), t('Retirar'), t('Pix')], v('a'));
+  const confirma = l => responder(l, estado, { type: 'reply', id: 'confirmar' });
+  assert.equal(confirma(v('a')).pedido.itens[0].preco, 18);
+  // Mudou outra coisa: segue. Mudou a ordem das opções: continua o que ele escolheu.
+  assert.ok(confirma(v('b', (p, l) => { l.cardapio.categorias[1].produtos.pop(); })).pedido);
+  assert.match(confirma(v('b', p => p.grupos.forEach(g => g.itens.reverse()))).pedido.itens[0].opcoes, /500 ml · Comp 3/);
+  // Mudou o preço ou acabou: mostra antes de aceitar.
+  const caro = confirma(v('b', p => { p.preco = 20; }));
+  assert.equal(caro.pedido, null); assert.match(caro.msgs.at(-1).body, /26,00/);
+  assert.equal(confirma(v('b', p => { p.grupos[1].itens.splice(3, 1); })).pedido, null);
+  assert.equal(confirma(v('b', (p, l) => { l.cardapio.categorias.shift(); })).pedido, null);
+});

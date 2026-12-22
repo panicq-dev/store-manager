@@ -14,15 +14,18 @@ Teste mandando "oi" de outro celular.
 ## Bom saber
 
 - **Não é oficial.** Usa a biblioteca [Baileys](https://github.com/WhiskeySockets/Baileys), que se liga como um aparelho conectado. O WhatsApp pode bloquear o número. O robô só responde a quem escreveu primeiro; não use para disparo de mensagens.
-- **Só atende com o Vendaí aberto.** Mensagem com mais de 10 minutos fica anotada em Conversas, mas o robô não responde.
+- **Só atende com o Vendaí aberto.** Mensagem com mais de 10 minutos fica em Conversas, e a loja é avisada, mas o robô não responde.
 - **Responde todo mundo que escrever** para o número (menos grupos). Use o número da loja, não um pessoal.
 - **Assumir a conversa:** responda pelo celular ou por **Pedidos > Conversas**. O robô fica calado com aquele cliente por 1 hora, ou até alguém devolver a conversa.
-- As conversas ficam em `%LOCALAPPDATA%\StoreManager\whatsapp` e são apagadas depois de 30 dias. A pasta `sessao` dá acesso ao WhatsApp da loja: não copie nem mande para ninguém.
+- As conversas ficam em `%LOCALAPPDATA%\StoreManager\whatsapp` e são apagadas depois de 30 dias. Sessão, nomes, mensagens e pedidos ficam cifrados (AES-256), com a chave presa ao usuário do Windows. O telefone do cliente não é cifrado. Trocou de PC ou de usuário? Leia o QR Code de novo.
+- O robô roda preso: só acessa a pasta dele e a internet. Ele para em 40 respostas por cliente a cada 10 minutos e aceita até 3 pedidos esperando por cliente.
+- Sem internet, os avisos ao cliente ficam guardados por até 6 horas e saem quando ela volta.
+- Se a loja muda preço ou produto no meio de um pedido, o cliente vê a mudança antes de confirmar.
 - Quando o WhatsApp muda algo, o robô pode parar até sair uma versão nova da biblioteca.
 
 ## Desenvolvimento
 
-Precisa do Node 24 ou mais novo.
+Precisa do Node 26 ou mais novo.
 
 ```
 npm ci --ignore-scripts

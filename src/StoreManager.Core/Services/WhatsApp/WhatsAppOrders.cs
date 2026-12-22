@@ -58,26 +58,44 @@ public sealed record WaTalk(bool Humano, List<WaLine> Falas);
 /// Conversa com o robô (pasta whatsapp/ do repositório), um programa que roda escondido neste computador enquanto o Vendaí está
 /// aberto. Fecha sozinho quando o Vendaí fecha, porque a entrada dele acaba.
 /// </summary>
-public sealed class WhatsAppClient(string botFolder, string dataFolder) : IDisposable
+/// <param name="key">Chave de 32 bytes, em base64, que abre os dados do robô.</param>
+public sealed class WhatsAppClient(string botFolder, string dataFolder, Func<string> key) : IDisposable
 {
     private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
     private readonly ConcurrentDictionary<int, TaskCompletionSource<JsonElement>> _waiting = new();
     private readonly SemaphoreSlim _writing = new(1, 1);
     private Process? _bot;
     private int _last;
+    private bool _closed;
+
+    /// <summary>Chegou mensagem ou pedido, ou a conexão mudou. Vem de outra thread.</summary>
+    public event Action? Changed;
 
     private Process Bot()
     {
+        if (_closed) throw new WhatsAppException("O WhatsApp está desligado neste computador.");
         if (_bot is { HasExited: false }) return _bot;
         _bot?.Dispose();
-        var info = new ProcessStartInfo(Path.Combine(botFolder, "node.exe"), [Path.Combine(botFolder, "robo.mjs"), dataFolder])
+        Directory.CreateDirectory(dataFolder);
+        // O robô só enxerga a pasta dele e a internet: não lê outros arquivos do computador nem abre programas.
+        var info = new ProcessStartInfo(Path.Combine(botFolder, "node.exe"),
+        [
+            "--permission", "--allow-net", $"--allow-fs-read={botFolder}", $"--allow-fs-read={dataFolder}", $"--allow-fs-write={dataFolder}",
+            Path.Combine(botFolder, "robo.mjs"), dataFolder,
+        ])
         {
             CreateNoWindow = true, UseShellExecute = false, RedirectStandardInput = true, RedirectStandardOutput = true,
             StandardInputEncoding = new UTF8Encoding(false), StandardOutputEncoding = Encoding.UTF8,
         };
+        // Variáveis do Windows que mudam o Node (NODE_OPTIONS, NODE_TLS_REJECT_UNAUTHORIZED...) não valem para o robô.
+        foreach (var name in info.Environment.Keys.Where(k => k.StartsWith("NODE_", StringComparison.OrdinalIgnoreCase)).ToList())
+            info.Environment.Remove(name);
+        var secret = key();
         try { _bot = Process.Start(info)!; }
         catch (Win32Exception) { throw new WhatsAppException("O robô do WhatsApp não veio nesta instalação. Reinstale o Vendaí."); }
         _ = ReadAsync(_bot);
+        // Pela entrada, e não pela linha de comando, que outros programas conseguem ver.
+        _bot.StandardInput.WriteLine(JsonSerializer.Serialize(new { pedido = 0, acao = "abrir", chave = secret }));
         return _bot;
     }
 
@@ -88,7 +106,8 @@ public sealed class WhatsAppClient(string botFolder, string dataFolder) : IDispo
             while (await bot.StandardOutput.ReadLineAsync().ConfigureAwait(false) is { } line)
             {
                 var r = JsonSerializer.Deserialize<JsonElement>(line);
-                if (r.TryGetProperty("pedido", out var id) && _waiting.TryRemove(id.GetInt32(), out var done)) done.TrySetResult(r);
+                if (r.TryGetProperty("mudou", out _)) Changed?.Invoke();
+                else if (r.TryGetProperty("pedido", out var id) && _waiting.TryRemove(id.GetInt32(), out var done)) done.TrySetResult(r);
             }
         }
         catch (Exception ex) when (ex is IOException or ObjectDisposedException or JsonException or InvalidOperationException) { }
@@ -122,9 +141,13 @@ public sealed class WhatsAppClient(string botFolder, string dataFolder) : IDispo
         finally { _waiting.TryRemove(id, out _); }
     }
 
+    /// <summary>Deixa o robô abrir de novo depois de um <see cref="Dispose"/>.</summary>
+    public void Open() => _closed = false;
+
     /// <summary>Fecha o robô. O número continua ligado para a próxima vez.</summary>
     public void Dispose()
     {
+        _closed = true;
         try { _bot?.StandardInput.Close(); }
         catch (Exception ex) when (ex is IOException or InvalidOperationException) { }
         _bot = null;
@@ -152,7 +175,7 @@ public sealed class WhatsAppClient(string botFolder, string dataFolder) : IDispo
     /// <summary>Responde como loja. Também assume a conversa.</summary>
     public Task ReplyAsync(string customer, string text) => Send("responder", new { cliente = customer, texto = text });
 
-    /// <summary>aceito, recusado, pronto ou saiu. O cliente recebe a mensagem no WhatsApp. Devolve um aviso, se houver.</summary>
+    /// <summary>aceito, recusado, pronto, saiu ou cancelado. O cliente recebe a mensagem no WhatsApp. Devolve um aviso, se houver.</summary>
     public async Task<string?> SetStatusAsync(long id, string status, string? reason = null)
     {
         var r = await Send("status", new { id, status, motivo = reason });
@@ -196,6 +219,9 @@ public static class WhatsAppMenu
     public static string Fingerprint(object menu) =>
         Convert.ToHexString(SHA256.HashData(JsonSerializer.SerializeToUtf8Bytes(menu)));
 
+    /// <summary>Configuração que diz que o pedido já virou venda: "1" até o robô saber, depois vazia.</summary>
+    public static string AckKey(long orderId) => $"wa.ack.{orderId}";
+
     /// <summary>
     /// Aceita o pedido: vira um pedido em aberto no sistema, ligado ao cliente (achado ou cadastrado pelo telefone).
     /// </summary>
@@ -216,7 +242,8 @@ public static class WhatsAppMenu
             i.Nome, i.Preco, Math.Max(1, i.Qtd), i.Opcoes)).ToList();
         if (order.Taxa > 0) lines.Add(new SaleLine(null, "Taxa de entrega", order.Taxa, 1));
         var label = $"{customer.Name} · WhatsApp #{order.Numero} · {order.PaymentLabel}" + (order.IsDelivery ? $" · {order.Endereco}" : "");
-        return store.SaveSale(null, order.IsDelivery ? OrderType.Delivery : OrderType.Retirada, label, lines, 0, userName, customerId: customer.Id);
+        return store.SaveSale(null, order.IsDelivery ? OrderType.Delivery : OrderType.Retirada, label, lines, 0, userName, customerId: customer.Id,
+            onceKey: AckKey(order.Id));
     }
 
     /// <summary>Últimos 8 dígitos: casa "(11) 99999-0000" com "5511999990000".</summary>

@@ -76,8 +76,9 @@ public sealed partial class MainViewModel : ObservableObject
     {
         if (WhatsApp.Pending.Count == 0)
         {
-            if (WhatsApp.WaitingChats == 0 && WhatsApp.Problem is not null) new Views.Dialogs.WhatsAppSettingsDialog(WhatsApp).ShowDialog();
-            else OpenChats();
+            if (WhatsApp.WaitingChats > 0 || WhatsApp.Problem is null) OpenChats();
+            else if (IsAdmin) new Views.Dialogs.WhatsAppSettingsDialog(WhatsApp).ShowDialog();
+            else Dialogs.Info("WhatsApp", "Só o administrador liga o WhatsApp. Ele fica em Configurações, Loja, Pedidos pelo WhatsApp.");
             return;
         }
         var dialog = new Views.Dialogs.WhatsAppOrderDialog(WhatsApp, WhatsApp.Pending[0], Session.User?.Name);
@@ -87,7 +88,7 @@ public sealed partial class MainViewModel : ObservableObject
             RefreshOpenOrders();
             if (Page == Page.Pedidos) Orders.Load();
             Dialogs.Info("Pedido aceito", dialog.Warning is { } w
-                ? $"O pedido #{sale.Number:000} está em Pedidos, mas a mensagem não chegou ao cliente: {w}"
+                ? $"O pedido #{sale.Number:000} está em Pedidos, mas o cliente ainda não foi avisado. {w}"
                 : $"O cliente já sabe. O pedido #{sale.Number:000} está em Pedidos, esperando o pagamento.");
         }
     }

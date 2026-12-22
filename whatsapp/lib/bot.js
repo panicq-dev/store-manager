@@ -13,6 +13,19 @@ export function valor(t) {
   return Number.isFinite(n) && n > 0 && n < 100000 ? n : 0;
 }
 const novo = () => ({ etapa: 'inicio', carrinho: [] });
+/** As escolhas pelo nome: a posição na lista muda quando a loja mexe no cardápio. */
+const nomes = (p, esc) => p.grupos.map((g, gi) => ({ g: g.nome, itens: (esc[gi] || []).map(i => g.itens[i].nome) }));
+
+/** Passa o carrinho para o cardápio de agora. Item que sumiu, ou perdeu um complemento, sai. */
+function refazer(loja, carrinho) {
+  return carrinho.flatMap(c => {
+    const p = produto(loja.cardapio, c.pid);
+    if (!p) return [];
+    const esc = p.grupos.map(g => (c.nomes.find(n => n.g === g.nome)?.itens || []).map(n => g.itens.findIndex(i => i.nome === n)));
+    const perdeu = esc.flat().includes(-1) || esc.flat().length !== c.nomes.flatMap(n => n.itens).length;
+    return perdeu ? [] : [{ ...c, esc, nomes: nomes(p, esc) }];
+  });
+}
 
 const texto = text => ({ kind: 'text', text });
 const botoes = (body, list) => ({ kind: 'buttons', body, buttons: list.map(([id, title]) => ({ id, title })) });
@@ -105,7 +118,7 @@ function avancar(loja, e) {
     if ((g.max > 0 && n >= g.max) || restam === 0) { e.atual.g++; continue; }
     return telaOpcoes(loja, e);
   }
-  e.carrinho.push({ pid: p.id, esc: e.atual.esc, qtd: 1 });
+  e.carrinho.push({ pid: p.id, esc: e.atual.esc, nomes: nomes(p, e.atual.esc), qtd: 1 });
   e.atual = null;
   return telaDepois(loja, e);
 }
@@ -124,7 +137,9 @@ export function responder(loja, estado, entrada, cliente = {}) {
   const id = entrada.type === 'reply' ? String(entrada.id || '') : '';
   const palavra = txt.toLowerCase();
 
-  const fim = () => { e.t = Date.now(); return { estado: e, msgs, pedido }; };
+  // O que o cliente viu por último: se o cardápio mudar no meio do pedido, dá para saber se mudou para ele.
+  const visto = () => JSON.stringify([conferir(loja.cardapio, e.carrinho), e.tipo === 'entrega' ? [loja.entrega, loja.taxa] : null]);
+  const fim = () => { e.t = Date.now(); e.versao = loja.versao; e.visto = visto(); return { estado: e, msgs, pedido }; };
 
   if (!loja.aberto) {
     // Avisa uma vez só: o número da loja também recebe conversa que não é pedido.
@@ -149,6 +164,22 @@ export function responder(loja, estado, entrada, cliente = {}) {
     const nome = (cliente.nome || '').split(' ')[0];
     msgs.push(...telaCategorias(loja, e, `Oi${nome ? ', ' + nome : ''}! Aqui é a *${loja.nome}*. Vou anotar seu pedido. Se preferir falar com uma pessoa, mande *atendente*.`));
     return fim();
+  }
+
+  if (e.versao !== loja.versao) {
+    e.carrinho = refazer(loja, e.carrinho);
+    if (['cat', 'prod', 'opc'].includes(e.etapa)) {
+      e.atual = null; e.pagina = 0;
+      msgs.push(...telaCategorias(loja, e, 'O cardápio acabou de mudar. Veja como ficou:'));
+      return fim();
+    }
+    if (visto() !== e.visto) {
+      if (!loja.entrega) e.tipo = null;
+      msgs.push(texto('A loja acabou de mudar o cardápio ou a entrega. Confira como ficou seu pedido:'));
+      e.pagina = 0;
+      msgs.push(...(e.carrinho.length ? telaDepois(loja, e) : telaCategorias(loja, e)));
+      return fim();
+    }
   }
 
   if (id.startsWith('pg:')) {

@@ -1,11 +1,20 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { mkdtempSync, readdirSync, readFileSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { Atendimento } from '../lib/atendimento.js';
+import { Cofre } from '../lib/cofre.js';
 
 const C = '5511999990000', jid = '123@lid';
 function abrir() {
   const saiu = [], rede = { caiu: false };
-  const a = new Atendimento(':memory:', async (para, texto) => { if (rede.caiu) throw new Error('sem conexão'); saiu.push({ para, texto }); });
+  let n = 0;
+  const a = new Atendimento(new Cofre(':memory:', Buffer.alloc(32, 1)), async (para, texto) => {
+    if (rede.caiu) throw new Error('sem conexão');
+    saiu.push({ para, texto });
+    return `r${n++}`;
+  });
   const diz = async (texto, extra) => { saiu.length = 0; await a.receber({ jid, cliente: C, nome: 'Maria', texto, ...extra }); return saiu.map(x => x.texto); };
   return { a, saiu, rede, diz };
 }
@@ -64,5 +73,79 @@ test('mensagem velha ou antes do cardápio chegar só é anotada', async () => {
   assert.deepEqual(await diz('oi'), []);
   await a.acao('cardapio', loja);
   assert.deepEqual(await diz('oi', { quando: Date.now() - 3600e3 }), []);
+  assert.equal(a.novidades().esperando, 1); // a loja vê que ficou gente sem resposta
   assert.equal((await a.acao('conversa', { cliente: C })).falas.length, 2);
+});
+
+const pedir = async diz => { for (const m of ['oi', '1', '2', '2', '1']) await diz(m); return (await diz('1')).at(-1); };
+
+test('o que fica no disco não dá para ler, e outra chave não abre', async () => {
+  const pasta = mkdtempSync(join(tmpdir(), 'robo-')), arquivo = join(pasta, 'robo.db');
+  const c = new Cofre(arquivo, Buffer.alloc(32, 1));
+  c.gravar('creds', 'creds', 'SEGREDO-DA-SESSAO');
+  const a = new Atendimento(c, async () => 'x');
+  await a.receber({ jid, cliente: C, nome: 'Fulana', texto: 'moro na Rua Secreta' });
+  const disco = readdirSync(pasta).map(f => readFileSync(join(pasta, f), 'latin1')).join('');
+  assert.ok(disco.includes(C)); // estamos olhando o lugar certo
+  for (const s of ['SEGREDO-DA-SESSAO', 'Fulana', 'Rua Secreta']) assert.ok(!disco.includes(s), s);
+  c.db.close();
+  const igual = new Cofre(arquivo, Buffer.alloc(32, 1));
+  assert.equal(igual.ler('creds', 'creds'), 'SEGREDO-DA-SESSAO');
+  igual.db.close();
+  const outra = new Cofre(arquivo, Buffer.alloc(32, 2));
+  assert.equal(outra.ler('creds', 'creds'), null);
+  assert.equal(outra.db.prepare('select count(*) as n from falas').get().n, 0);
+  outra.db.close();
+  rmSync(pasta, { recursive: true });
+});
+
+test('mensagem repetida pelo WhatsApp não anda a conversa duas vezes', async () => {
+  const { a, diz } = abrir();
+  await a.acao('cardapio', loja);
+  assert.equal((await diz('oi', { id: 'm1' })).length, 1);
+  assert.equal((await diz('oi', { id: 'm1' })).length, 0);
+  // O eco de uma resposta do próprio robô, depois de reiniciar, não conta como a loja falando.
+  await diz('Oi, Maria!', { id: 'r0', minha: true });
+  assert.equal((await diz('1', { id: 'm2' })).length, 1);
+});
+
+test('sem internet o aviso fica guardado e sai na ordem quando ela volta', async () => {
+  const { a, saiu, rede, diz } = abrir();
+  await a.acao('cardapio', loja);
+  assert.match(await pedir(diz), /#1\* enviado/);
+  const [p] = a.novidades().pedidos;
+  rede.caiu = true; saiu.length = 0;
+  assert.match((await a.acao('status', { id: p.id, status: 'aceito' })).aviso, /sozinho/);
+  await a.acao('status', { id: p.id, status: 'pronto' });
+  rede.caiu = false;
+  await a.conectou();
+  assert.equal(saiu.length, 2); assert.match(saiu[0].texto, /aceitou/); assert.match(saiu[1].texto, /pronto/);
+  await a.conectou();
+  assert.equal(saiu.length, 2);
+});
+
+test('cancelar depois de confirmar tira o pedido da loja, ou chama alguém se já foi aceito', async () => {
+  const { a, diz } = abrir();
+  await a.acao('cardapio', loja);
+  await pedir(diz);
+  const [p] = a.novidades().pedidos;
+  assert.match((await diz('cancelar'))[0], /#1\* cancelado/);
+  assert.equal(a.novidades().pedidos.length, 0);
+  await assert.rejects(a.acao('status', { id: p.id, status: 'aceito' }), /cliente cancelou/);
+  await pedir(diz);
+  await a.acao('status', { id: a.novidades().pedidos[0].id, status: 'aceito' });
+  assert.match((await diz('Cancelar pedido'))[0], /já aceitou/);
+  assert.equal(a.novidades().esperando, 1);
+});
+
+test('limites: três pedidos esperando e robô que não conversa sem fim', async () => {
+  const { a, diz } = abrir();
+  await a.acao('cardapio', loja);
+  for (let i = 0; i < 3; i++) await pedir(diz);
+  assert.match(await pedir(diz), /já tem 3 pedidos/);
+  assert.equal(a.novidades().pedidos.length, 3);
+  let n = 0;
+  while ((await diz('oi')).length && n++ < 100);
+  assert.ok(n < 40);
+  assert.equal(a.novidades().esperando, 1);
 });

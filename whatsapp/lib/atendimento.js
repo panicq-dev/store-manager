@@ -1,27 +1,32 @@
 // O atendimento da loja: guarda conversas e pedidos neste computador e decide quem responde, o robô ou uma pessoa.
-import { DatabaseSync } from 'node:sqlite';
+import { createHash } from 'node:crypto';
 import { responder } from './bot.js';
 import { brl } from './cardapio.js';
 import { emTexto, escolha } from './menu.js';
 
 const HORA = 3600e3, DIA = 24 * HORA;
+const MAX_RESPOSTAS = 40; // em 10 minutos, para um cliente: um pedido grande não chega perto, dois robôs conversando sim
+const MAX_PEDIDOS = 3; // esperando a loja, de um cliente
 
 export class Atendimento {
-  #db; #enviar; #fila = Promise.resolve();
+  #db; #cofre; #enviar; #mudou; #fila = Promise.resolve();
   /** Loja e cardápio, mandados pelo Vendaí. Sem isso o robô só anota as mensagens. */
   loja = null;
 
-  /** enviar(jid, texto): manda pelo WhatsApp. */
-  constructor(arquivo, enviar) {
+  /** enviar(jid, texto): manda pelo WhatsApp e devolve o id da mensagem. mudou(): avisa o Vendaí que há novidade. */
+  constructor(cofre, enviar, mudou = () => {}) {
+    this.#cofre = cofre;
     this.#enviar = enviar;
-    this.#db = new DatabaseSync(arquivo);
-    this.#db.exec(`pragma journal_mode = wal;
-      create table if not exists conversas (cliente text primary key, jid text not null, nome text, estado text, opcoes text,
+    this.#mudou = mudou;
+    this.#db = cofre.db;
+    this.#db.exec(`create table if not exists conversas (cliente text primary key, jid text not null, nome blob, estado blob, opcoes blob,
         humano integer not null default 0, nao_lidas integer not null default 0, atualizado integer not null);
-      create table if not exists falas (id integer primary key autoincrement, cliente text not null, de text not null, texto text not null, criado integer not null);
+      create table if not exists falas (id integer primary key autoincrement, cliente text not null, de text not null, texto blob not null,
+        criado integer not null, msg text unique);
       create index if not exists falas_cliente on falas (cliente, id);
-      create table if not exists pedidos (id integer primary key, numero integer not null, cliente text not null, dados text not null,
-        status text not null default 'novo', criado integer not null);`);
+      create table if not exists pedidos (id integer primary key, numero integer not null, cliente text not null, dados blob not null,
+        status text not null default 'novo', criado integer not null);
+      create table if not exists saida (id integer primary key autoincrement, cliente text not null, texto blob not null, criado integer not null);`);
     // LGPD: não guarda para sempre.
     const limite = Date.now() - 30 * DIA;
     this.#db.prepare('delete from falas where criado < ?').run(limite);
@@ -29,83 +34,143 @@ export class Atendimento {
     this.#db.prepare("delete from pedidos where criado < ? and status <> 'novo'").run(limite);
   }
 
-  fechar() { this.#db.close(); }
-
   #um(sql, ...v) { return this.#db.prepare(sql).get(...v); }
   #todos(sql, ...v) { return this.#db.prepare(sql).all(...v); }
   #faz(sql, ...v) { return this.#db.prepare(sql).run(...v); }
-  #falar(cliente, de, texto) { this.#faz('insert into falas (cliente, de, texto, criado) values (?, ?, ?, ?)', cliente, de, texto.slice(0, 4096), Date.now()); }
+  /** Devolve false se a mensagem já estava anotada (o WhatsApp repete algumas depois de uma queda). */
+  #falar(cliente, de, texto, msg = null, criado = Date.now()) {
+    return this.#faz('insert or ignore into falas (cliente, de, texto, criado, msg) values (?, ?, ?, ?, ?)',
+      cliente, de, this.#cofre.cifrar(texto.slice(0, 4096)), criado, msg).changes > 0;
+  }
+  #conversa(cliente) {
+    const c = this.#um('select * from conversas where cliente = ?', cliente);
+    return c && { ...c, nome: this.#cofre.abrir(c.nome) };
+  }
+  /** Texto de uma mensagem nossa, quando o celular do cliente pede de novo. */
+  mensagem(msg) { return this.#cofre.abrir(this.#um('select texto from falas where msg = ?', msg)?.texto); }
 
   async #mandar(conv, texto, de = 'robo') {
-    await this.#enviar(conv.jid, texto);
-    this.#falar(conv.cliente, de, texto);
+    this.#falar(conv.cliente, de, texto, await this.#enviar(conv.jid, texto));
   }
 
-  /** Uma mensagem por vez, na ordem em que chegou. m = { jid, cliente, nome, texto, minha, quando } */
-  receber(m) {
-    const r = this.#fila.then(() => this.#tratar(m));
+  /** Manda, ou guarda para mandar quando a conexão voltar. Devolve se foi agora. */
+  async #garantir(conv, texto) {
+    if (!this.#um('select 1 from saida where cliente = ?', conv.cliente))
+      try { await this.#mandar(conv, texto); return true; } catch { /* vai para a saída */ }
+    this.#faz('insert into saida (cliente, texto, criado) values (?, ?, ?)', conv.cliente, this.#cofre.cifrar(texto), Date.now());
+    return false;
+  }
+
+  /** Um trabalho por vez, para nada sair fora de ordem. */
+  #naFila(faz) {
+    const r = this.#fila.then(faz);
     this.#fila = r.catch(() => {});
     return r;
   }
 
-  async #tratar({ jid, cliente, nome = null, texto, minha = false, quando = Date.now() }) {
+  /** A conexão voltou: manda o que ficou esperando. Aviso de muitas horas atrás só confunde. */
+  conectou() {
+    return this.#naFila(async () => {
+      this.#faz('delete from saida where criado < ?', Date.now() - 6 * HORA);
+      for (const s of this.#todos('select * from saida order by id')) {
+        const conv = this.#conversa(s.cliente);
+        if (conv) await this.#mandar(conv, this.#cofre.abrir(s.texto));
+        this.#faz('delete from saida where id = ?', s.id);
+      }
+      this.#mudou();
+    });
+  }
+
+  /** Uma mensagem por vez, na ordem em que chegou. m = { id, jid, cliente, nome, texto, minha, quando } */
+  receber(m) { return this.#naFila(() => this.#tratar(m).finally(this.#mudou)); }
+
+  async #tratar({ id = null, jid, cliente, nome = null, texto, minha = false, quando = Date.now() }) {
     const agora = Date.now(), velha = agora - quando > 10 * 60e3;
+    if (!this.#falar(cliente, minha ? 'loja' : 'cliente', texto, id, quando)) return;
     this.#faz(`insert into conversas (cliente, jid, nome, atualizado) values (?, ?, ?, ?)
-      on conflict (cliente) do update set jid = excluded.jid, nome = coalesce(excluded.nome, nome), atualizado = excluded.atualizado`, cliente, jid, nome, quando);
-    this.#falar(cliente, minha ? 'loja' : 'cliente', texto);
+      on conflict (cliente) do update set jid = excluded.jid, nome = coalesce(excluded.nome, nome), atualizado = excluded.atualizado`,
+      cliente, jid, this.#cofre.cifrar(nome), quando);
     if (minha) {
       // Alguém da loja respondeu pelo celular: o robô se cala nessa conversa.
-      if (!velha) this.#faz('update conversas set humano = ?, nao_lidas = 0 where cliente = ?', agora + HORA, cliente);
+      this.#faz('update conversas set humano = max(humano, ?), nao_lidas = 0 where cliente = ?', quando + HORA, cliente);
       return;
     }
-    const conv = this.#um('select * from conversas where cliente = ?', cliente);
-    if (conv.humano > agora) { this.#faz('update conversas set nao_lidas = nao_lidas + 1 where cliente = ?', cliente); return; }
-    // Mensagem de quando o Vendaí estava fechado: responder horas depois só confunde.
-    if (velha || !this.loja) return;
-
-    const r = responder(this.loja, JSON.parse(conv.estado || 'null'), escolha(texto, JSON.parse(conv.opcoes || '[]')), { nome: conv.nome });
-    const msgs = r.msgs.map(emTexto);
-    let numero;
-    if (r.pedido) {
-      const hoje = new Date(); hoje.setHours(0, 0, 0, 0);
-      numero = this.#um('select coalesce(max(numero), 0) + 1 as n from pedidos where criado >= ?', hoje.getTime()).n;
-      // O id vem do relógio para nunca repetir o de um banco antigo: as vendas do Vendaí apontam para ele.
-      this.#faz('insert into pedidos (id, numero, cliente, dados, criado) values (max(?, (select coalesce(max(id), 0) + 1 from pedidos)), ?, ?, ?, ?)', agora, numero, cliente, JSON.stringify(r.pedido), agora);
-      msgs.push({ texto: `Pedido *#${numero}* enviado para a ${this.loja.nome} (${brl(r.pedido.total)}). Assim que a loja aceitar, eu te aviso aqui. 🙌`, opcoes: [] });
+    const conv = this.#conversa(cliente);
+    const esperar = () => this.#faz('update conversas set nao_lidas = nao_lidas + 1 where cliente = ?', cliente);
+    // Mensagem de quando o Vendaí estava fechado: o robô responder horas depois só confunde. Fica para a loja ver.
+    if (conv.humano > agora || velha || !this.loja) { esperar(); return; }
+    if (this.#um("select count(*) as n from falas where cliente = ? and de = 'robo' and criado > ?", cliente, agora - 10 * 60e3).n >= MAX_RESPOSTAS) {
+      this.#faz('update conversas set humano = ? where cliente = ?', agora + HORA, cliente);
+      esperar();
+      return;
     }
-    this.#faz('update conversas set estado = ?, opcoes = ?, humano = ?, nao_lidas = ? where cliente = ?',
-      JSON.stringify(r.estado), JSON.stringify(msgs.length ? msgs.at(-1).opcoes : []), r.chamar ? agora + HORA : 0, r.chamar ? 1 : 0, cliente);
-    for (const m of msgs) await this.#mandar(conv, m.texto);
+
+    const estado = JSON.parse(this.#cofre.abrir(conv.estado) || 'null');
+    const r = this.#cancelarEnviado(cliente, estado, texto)
+      || responder(this.loja, estado, escolha(texto, JSON.parse(this.#cofre.abrir(conv.opcoes) || '[]')), { nome: conv.nome });
+    const msgs = r.msgs.map(emTexto);
+    this.#cofre.junto(() => {
+      if (r.pedido && this.#um("select count(*) as n from pedidos where cliente = ? and status = 'novo'", cliente).n >= MAX_PEDIDOS)
+        msgs.push({ texto: `Você já tem ${MAX_PEDIDOS} pedidos esperando a ${this.loja.nome} responder. Assim que ela responder, dá para fazer outro.`, opcoes: [] });
+      else if (r.pedido) {
+        const hoje = new Date(); hoje.setHours(0, 0, 0, 0);
+        const numero = this.#um('select coalesce(max(numero), 0) + 1 as n from pedidos where criado >= ?', hoje.getTime()).n;
+        // O id vem do relógio para nunca repetir o de um banco antigo: as vendas do Vendaí apontam para ele.
+        this.#faz('insert into pedidos (id, numero, cliente, dados, criado) values (max(?, (select coalesce(max(id), 0) + 1 from pedidos)), ?, ?, ?, ?)',
+          agora, numero, cliente, this.#cofre.cifrar(JSON.stringify(r.pedido)), agora);
+        msgs.push({ texto: `Pedido *#${numero}* enviado para a ${this.loja.nome} (${brl(r.pedido.total)}). Assim que a loja aceitar, eu te aviso aqui. 🙌`, opcoes: [] });
+      }
+      this.#faz('update conversas set estado = ?, opcoes = ?, humano = ?, nao_lidas = ? where cliente = ?', this.#cofre.cifrar(JSON.stringify(r.estado)),
+        this.#cofre.cifrar(JSON.stringify(msgs.length ? msgs.at(-1).opcoes : [])), r.chamar ? agora + HORA : 0, r.chamar ? 1 : 0, cliente);
+    });
+    this.#mudou(); // o pedido toca na loja sem esperar as mensagens saírem
+    for (const m of msgs) await this.#garantir(conv, m.texto);
+  }
+
+  /** "cancelar" depois de confirmar vale para o pedido que já foi para a loja. */
+  #cancelarEnviado(cliente, estado, texto) {
+    if (!/^(quero )?cancela(r|do)?( (o |meu )?pedido)?[\s.!]*$/i.test(texto.trim()) || estado?.carrinho?.length) return null;
+    const p = this.#um("select id, numero, status from pedidos where cliente = ? and criado > ? and status not in ('recusado', 'cancelado') order by id desc limit 1",
+      cliente, Date.now() - 12 * HORA);
+    if (!p) return null;
+    const diz = text => [{ kind: 'text', text }];
+    if (p.status !== 'novo')
+      return { estado, chamar: true, msgs: diz(`A ${this.loja.nome} já aceitou o pedido *#${p.numero}*. Chamei alguém da loja para falar com você sobre o cancelamento.`) };
+    this.#faz("update pedidos set status = 'cancelado' where id = ?", p.id);
+    return { estado, msgs: diz(`Pedido *#${p.numero}* cancelado. Quando quiser, é só mandar um oi.`) };
   }
 
   /** O que o Vendaí busca a cada poucos segundos. */
   novidades() {
     return {
       cardapio: !!this.loja,
-      esperando: this.#um('select count(*) as n from conversas where nao_lidas > 0 and humano > ?', Date.now()).n,
-      pedidos: this.#todos("select id, numero, cliente, dados, status from pedidos where status = 'novo' order by id").map(({ dados, ...p }) => ({ ...p, ...JSON.parse(dados) }))
+      esperando: this.#um('select count(*) as n from conversas where nao_lidas > 0').n,
+      pedidos: this.#todos("select id, numero, cliente, dados, status from pedidos where status = 'novo' order by id").map(({ dados, ...p }) => ({ ...p, ...JSON.parse(this.#cofre.abrir(dados)) }))
     };
   }
 
   /** Pedidos do Vendaí. Erro com texto para a pessoa ler. */
   async acao(acao, b) {
     const conv = () => {
-      const c = this.#um('select * from conversas where cliente = ?', String(b.cliente));
+      const c = this.#conversa(String(b.cliente));
       if (!c) throw new Error('Conversa não encontrada.');
       return c;
     };
     switch (acao) {
-      case 'cardapio': this.loja = { nome: b.nome, aberto: !!b.aberto, entrega: !!b.entrega, taxa: Number(b.taxa) || 0, cardapio: b.cardapio }; return {};
+      case 'cardapio':
+        this.loja = { nome: b.nome, aberto: !!b.aberto, entrega: !!b.entrega, taxa: Number(b.taxa) || 0, cardapio: b.cardapio,
+          versao: createHash('sha256').update(JSON.stringify([b.cardapio, b.entrega, b.taxa])).digest('base64') };
+        return {};
       case 'conversas':
         return { conversas: this.#todos(`select cliente, nome, atualizado, nao_lidas as naoLidas, humano,
           (select texto from falas f where f.cliente = c.cliente order by f.id desc limit 1) as ultima
           from conversas c order by (nao_lidas > 0) desc, atualizado desc limit 100`)
-          .map(c => ({ ...c, humano: c.humano > Date.now(), atualizado: new Date(c.atualizado) })) };
+          .map(c => ({ ...c, nome: this.#cofre.abrir(c.nome), ultima: this.#cofre.abrir(c.ultima), humano: c.humano > Date.now(), atualizado: new Date(c.atualizado) })) };
       case 'conversa': {
         const c = conv();
-        this.#faz('update conversas set nao_lidas = 0 where cliente = ?', c.cliente);
+        if (c.nao_lidas) { this.#faz('update conversas set nao_lidas = 0 where cliente = ?', c.cliente); this.#mudou(); }
         return { humano: c.humano > Date.now(), falas: this.#todos('select id, de, texto, criado from falas where cliente = ? order by id desc limit 100', c.cliente)
-          .reverse().map(f => ({ ...f, criado: new Date(f.criado) })) };
+          .reverse().map(f => ({ ...f, texto: this.#cofre.abrir(f.texto), criado: new Date(f.criado) })) };
       }
       case 'assumir':
         this.#faz('update conversas set humano = ?, nao_lidas = 0 where cliente = ?', b.humano ? Date.now() + HORA : 0, conv().cliente);
@@ -118,7 +183,7 @@ export class Atendimento {
         await this.#mandar(c, texto, 'loja');
         return {};
       }
-      case 'status': return this.#status(b);
+      case 'status': return this.#naFila(() => this.#status(b));
       default: throw new Error('Ação desconhecida.');
     }
   }
@@ -128,18 +193,19 @@ export class Atendimento {
     if (!p) throw new Error('Pedido não encontrado.');
     // Repetir o mesmo aviso (o Vendaí não recebeu a resposta e tentou de novo) não manda outra mensagem.
     if (p.status === status) return { repetido: true };
+    if (p.status === 'cancelado') throw new Error(`O cliente cancelou o pedido #${p.numero}.`);
     if (['aceito', 'recusado'].includes(status) && p.status !== 'novo') throw new Error('Esse pedido já foi respondido.');
-    const nome = this.loja?.nome || 'loja', total = brl(JSON.parse(p.dados).total);
+    const nome = this.loja?.nome || 'loja', total = brl(JSON.parse(this.#cofre.abrir(p.dados)).total);
     const texto = {
       aceito: `✅ A ${nome} aceitou seu pedido *#${p.numero}* (${total}). Já estamos preparando!`,
       recusado: `😕 A ${nome} não conseguiu aceitar seu pedido *#${p.numero}*.${motivo ? ` Motivo: ${motivo}` : ''}`,
       pronto: `🛍️ Seu pedido *#${p.numero}* está pronto para retirar na ${nome}.`,
-      saiu: `🛵 Seu pedido *#${p.numero}* saiu para entrega!`
+      saiu: `🛵 Seu pedido *#${p.numero}* saiu para entrega!`,
+      cancelado: `😕 A ${nome} cancelou seu pedido *#${p.numero}*. Se quiser entender o motivo, é só escrever por aqui.`
     }[status];
     if (!texto) throw new Error('Status inválido.');
     this.#faz('update pedidos set status = ? where id = ?', status, p.id);
-    try { await this.#mandar(this.#um('select * from conversas where cliente = ?', p.cliente), texto); }
-    catch (e) { return { aviso: 'O pedido foi atualizado, mas a mensagem não chegou ao cliente: ' + e.message }; }
-    return {};
+    const foi = await this.#garantir(this.#conversa(p.cliente), texto);
+    return foi ? {} : { aviso: 'O WhatsApp está sem conexão. O aviso ao cliente vai sair sozinho quando ela voltar.' };
   }
 }

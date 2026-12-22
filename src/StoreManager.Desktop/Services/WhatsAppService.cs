@@ -2,6 +2,7 @@ using System.Collections.ObjectModel;
 using System.Globalization;
 using System.IO;
 using System.Media;
+using System.Security.Cryptography;
 using System.Windows.Threading;
 using CommunityToolkit.Mvvm.ComponentModel;
 using StoreManager.Core.Data;
@@ -11,8 +12,8 @@ using StoreManager.Core.Services.WhatsApp;
 namespace StoreManager.Desktop.Services;
 
 /// <summary>
-/// Pedidos pelo WhatsApp: com o sistema aberto, manda o cardápio para o robô quando ele muda e busca pedidos novos
-/// a cada poucos segundos. Pedido novo toca um som até alguém aceitar ou recusar.
+/// Pedidos pelo WhatsApp: com o sistema aberto, manda o cardápio para o robô assim que ele muda e busca pedidos
+/// assim que o robô avisa. O relógio só cobre um aviso perdido. Pedido novo toca um som até alguém aceitar ou recusar.
 /// </summary>
 public sealed partial class WhatsAppService : ObservableObject
 {
@@ -22,11 +23,17 @@ public sealed partial class WhatsAppService : ObservableObject
     private bool _busy;
     private int _ticks;
     private int _offline;
+    private bool _again;
+    private readonly DispatcherTimer _soon = new() { Interval = TimeSpan.FromMilliseconds(150) };
+    private readonly HashSet<long> _accepting = [];
 
     public WhatsAppService(StoreService store)
     {
         _store = store;
         _timer.Tick += async (_, _) => await TickAsync();
+        _soon.Tick += async (_, _) => { _soon.Stop(); await TickAsync(); };
+        Client = new(Path.Combine(AppContext.BaseDirectory, "whatsapp"), Path.Combine(AppPaths.Folder, "whatsapp"), BotKey);
+        Client.Changed += SyncSoon;
     }
 
     public ObservableCollection<WaOrder> Pending { get; } = [];
@@ -50,7 +57,23 @@ public sealed partial class WhatsAppService : ObservableObject
     /// <summary>O celular da loja já leu o QR Code neste computador.</summary>
     public bool Connected { get => _store.GetSetting("wa.on") == "1"; private set => _store.SetSetting("wa.on", value ? "1" : "0"); }
 
-    public WhatsAppClient Client { get; } = new(Path.Combine(AppContext.BaseDirectory, "whatsapp"), Path.Combine(AppPaths.Folder, "whatsapp"));
+    public WhatsAppClient Client { get; }
+
+    /// <summary>Acabou de buscar novidades no robô.</summary>
+    public event Action? Synced;
+
+    /// <summary>Junta avisos seguidos num só. Pode vir de qualquer thread.</summary>
+    private void SyncSoon() => _soon.Dispatcher.BeginInvoke(() => { if (_timer.IsEnabled) _soon.Start(); });
+
+    /// <summary>Chave dos dados do robô, presa ao usuário do Windows. Fora do banco da loja, para uma cópia dele não levar a chave junto.</summary>
+    private static string BotKey()
+    {
+        var file = Path.Combine(AppPaths.Folder, "whatsapp", "chave");
+        if (File.Exists(file) && Secrets.Unprotect(File.ReadAllText(file)) is { Length: > 0 } saved) return saved;
+        var key = Convert.ToBase64String(RandomNumberGenerator.GetBytes(32));
+        File.WriteAllText(file, Secrets.Protect(key));
+        return key;
+    }
 
     /// <summary>
     /// Um passo para ligar o número: a janela chama a cada segundo e mostra o QR Code. O WhatsApp troca o código de tempos em tempos.
@@ -58,6 +81,7 @@ public sealed partial class WhatsAppService : ObservableObject
     /// </summary>
     public async Task<WaPoll> PairAsync()
     {
+        Client.Open();
         var state = await Client.PollAsync();
         if (state.Situacao is "parado" or "desligado") await Client.ConnectAsync();
         if (state.Situacao != "ligado") return state;
@@ -71,6 +95,8 @@ public sealed partial class WhatsAppService : ObservableObject
     public async Task DisconnectAsync()
     {
         _timer.Stop();
+        _soon.Stop();
+        _store.Changed -= SyncSoon;
         try { await Client.LogoutAsync(); }
         finally
         {
@@ -85,6 +111,9 @@ public sealed partial class WhatsAppService : ObservableObject
     public void Start()
     {
         if (!Connected) return;
+        Client.Open();
+        _store.Changed -= SyncSoon;
+        _store.Changed += SyncSoon;
         _timer.Start();
         _ = TickAsync();
     }
@@ -93,6 +122,8 @@ public sealed partial class WhatsAppService : ObservableObject
     public void Stop()
     {
         _timer.Stop();
+        _soon.Stop();
+        _store.Changed -= SyncSoon;
         Client.Dispose();
     }
 
@@ -105,7 +136,8 @@ public sealed partial class WhatsAppService : ObservableObject
 
     private async Task TickAsync()
     {
-        if (_busy || !Connected) return;
+        if (!Connected) return;
+        if (_busy) { _again = true; return; }
         _busy = true;
         try
         {
@@ -122,8 +154,9 @@ public sealed partial class WhatsAppService : ObservableObject
             // Aceitos aqui cujo aviso não chegou ao robô: tenta de novo e não mostra como novos.
             foreach (var p in poll.Pedidos.Where(p => AckPending(p.Id)).ToList())
             {
-                try { await Client.SetStatusAsync(p.Id, "aceito"); _store.SetSetting($"wa.ack.{p.Id}", string.Empty); }
-                catch (WhatsAppException ex) when (!ex.Network) { _store.SetSetting($"wa.ack.{p.Id}", string.Empty); }
+                if (_accepting.Contains(p.Id)) { poll.Pedidos.Remove(p); continue; }
+                try { await Client.SetStatusAsync(p.Id, "aceito"); _store.SetSetting(WhatsAppMenu.AckKey(p.Id), string.Empty); }
+                catch (WhatsAppException ex) when (!ex.Network) { _store.SetSetting(WhatsAppMenu.AckKey(p.Id), string.Empty); }
                 poll.Pedidos.Remove(p);
             }
             var arrived = poll.Pedidos.Where(p => Pending.All(x => x.Id != p.Id)).ToList();
@@ -141,6 +174,7 @@ public sealed partial class WhatsAppService : ObservableObject
             var called = poll.Esperando > WaitingChats;
             WaitingChats = poll.Esperando;
             // Toca quando chega e, enquanto ninguém responder, de novo a cada ~30 s.
+            Synced?.Invoke();
             if (arrived.Count > 0 || called || (Pending.Count + WaitingChats > 0 && ++_ticks % 4 == 0)) Ring();
         }
         catch (Exception ex)
@@ -150,6 +184,7 @@ public sealed partial class WhatsAppService : ObservableObject
         finally
         {
             _busy = false;
+            if (_again) { _again = false; SyncSoon(); }
         }
     }
 
@@ -165,36 +200,38 @@ public sealed partial class WhatsAppService : ObservableObject
     /// </summary>
     public async Task<(Sale Sale, string? Warning)> AcceptAsync(WaOrder order, string? userName)
     {
-        var sale = WhatsAppMenu.Accept(_store, order, userName);
-        _store.SetSetting($"wa.sale.{sale.Id}", order.Id.ToString(CultureInfo.InvariantCulture));
-        _store.SetSetting($"wa.ack.{order.Id}", "1");
-        Pending.Remove(order);
+        _accepting.Add(order.Id);
+        Sale? sale = null;
         try
         {
+            sale = WhatsAppMenu.Accept(_store, order, userName);
+            _store.SetSetting($"wa.sale.{sale.Id}", order.Id.ToString(CultureInfo.InvariantCulture));
+            Pending.Remove(order);
             var warning = await Client.SetStatusAsync(order.Id, "aceito");
-            _store.SetSetting($"wa.ack.{order.Id}", string.Empty);
+            _store.SetSetting(WhatsAppMenu.AckKey(order.Id), string.Empty);
             return (sale, warning);
         }
         catch (WhatsAppException ex) when (ex.Network)
         {
-            return (sale, "O robô não respondeu. O Vendaí vai tentar de novo sozinho.");
+            return (sale!, "O robô não respondeu. O Vendaí vai tentar de novo sozinho.");
         }
-        catch
+        catch when (sale is not null)
         {
-            _store.SetSetting($"wa.ack.{order.Id}", string.Empty);
+            _store.SetSetting(WhatsAppMenu.AckKey(order.Id), string.Empty);
             _store.SetSetting($"wa.sale.{sale.Id}", string.Empty);
             _store.CancelSale(sale.Id);
             throw;
         }
+        finally { _accepting.Remove(order.Id); }
     }
 
-    private bool AckPending(long orderId) => _store.GetSetting($"wa.ack.{orderId}") == "1";
+    private bool AckPending(long orderId) => _store.GetSetting(WhatsAppMenu.AckKey(orderId)) == "1";
 
     /// <summary>Pedido do WhatsApp ligado a esta venda (para avisar "pronto" ou "saiu para entrega").</summary>
     public long? OrderIdOf(int saleId) =>
         long.TryParse(_store.GetSetting($"wa.sale.{saleId}"), NumberStyles.Integer, CultureInfo.InvariantCulture, out var id) ? id : null;
 
-    /// <summary>pronto ou saiu. Devolve um aviso se a mensagem não chegou ao cliente.</summary>
+    /// <summary>pronto, saiu ou cancelado. Devolve um aviso se a mensagem não chegou ao cliente.</summary>
     public Task<string?> NotifyAsync(long orderId, string status) => Client.SetStatusAsync(orderId, status);
 
     public async Task<string?> RefuseAsync(WaOrder order, string? reason)

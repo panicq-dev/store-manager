@@ -125,7 +125,7 @@ public sealed partial class OrdersViewModel(StoreService store, Session session,
     }
 
     [RelayCommand]
-    private void Cancel(SaleCard card)
+    private async Task Cancel(SaleCard card)
     {
         var what = card.Tab is { } t ? $"A comanda {t}" : card.Sale.Status == SaleStatus.Aberta ? "Este pedido em aberto" : "Esta venda já paga";
         if (!Dialogs.Confirm(card.Tab is { } n ? $"Cancelar a comanda {n}?" : $"Cancelar o pedido {card.Number}?", $"{what} vai ser cancelado e sai das contas do resumo.", "Cancelar pedido", danger: true))
@@ -133,6 +133,10 @@ public sealed partial class OrdersViewModel(StoreService store, Session session,
         store.CancelSale(card.Sale.Id);
         Load();
         main.RefreshOpenOrders();
+        if (main.WhatsApp.OrderIdOf(card.Sale.Id) is not { } id
+            || !Dialogs.Confirm("Avisar o cliente?", "Mandar no WhatsApp que o pedido foi cancelado?", "Avisar no WhatsApp")) return;
+        try { if (await main.WhatsApp.NotifyAsync(id, "cancelado") is { } warning) Dialogs.Info("WhatsApp", warning); }
+        catch (Core.Services.WhatsApp.WhatsAppException ex) { Dialogs.Error(ex.Message); }
     }
 
     [RelayCommand]

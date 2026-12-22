@@ -15,7 +15,15 @@ public sealed class StoreService(string dbPath, string photosFolder)
     public string DbPath { get; } = dbPath;
     public string PhotosFolder { get; } = photosFolder;
 
-    private StoreDb Db() => StoreDb.Open(DbPath);
+    /// <summary>Algo foi gravado (produto, preço, venda, configuração...). Vem na thread de quem gravou.</summary>
+    public event Action? Changed;
+
+    private StoreDb Db()
+    {
+        var db = StoreDb.Open(DbPath);
+        db.SavedChanges += (_, _) => Changed?.Invoke();
+        return db;
+    }
 
     public void Initialize()
     {
@@ -189,13 +197,19 @@ public sealed class StoreService(string dbPath, string photosFolder)
         SaveSale(id, type, customerName, items.Select(i => new SaleLine(i.ProductId, i.Name, i.UnitPrice, i.Quantity)), discount, userName,
             payment, amountReceived, customerId, paymentProvider, paymentReference);
 
+    /// <param name="onceKey">Configuração gravada como "1" junto com a venda, tudo ou nada. Se ela já existe, a venda já foi feita.</param>
     public Sale SaveSale(int? id, OrderType type, string? customerName, IEnumerable<SaleLine> items,
         decimal discount, string? userName, PaymentMethod? payment = null, decimal amountReceived = 0,
-        int? customerId = null, string? paymentProvider = null, string? paymentReference = null, int? tabNumber = null)
+        int? customerId = null, string? paymentProvider = null, string? paymentReference = null, int? tabNumber = null, string? onceKey = null)
     {
         var lines = items.Where(i => i.Quantity > 0).ToList();
         if (lines.Count == 0) throw new StoreException("O pedido está vazio. Toque em um produto para adicionar.");
         using var db = Db();
+        if (onceKey is not null)
+        {
+            if (db.Settings.Find(onceKey) is not null) throw new StoreException("Esse pedido já foi aceito.");
+            db.Settings.Add(new Setting { Key = onceKey, Value = "1" });
+        }
         Sale sale;
         if (id is null)
         {

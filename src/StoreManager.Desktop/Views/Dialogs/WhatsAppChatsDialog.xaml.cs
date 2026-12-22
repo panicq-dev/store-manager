@@ -21,9 +21,12 @@ public partial class WhatsAppChatsDialog : DialogWindow
         InitializeComponent();
         _wa = wa;
         _timer.Tick += async (_, _) => await ReloadAsync();
+        wa.Synced += OnSynced;
         Loaded += async (_, _) => { _timer.Start(); await ReloadAsync(); };
-        Closed += (_, _) => _timer.Stop();
+        Closed += (_, _) => { _timer.Stop(); wa.Synced -= OnSynced; };
     }
+
+    private async void OnSynced() => await ReloadAsync();
 
     private async Task ReloadAsync()
     {

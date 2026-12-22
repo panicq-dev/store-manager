@@ -41,6 +41,17 @@ public sealed class WhatsAppTests : IDisposable
     }
 
     [Fact]
+    public void Saving_a_product_raises_changed()
+    {
+        var times = 0;
+        _store.Changed += () => times++;
+        _store.SaveProduct(null, "Coxinha", null, 7, null, false, true, null);
+        Assert.Equal(1, times);
+        _store.GetProducts();
+        Assert.Equal(1, times);
+    }
+
+    [Fact]
     public void Accepting_creates_open_order_and_reuses_customer_by_phone()
     {
         var p = _store.SaveProduct(null, "Pastel", null, 8, null, false, true, null);
@@ -55,6 +66,10 @@ public sealed class WhatsAppTests : IDisposable
         Assert.Equal("Rua A, 10", _store.GetCustomers()[0].Customer.Address);
         Assert.Contains("WhatsApp #3", sale.CustomerName);
         Assert.Contains("troco para R$ 50,00", sale.CustomerName);
+        // Aceitar de novo (o Vendaí fechou no meio) não cria outra venda.
+        Assert.Equal("1", _store.GetSetting(WhatsAppMenu.AckKey(7)));
+        Assert.Throws<StoreException>(() => WhatsAppMenu.Accept(_store, order, "caixa"));
+        Assert.Single(_store.GetOpenSales());
     }
 
     /// <summary>Com o robô montado (npm run build em whatsapp/), abre ele de verdade e conversa, sem ligar ao WhatsApp.</summary>
@@ -65,7 +80,7 @@ public sealed class WhatsAppTests : IDisposable
         while (!File.Exists(Path.Combine(root, "StoreManager.slnx"))) root = Path.GetDirectoryName(root)!;
         var bot = Path.Combine(root, "whatsapp", "dist");
         Assert.SkipUnless(File.Exists(Path.Combine(bot, "node.exe")), "O robô não está montado.");
-        using var client = new WhatsAppClient(bot, Path.Combine(_folder, "whatsapp ação"));
+        using var client = new WhatsAppClient(bot, Path.Combine(_folder, "whatsapp ação"), () => Convert.ToBase64String(new byte[32]));
         Assert.False((await client.PollAsync()).Cardapio);
         await client.PublishMenuAsync(WhatsAppMenu.Build(_store, true, true, 5));
         var poll = await client.PollAsync();
