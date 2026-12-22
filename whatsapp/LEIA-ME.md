@@ -40,11 +40,11 @@ Trocou o computador da loja? Ative o Vendaí com o **mesmo nome de cliente** na 
 
 ### 3. Webhook
 
-Na Meta, em **WhatsApp > Configuração > Webhook**: URL `https://SEU-ENDERECO.vercel.app/api/whatsapp`, token de verificação igual ao `WA_VERIFY_TOKEN`, **Verificar e salvar**, e assine o campo **messages**.
+Na Meta, em **WhatsApp > Configuração > Webhook**: URL `https://whatsapp-vendai.vercel.app/api/whatsapp`, token de verificação igual ao `WA_VERIFY_TOKEN`, **Verificar e salvar**, e assine o campo **messages**.
 
 ### 4. Endereço no Vendaí
 
-Coloque o endereço da Vercel em `WhatsAppServer`, no arquivo `src/StoreManager.Desktop/Services/AppInfo.cs`, e gere o instalador. Sem isso, a tela pede o endereço em cada loja.
+O endereço `https://whatsapp-vendai.vercel.app` já está em `WhatsAppServer`, no arquivo `src/StoreManager.Desktop/Services/AppInfo.cs`. Se ele mudar, troque ali e gere o instalador de novo.
 
 ## Limites da Meta
 
