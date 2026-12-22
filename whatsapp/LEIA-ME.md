@@ -44,7 +44,7 @@ Na Meta, em **WhatsApp > Configuração > Webhook**: URL `https://whatsapp-venda
 
 ### 4. Publicar o app na Meta
 
-Sem publicar, nenhum pedido de verdade chega. Em **Configurações do app > Básico**, preencha a política de privacidade com `https://whatsapp-vendai.vercel.app/privacidade.html` e a exclusão de dados com `https://whatsapp-vendai.vercel.app/privacidade.html#exclusao`, escolha a categoria e salve. Depois, no menu **Publicar**, publique.
+Sem publicar, nenhum pedido de verdade chega. Em **Configurações do app > Básico**, preencha a política de privacidade com `https://whatsapp-vendai.vercel.app/privacidade` e a exclusão de dados com `https://whatsapp-vendai.vercel.app/privacidade#exclusao`, escolha a categoria e salve. Depois, no menu **Publicar**, publique.
 
 ### 5. Endereço no Vendaí
 
