@@ -1,16 +1,16 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { responder, valor } from '../lib/bot.js';
-import { payload } from '../lib/wa.js';
+import { emTexto, escolha } from '../lib/menu.js';
 
 const loja = {
   nome: 'Açaí da Vila', aberto: true, entrega: true, taxa: 5,
   cardapio: { categorias: [
     { nome: 'Açaí', produtos: [{ id: 1, nome: 'Açaí no copo', preco: 12, grupos: [
       { nome: 'Tamanho', min: 1, max: 1, gratis: 0, itens: [{ nome: '300 ml', preco: 0 }, { nome: '500 ml', preco: 6 }] },
-      { nome: 'Complementos', min: 0, max: 0, gratis: 2, itens: Array.from({ length: 14 }, (_, i) => ({ nome: `Comp ${i}`, preco: 2 })) }
+      { nome: 'Complementos', min: 0, max: 0, gratis: 2, itens: Array.from({ length: 45 }, (_, i) => ({ nome: `Comp ${i}`, preco: 2 })) }
     ] }] },
-    { nome: 'Bebidas', produtos: Array.from({ length: 20 }, (_, i) => ({ id: 100 + i, nome: `Bebida ${i}`, preco: 5, grupos: [] })) }
+    { nome: 'Bebidas', produtos: Array.from({ length: 50 }, (_, i) => ({ id: 100 + i, nome: `Bebida ${i}`, preco: 5, grupos: [] })) }
   ] }
 };
 
@@ -28,11 +28,10 @@ function conversa(passos, l = loja) {
     else entrada = { type: 'text', text: p };
     r = responder(l, estado, entrada, { nome: 'Maria Silva' });
     estado = r.estado;
+    // Todo número mostrado ao cliente leva à opção certa.
     for (const m of r.msgs) {
-      const pl = payload('5511999999999', m);
-      if (m.kind === 'list') assert.ok(m.rows.length <= 10 && m.rows.every(x => x.title.length <= 24));
-      if (m.kind === 'buttons') assert.ok(m.buttons.length <= 3);
-      assert.ok(pl);
+      const { texto, opcoes } = emTexto(m);
+      opcoes.forEach((o, i) => { assert.ok(texto.includes(`*${i + 1}.* ${o.title}`)); assert.equal(escolha(String(i + 1), opcoes).id, o.id); });
     }
   }
   return r;
@@ -59,7 +58,7 @@ test('paginação mostra todos os itens, sem pular nenhum', () => {
       if (!mais) break;
       r = responder(loja, r.estado, { type: 'reply', id: mais.id });
     }
-    assert.equal(vistos.size, 20);
+    assert.equal(vistos.size, 50);
   }
   // complementos (com "Pronto" no topo de toda página)
   let r = conversa(['oi', t('Açaí'), t('Açaí no copo'), t('300 ml')]);
@@ -70,7 +69,7 @@ test('paginação mostra todos os itens, sem pular nenhum', () => {
     if (!mais) break;
     r = responder(loja, r.estado, { type: 'reply', id: mais.id });
   }
-  assert.equal(vistos.size, 14);
+  assert.equal(vistos.size, 45);
 });
 
 test('tocar de novo numa lista velha não escolhe outra coisa', () => {
@@ -120,4 +119,22 @@ test('preço vem do cardápio, não da conversa', () => {
   const caro = structuredClone(loja); caro.cardapio.categorias[1].produtos[0].preco = 9;
   const r = responder(caro, r0.estado, { type: 'reply', id: 'confirmar' });
   assert.equal(r.pedido.total, 9);
+});
+
+test('escolher pelo número ou pelo nome, sem confundir com texto', () => {
+  const op = [{ id: 'pix', title: 'Pix' }, { id: 'cartao', title: 'Cartão' }];
+  assert.equal(escolha(' 2) ', op).id, 'cartao');
+  assert.equal(escolha('opção 1', op).id, 'pix');
+  assert.equal(escolha('cartao', op).id, 'cartao');
+  assert.equal(escolha('9', op).type, 'text');
+  assert.equal(escolha('Rua 2, 15', op).type, 'text');
+  assert.equal(escolha('50', []).text, '50');
+});
+
+test('despedida não reabre o cardápio e loja fechada avisa uma vez', () => {
+  assert.equal(responder(loja, null, { type: 'text', text: 'Obrigada! 🙏' }).msgs.length, 0);
+  const fechada = { ...loja, aberto: false };
+  const r = responder(fechada, null, { type: 'text', text: 'oi' });
+  assert.equal(responder(fechada, r.estado, { type: 'text', text: 'oi' }).msgs.length, 0);
+  assert.equal(responder(loja, r.estado, { type: 'text', text: 'oi' }).msgs.length, 1);
 });

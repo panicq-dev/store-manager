@@ -393,7 +393,7 @@ public partial class PaymentDialog : DialogWindow
 
     private static string NewReference() => $"venda-{Guid.NewGuid():N}"[..20];
 
-    private static BitmapImage ToImage(byte[] png)
+    internal static BitmapImage ToImage(byte[] png)
     {
         var image = new BitmapImage();
         image.BeginInit();

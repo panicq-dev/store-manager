@@ -29,9 +29,6 @@ public sealed class LicenseService(StoreService store)
         return License.Check(key, LicenseKey.PublicKey, MachineCode, DateTime.Now, LastSeen());
     }
 
-    /// <summary>Código de ativação guardado neste computador (o servidor do WhatsApp confere antes de cadastrar um número).</summary>
-    public static string StoredKey => File.Exists(KeyFile) ? File.ReadAllText(KeyFile) : string.Empty;
-
     /// <summary>Confere o código digitado e, se servir, guarda.</summary>
     public LicenseInfo Activate(string key)
     {

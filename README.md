@@ -28,7 +28,7 @@ O sistema só abre com um código de ativação válido para aquele computador. 
 
 ## Pedidos pelo WhatsApp
 
-Robô oficial da Meta: o cliente pede pela conversa e o pedido aparece no Vendaí com som, para aceitar ou recusar. O servidor fica em `whatsapp/` (Vercel + Neon). Passo a passo em [whatsapp/LEIA-ME.md](whatsapp/LEIA-ME.md).
+Robô que roda junto com o Vendaí: a loja lê um QR Code com o celular, o cliente pede pela conversa e o pedido aparece com som, para aceitar ou recusar. Não usa a API da Meta nem servidor. Detalhes e riscos em [whatsapp/LEIA-ME.md](whatsapp/LEIA-ME.md).
 
 ## Maquininha e Pix
 

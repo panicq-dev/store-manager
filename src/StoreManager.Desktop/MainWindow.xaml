@@ -133,7 +133,7 @@
                   BorderBrush="{DynamicResource Success}" BorderThickness="2" Visibility="{Binding WhatsAppNotice, Converter={StaticResource Show}}">
             <DockPanel>
               <Button DockPanel.Dock="Right" Style="{StaticResource SuccessButton}" Command="{Binding OpenWhatsAppOrderCommand}" Padding="16,6">
-                <StackPanel Orientation="Horizontal"><ui:SymbolIcon Symbol="EyeLines24" FontSize="16" Margin="0,0,6,0" /><TextBlock Text="Ver e responder" /></StackPanel>
+                <StackPanel Orientation="Horizontal"><ui:SymbolIcon Symbol="EyeLines24" FontSize="16" Margin="0,0,6,0" /><TextBlock Text="Abrir" /></StackPanel>
               </Button>
               <ui:SymbolIcon DockPanel.Dock="Left" Symbol="ChatMultiple24" FontSize="22" Foreground="{DynamicResource Success}" Margin="0,0,10,0" />
               <TextBlock Text="{Binding WhatsAppNotice}" FontSize="15" FontWeight="SemiBold" Foreground="{DynamicResource Ink}" VerticalAlignment="Center" TextWrapping="Wrap" />

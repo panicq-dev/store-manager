@@ -1,20 +1,21 @@
+using System.Collections.Concurrent;
+using System.ComponentModel;
+using System.Diagnostics;
 using System.Globalization;
-using System.Net.Http.Headers;
-using System.Net.Http.Json;
 using System.Security.Cryptography;
+using System.Text;
 using System.Text.Json;
-using System.Text.Json.Serialization;
 using StoreManager.Core.Data;
 
 namespace StoreManager.Core.Services.WhatsApp;
 
 public sealed class WhatsAppException(string message, bool network = false) : Exception(message)
 {
-    /// <summary>Sem resposta do servidor (internet caiu, demorou demais): não dá para saber se ele recebeu.</summary>
+    /// <summary>Sem resposta do robô (fechou, demorou demais): não dá para saber se ele recebeu.</summary>
     public bool Network { get; } = network;
 }
 
-/// <summary>Um item do pedido feito pelo WhatsApp (preço já conferido pelo servidor).</summary>
+/// <summary>Um item do pedido feito pelo WhatsApp (preço já conferido pelo robô).</summary>
 public sealed record WaItem(int? Pid, string Nome, string? Opcoes, decimal Preco, int Qtd);
 
 /// <summary>Pedido que chegou pelo WhatsApp e espera a loja aceitar ou recusar.</summary>
@@ -29,10 +30,11 @@ public sealed record WaOrder(long Id, int Numero, string Cliente, string? Nome, 
     public string WhereLabel => IsDelivery ? $"Entrega: {Endereco}" : "Retira no local";
 }
 
-public sealed record WaShop(string Nome, string? Numero, bool Aberto);
-
-/// <summary>Esperando = clientes que escreveram e esperam uma pessoa da loja, com o robô calado.</summary>
-public sealed record WaPoll(WaShop Loja, List<WaOrder> Pedidos, int Esperando = 0);
+/// <summary>
+/// Como está o robô. Situacao = parado, ligando, qr (Qr é o que o celular precisa ler), ligado, desligado (o celular tirou o
+/// aparelho) ou erro. Cardapio = já recebeu o cardápio. Esperando = clientes à espera de uma pessoa da loja, com o robô calado.
+/// </summary>
+public sealed record WaPoll(string Situacao, List<WaOrder> Pedidos, int Esperando = 0, bool Cardapio = false, string? Qr = null, string? Numero = null, string? Erro = null);
 
 /// <summary>Conversa com um cliente. Humano = alguém da loja assumiu e o robô está calado.</summary>
 public sealed record WaChat(string Cliente, string? Nome, DateTimeOffset Atualizado, int NaoLidas, bool Humano, string? Ultima)
@@ -52,106 +54,109 @@ public sealed record WaLine(long Id, string De, string Texto, DateTimeOffset Cri
 
 public sealed record WaTalk(bool Humano, List<WaLine> Falas);
 
-/// <summary>Conversa com o servidor do robô (pasta whatsapp/ do repositório, publicado na Vercel).</summary>
-public sealed class WhatsAppClient(HttpClient http, string baseUrl, string key)
+/// <summary>
+/// Conversa com o robô (pasta whatsapp/ do repositório), um programa que roda escondido neste computador enquanto o Vendaí está
+/// aberto. Fecha sozinho quando o Vendaí fecha, porque a entrada dele acaba.
+/// </summary>
+public sealed class WhatsAppClient(string botFolder, string dataFolder) : IDisposable
 {
-    private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web)
-    {
-        NumberHandling = JsonNumberHandling.AllowReadingFromString, // o Postgres manda numeric e bigint como texto
-    };
+    private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
+    private readonly ConcurrentDictionary<int, TaskCompletionSource<JsonElement>> _waiting = new();
+    private readonly SemaphoreSlim _writing = new(1, 1);
+    private Process? _bot;
+    private int _last;
 
-    public static string NewKey() => Convert.ToBase64String(RandomNumberGenerator.GetBytes(32)).TrimEnd('=').Replace('+', '-').Replace('/', '_');
-
-    private HttpRequestMessage Request(HttpMethod method, string query, object? body = null)
+    private Process Bot()
     {
-        var url = baseUrl.TrimEnd('/') + "/api/loja" + query;
-        if (!Uri.TryCreate(url, UriKind.Absolute, out var uri) || uri.Scheme != "https")
-            throw new WhatsAppException("O endereço do servidor precisa começar com https://");
-        var req = new HttpRequestMessage(method, uri);
-        req.Headers.Authorization = new AuthenticationHeaderValue("Bearer", key);
-        if (body is not null) req.Content = JsonContent.Create(body, options: Json);
-        return req;
-    }
-
-    private async Task<JsonElement> Send(HttpRequestMessage req, CancellationToken ct)
-    {
-        HttpResponseMessage res;
-        try { res = await http.SendAsync(req, ct); }
-        catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException && !ct.IsCancellationRequested)
+        if (_bot is { HasExited: false }) return _bot;
+        _bot?.Dispose();
+        var info = new ProcessStartInfo(Path.Combine(botFolder, "node.exe"), [Path.Combine(botFolder, "robo.mjs"), dataFolder])
         {
-            throw new WhatsAppException("Sem conexão com o servidor do WhatsApp. Confira a internet.", network: true);
-        }
-        using (res)
+            CreateNoWindow = true, UseShellExecute = false, RedirectStandardInput = true, RedirectStandardOutput = true,
+            StandardInputEncoding = new UTF8Encoding(false), StandardOutputEncoding = Encoding.UTF8,
+        };
+        try { _bot = Process.Start(info)!; }
+        catch (Win32Exception) { throw new WhatsAppException("O robô do WhatsApp não veio nesta instalação. Reinstale o Vendaí."); }
+        _ = ReadAsync(_bot);
+        return _bot;
+    }
+
+    private async Task ReadAsync(Process bot)
+    {
+        try
         {
-            JsonElement body;
-            try { body = await res.Content.ReadFromJsonAsync<JsonElement>(Json, ct); }
-            catch (JsonException) { throw new WhatsAppException($"O servidor respondeu algo estranho ({(int)res.StatusCode}). Confira o endereço."); }
-            if (!res.IsSuccessStatusCode)
-                throw new WhatsAppException(body.TryGetProperty("erro", out var e) ? e.GetString() ?? "Erro no servidor." : $"Erro no servidor ({(int)res.StatusCode}).");
-            return body;
+            while (await bot.StandardOutput.ReadLineAsync().ConfigureAwait(false) is { } line)
+            {
+                var r = JsonSerializer.Deserialize<JsonElement>(line);
+                if (r.TryGetProperty("pedido", out var id) && _waiting.TryRemove(id.GetInt32(), out var done)) done.TrySetResult(r);
+            }
         }
+        catch (Exception ex) when (ex is IOException or ObjectDisposedException or JsonException or InvalidOperationException) { }
+        foreach (var id in _waiting.Keys)
+            if (_waiting.TryRemove(id, out var lost)) lost.TrySetException(new WhatsAppException("O robô do WhatsApp fechou. O Vendaí vai abrir de novo.", network: true));
     }
 
-    /// <summary>Liga o número da Meta a esta loja. Devolve o número de telefone e um aviso, se algo ficou faltando.</summary>
-    public async Task<(string Number, string? Warning)> ConnectAsync(string phoneId, string metaToken, string storeName, string? wabaId = null,
-        CancellationToken ct = default)
+    private async Task<JsonElement> Send(string action, object? body = null)
     {
-        var r = await Send(Request(HttpMethod.Post, "?acao=conectar",
-            new { phone_id = phoneId.Trim(), wa_token = metaToken.Trim(), nome = storeName, waba_id = wabaId?.Trim() }), ct);
-        return (Str(r, "numero") ?? "", Str(r, "aviso"));
+        var id = Interlocked.Increment(ref _last);
+        var message = body is null ? [] : JsonSerializer.SerializeToNode(body, Json)!.AsObject();
+        // O corpo pode ter um "id" próprio (o do pedido): o número desta conversa vai em "pedido".
+        message["pedido"] = id;
+        message["acao"] = action;
+        var done = _waiting[id] = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        try
+        {
+            await _writing.WaitAsync();
+            try
+            {
+                var input = Bot().StandardInput;
+                await input.WriteLineAsync(message.ToJsonString());
+                await input.FlushAsync();
+            }
+            finally { _writing.Release(); }
+            var r = await done.Task.WaitAsync(TimeSpan.FromSeconds(40));
+            return r.TryGetProperty("falhou", out var error) ? throw new WhatsAppException(error.GetString() ?? "Erro no robô.") : r;
+        }
+        catch (TimeoutException) { throw new WhatsAppException("O robô do WhatsApp demorou demais para responder.", network: true); }
+        catch (IOException) { throw new WhatsAppException("O robô do WhatsApp fechou. O Vendaí vai abrir de novo.", network: true); }
+        finally { _waiting.TryRemove(id, out _); }
     }
 
-    /// <summary>
-    /// Cadastra o telefone da loja e pede o código por SMS ou ligação. Devolve o ID do número; se ele já era desta loja,
-    /// liga na hora e devolve também o número.
-    /// </summary>
-    public async Task<(string? PhoneId, string? Number, string? Warning)> RequestCodeAsync(string license, string phone, string storeName, bool call,
-        CancellationToken ct = default)
+    /// <summary>Fecha o robô. O número continua ligado para a próxima vez.</summary>
+    public void Dispose()
     {
-        var r = await Send(Request(HttpMethod.Post, "?acao=numero", new { licenca = license, telefone = phone, nome = storeName, ligacao = call }), ct);
-        return (Str(r, "phone_id"), Str(r, "numero"), Str(r, "aviso"));
+        try { _bot?.StandardInput.Close(); }
+        catch (Exception ex) when (ex is IOException or InvalidOperationException) { }
+        _bot = null;
     }
 
-    /// <summary>Confere o código recebido no telefone e liga o número a esta loja.</summary>
-    public async Task<(string Number, string? Warning)> ConfirmCodeAsync(string license, string phoneId, string code, string storeName, CancellationToken ct = default)
-    {
-        var r = await Send(Request(HttpMethod.Post, "?acao=codigo", new { licenca = license, phone_id = phoneId, codigo = code, nome = storeName }), ct);
-        return (Str(r, "numero") ?? "", Str(r, "aviso"));
-    }
+    /// <summary>Conecta ao WhatsApp. Sem número ligado, o QR Code aparece em <see cref="PollAsync"/>.</summary>
+    public Task ConnectAsync() => Send("ligar");
 
-    private static string? Str(JsonElement e, string name) =>
-        e.TryGetProperty(name, out var v) && v.ValueKind == JsonValueKind.String ? v.GetString() : null;
+    /// <summary>Tira o Vendaí dos aparelhos conectados do celular.</summary>
+    public Task LogoutAsync() => Send("sair");
 
-    public Task PublishMenuAsync(object menu, CancellationToken ct = default) => Send(Request(HttpMethod.Post, "?acao=cardapio", menu), ct);
+    public Task PublishMenuAsync(object menu) => Send("cardapio", menu);
 
-    public async Task<WaPoll> PollAsync(CancellationToken ct = default)
-    {
-        var r = await Send(Request(HttpMethod.Get, ""), ct);
-        return r.Deserialize<WaPoll>(Json) ?? throw new WhatsAppException("Resposta vazia do servidor.");
-    }
+    public async Task<WaPoll> PollAsync() => (await Send("estado")).Deserialize<WaPoll>(Json) ?? throw new WhatsAppException("Resposta vazia do robô.");
 
-    public async Task<List<WaChat>> ChatsAsync(CancellationToken ct = default) =>
-        (await Send(Request(HttpMethod.Post, "?acao=conversas", new { }), ct)).GetProperty("conversas").Deserialize<List<WaChat>>(Json) ?? [];
+    public async Task<List<WaChat>> ChatsAsync() => (await Send("conversas")).GetProperty("conversas").Deserialize<List<WaChat>>(Json) ?? [];
 
     /// <summary>As mensagens de um cliente. Marca a conversa como lida.</summary>
-    public async Task<WaTalk> TalkAsync(string customer, CancellationToken ct = default) =>
-        (await Send(Request(HttpMethod.Post, "?acao=conversa", new { cliente = customer }), ct)).Deserialize<WaTalk>(Json)
-        ?? throw new WhatsAppException("Resposta vazia do servidor.");
+    public async Task<WaTalk> TalkAsync(string customer) =>
+        (await Send("conversa", new { cliente = customer })).Deserialize<WaTalk>(Json) ?? throw new WhatsAppException("Resposta vazia do robô.");
 
     /// <summary>true = a loja atende e o robô se cala; false = devolve ao robô.</summary>
-    public Task TakeOverAsync(string customer, bool human, CancellationToken ct = default) =>
-        Send(Request(HttpMethod.Post, "?acao=assumir", new { cliente = customer, humano = human }), ct);
+    public Task TakeOverAsync(string customer, bool human) => Send("assumir", new { cliente = customer, humano = human });
 
     /// <summary>Responde como loja. Também assume a conversa.</summary>
-    public Task ReplyAsync(string customer, string text, CancellationToken ct = default) =>
-        Send(Request(HttpMethod.Post, "?acao=responder", new { cliente = customer, texto = text }), ct);
+    public Task ReplyAsync(string customer, string text) => Send("responder", new { cliente = customer, texto = text });
 
     /// <summary>aceito, recusado, pronto ou saiu. O cliente recebe a mensagem no WhatsApp. Devolve um aviso, se houver.</summary>
-    public async Task<string?> SetStatusAsync(long id, string status, string? reason = null, CancellationToken ct = default)
+    public async Task<string?> SetStatusAsync(long id, string status, string? reason = null)
     {
-        var r = await Send(Request(HttpMethod.Post, "?acao=status", new { id, status, motivo = reason }), ct);
-        if (r.TryGetProperty("repetido", out var rep) && rep.ValueKind == JsonValueKind.True)
-            return "Esse aviso já tinha sido enviado antes. Não mandei de novo para não cobrar outra mensagem.";
+        var r = await Send("status", new { id, status, motivo = reason });
+        if (r.TryGetProperty("repetido", out _)) return "Esse aviso já tinha sido enviado antes. Não mandei de novo.";
         return r.TryGetProperty("aviso", out var a) ? a.GetString() : null;
     }
 }

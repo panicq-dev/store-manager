@@ -31,7 +31,7 @@ public partial class WhatsAppChatsDialog : DialogWindow
         _busy = true;
         try
         {
-            var chats = await _wa.Client().ChatsAsync();
+            var chats = await _wa.Client.ChatsAsync();
             EmptyText.Visibility = chats.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
             _filling = true;
             ChatList.ItemsSource = chats;
@@ -39,7 +39,7 @@ public partial class WhatsAppChatsDialog : DialogWindow
             _filling = false;
             if (_customer is { } customer)
             {
-                var talk = await _wa.Client().TalkAsync(customer);
+                var talk = await _wa.Client.TalkAsync(customer);
                 if (customer == _customer) Show(talk);
             }
             if (_offline) ShowError(null); // o erro de um envio fica até a próxima ação
@@ -86,7 +86,7 @@ public partial class WhatsAppChatsDialog : DialogWindow
     private async void OnTake(object sender, RoutedEventArgs e)
     {
         var human = !_human;
-        await RunAsync(customer => _wa.Client().TakeOverAsync(customer, human));
+        await RunAsync(customer => _wa.Client.TakeOverAsync(customer, human));
         if (human) ReplyBox.Focus();
     }
 
@@ -102,7 +102,7 @@ public partial class WhatsAppChatsDialog : DialogWindow
         var text = ReplyBox.Text.Trim();
         if (text.Length == 0 || !SendButton.IsEnabled) return;
         var sent = _customer;
-        if (await RunAsync(customer => _wa.Client().ReplyAsync(customer, text)) && sent == _customer) ReplyBox.Clear();
+        if (await RunAsync(customer => _wa.Client.ReplyAsync(customer, text)) && sent == _customer) ReplyBox.Clear();
         ReplyBox.Focus();
     }
 

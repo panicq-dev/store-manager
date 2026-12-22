@@ -2,7 +2,7 @@
 // devolve o novo estado, as mensagens para mandar e, quando o cliente confirma, o pedido.
 import { brl, conferir, produto, produtos, regra, total } from './cardapio.js';
 
-const POR_PAGINA = 9; // a lista do WhatsApp aceita 10 linhas: 9 itens + "Mais opções"
+const POR_PAGINA = 20; // mais que isso vira uma mensagem comprida demais
 const corta = (t, n) => (t = String(t ?? '').trim()).length > n ? t.slice(0, n - 1) + '…' : t;
 /** "1.000,50", "100", "50.5" → número (ou 0). */
 export function valor(t) {
@@ -15,14 +15,14 @@ export function valor(t) {
 const novo = () => ({ etapa: 'inicio', carrinho: [] });
 
 const texto = text => ({ kind: 'text', text });
-const botoes = (body, list) => ({ kind: 'buttons', body, buttons: list.map(([id, title]) => ({ id, title: corta(title, 20) })) });
+const botoes = (body, list) => ({ kind: 'buttons', body, buttons: list.map(([id, title]) => ({ id, title })) });
 function lista(body, rows, pagina, etapa, extras = []) {
-  // Toda página tem os extras (ex.: "Pronto") + itens + uma linha de navegação: no máximo 10 linhas.
+  // Toda página tem os extras (ex.: "Pronto") + itens + uma linha de navegação: no máximo POR_PAGINA + 1 linhas.
   const tam = POR_PAGINA - extras.length, ini = pagina * tam, fatia = rows.slice(ini, ini + tam);
   const out = [...extras, ...fatia];
   if (rows.length > ini + fatia.length) out.push({ id: `pg:${etapa}:${pagina + 1}`, title: 'Mais opções ▸', desc: 'Ver o resto da lista' });
   else if (pagina > 0) out.push({ id: `pg:${etapa}:0`, title: '◂ Voltar ao começo', desc: '' });
-  return { kind: 'list', body, button: 'Ver opções', rows: out.map(r => ({ id: r.id, title: corta(r.title, 24), desc: corta(r.desc, 72) })) };
+  return { kind: 'list', body, rows: out.map(r => ({ id: r.id, title: corta(r.title, 60), desc: corta(r.desc, 80) })) };
 }
 
 function categorias(loja) {
@@ -33,7 +33,7 @@ function telaCategorias(loja, e, saudacao) {
   const cats = categorias(loja);
   if (cats.length === 1) { e.cat = 0; return telaProdutos(loja, e, saudacao); }
   e.etapa = 'cat';
-  const rows = cats.map((c, i) => ({ id: `c:${i}`, title: c.nome, desc: `${c.produtos.length} opção(ões)` }));
+  const rows = cats.map((c, i) => ({ id: `c:${i}`, title: c.nome, desc: '' }));
   return [lista(`${saudacao ? saudacao + '\n\n' : ''}O que você vai querer? Escolha uma categoria.`, rows, e.pagina || 0, 'cat')];
 }
 
@@ -127,8 +127,9 @@ export function responder(loja, estado, entrada, cliente = {}) {
   const fim = () => { e.t = Date.now(); return { estado: e, msgs, pedido }; };
 
   if (!loja.aberto) {
-    msgs.push(texto(`Oi! A ${loja.nome} está fechada agora e não está recebendo pedidos por aqui. Volte mais tarde 😉`));
-    e = novo(); return fim();
+    // Avisa uma vez só: o número da loja também recebe conversa que não é pedido.
+    if (!e.avisou) msgs.push(texto(`Oi! A ${loja.nome} está fechada agora e não está recebendo pedidos por aqui. Volte mais tarde 😉`));
+    e = { ...novo(), avisou: true }; return fim();
   }
   if (['atendente', 'humano', 'falar com atendente'].includes(palavra.replace(/[^a-z ]/g, '').trim())) {
     msgs.push(texto(`Certo! Já chamei alguém da ${loja.nome}. É só esperar um pouquinho por aqui.`));
@@ -141,6 +142,7 @@ export function responder(loja, estado, entrada, cliente = {}) {
   if (['cancelar', 'sair'].includes(palavra) || id === 'cancelar') {
     e = novo(); msgs.push(texto('Pedido cancelado. Quando quiser, é só mandar um oi.')); return fim();
   }
+  if (e.etapa === 'inicio' && /^(ok|okay|obrigad[oa]|obg|valeu|vlw|blz|beleza|certo|t[áa] bom|👍|🙏)[\s!.👍🙏]*$/iu.test(txt)) return fim(); // despedida não reabre o cardápio
   if (e.etapa === 'inicio' || ['menu', 'cardapio', 'cardápio', 'novo', 'oi', 'olá', 'ola'].includes(palavra) && e.etapa !== 'endereco') {
     const carrinho = e.etapa === 'inicio' ? [] : e.carrinho;
     e = { ...novo(), carrinho, pagina: 0 };

@@ -80,7 +80,7 @@ public sealed partial class SettingsViewModel(StoreService store, Session sessio
     {
         var wa = main.WhatsApp;
         WhatsAppSummary = !wa.Connected
-            ? "Desligado. Quando ligar, o cliente pede pela conversa e o Vendaí toca um som aqui."
+            ? wa.Problem ?? "Desligado. Quando ligar, o cliente pede pela conversa e o Vendaí toca um som aqui."
             : wa.Problem is { } p ? $"Número {wa.Number} com problema: {p}"
             : $"{(wa.Open ? "Recebendo pedidos" : "Fechado para pedidos")} no {wa.Number}, {(wa.Delivery ? $"com entrega a {wa.Fee:C}" : "só para retirada")}.";
     }

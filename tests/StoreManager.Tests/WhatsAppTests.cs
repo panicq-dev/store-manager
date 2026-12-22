@@ -57,14 +57,25 @@ public sealed class WhatsAppTests : IDisposable
         Assert.Contains("troco para R$ 50,00", sale.CustomerName);
     }
 
+    /// <summary>Com o robô montado (npm run build em whatsapp/), abre ele de verdade e conversa, sem ligar ao WhatsApp.</summary>
     [Fact]
-    public void Poll_reads_numbers_sent_as_text()
+    public async Task Talks_to_the_bot_process()
     {
-        const string body = """{"loja":{"nome":"X","numero":"+55 11","aberto":true},"pedidos":[{"id":"12","numero":1,"cliente":"5511","nome":null,"tipo":"retirada","endereco":null,"pagamento":"pix","troco":null,"itens":[{"pid":3,"nome":"A","opcoes":null,"preco":7.5,"qtd":1}],"taxa":"0.00","total":"7.50","status":"novo","criado":"2026-12-21T16:00:00Z"}]}""";
-        var poll = JsonSerializer.Deserialize<WaPoll>(body, new JsonSerializerOptions(JsonSerializerDefaults.Web)
-            { NumberHandling = System.Text.Json.Serialization.JsonNumberHandling.AllowReadingFromString })!;
-        Assert.Equal(12, poll.Pedidos[0].Id);
-        Assert.Equal(7.5m, poll.Pedidos[0].Total);
-        Assert.Equal("Pix", poll.Pedidos[0].PaymentLabel);
+        var root = AppContext.BaseDirectory;
+        while (!File.Exists(Path.Combine(root, "StoreManager.slnx"))) root = Path.GetDirectoryName(root)!;
+        var bot = Path.Combine(root, "whatsapp", "dist");
+        Assert.SkipUnless(File.Exists(Path.Combine(bot, "node.exe")), "O robô não está montado.");
+        using var client = new WhatsAppClient(bot, Path.Combine(_folder, "whatsapp ação"));
+        Assert.False((await client.PollAsync()).Cardapio);
+        await client.PublishMenuAsync(WhatsAppMenu.Build(_store, true, true, 5));
+        var poll = await client.PollAsync();
+        Assert.Equal("parado", poll.Situacao);
+        Assert.True(poll.Cardapio);
+        Assert.Empty(await client.ChatsAsync());
+        var ex = await Assert.ThrowsAsync<WhatsAppException>(() => client.SetStatusAsync(99, "aceito"));
+        Assert.Equal("Pedido não encontrado.", ex.Message);
+        Assert.False(ex.Network);
+        client.Dispose();
+        await Task.Delay(1500); // o robô solta o banco ao fechar
     }
 }

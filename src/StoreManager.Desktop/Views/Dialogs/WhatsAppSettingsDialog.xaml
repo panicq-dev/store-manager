@@ -6,7 +6,7 @@
     xmlns:c="clr-namespace:StoreManager.Desktop.Controls"
     xmlns:d="clr-namespace:StoreManager.Desktop.Views.Dialogs"
     Title="Pedidos pelo WhatsApp">
-  <Border Style="{StaticResource DialogCard}" Width="560">
+  <Border Style="{StaticResource DialogCard}" Width="600">
     <StackPanel>
       <DockPanel Margin="0,0,0,20">
         <Button DockPanel.Dock="Right" Style="{StaticResource IconButton}" Click="OnClose" ToolTip="Fechar" VerticalAlignment="Top">
@@ -15,49 +15,27 @@
         <TextBlock Text="Pedidos pelo WhatsApp" Style="{StaticResource H1}" FontSize="26" VerticalAlignment="Center" />
       </DockPanel>
 
-      <!-- 1. Telefone -->
-      <StackPanel x:Name="PhonePanel" c:Motion.Enter="0">
-        <TextBlock Text="Qual número vai receber os pedidos?" Style="{StaticResource H2}" />
-        <TextBlock Style="{StaticResource Subtle}" TextWrapping="Wrap" Margin="0,4,0,0"
-                   Text="Ele não pode estar em uso no aplicativo do WhatsApp. Se estiver, apague a conta dele no aplicativo antes." />
-        <StackPanel x:Name="ServerPanel">
-          <TextBlock Text="Endereço do servidor" Style="{StaticResource Label}" />
-          <TextBox x:Name="UrlBox" Style="{StaticResource Field}" Tag="https://" />
-        </StackPanel>
-        <TextBlock Text="Telefone com DDD" Style="{StaticResource Label}" />
-        <TextBox x:Name="PhoneBox" Style="{StaticResource Field}" Height="58" FontSize="22" Tag="(11) 99999-0000" />
-        <Button x:Name="SmsButton" Style="{StaticResource PrimaryButton}" Height="50" FontSize="15" Margin="0,16,0,0" Click="OnSms">
-          <StackPanel Orientation="Horizontal"><TextBlock Text="Receber código por SMS" VerticalAlignment="Center" /><ui:SymbolIcon Symbol="ArrowRight24" FontSize="18" Margin="10,0,0,0" /></StackPanel>
-        </Button>
-        <Button x:Name="CallButton" Style="{StaticResource GhostButton}" Margin="0,8,0,0" HorizontalAlignment="Center" Click="OnCall" Content="É telefone fixo? Receber por ligação" />
-        <Button Style="{StaticResource GhostButton}" HorizontalAlignment="Center" Click="OnManual" Content="Usar um número que já está na Meta" />
+      <!-- 1. Ler o QR Code -->
+      <StackPanel x:Name="QrPanel" c:Motion.Enter="0">
+        <TextBlock Text="Leia o código com o celular da loja" Style="{StaticResource H2}" />
+        <DockPanel Margin="0,16,0,0">
+          <Border DockPanel.Dock="Left" Background="White" CornerRadius="14" Padding="4" Width="290" Height="290" Margin="0,0,20,0" VerticalAlignment="Top">
+            <Grid>
+              <TextBlock x:Name="QrWait" Text="Gerando o código..." Foreground="#475569" FontSize="14" HorizontalAlignment="Center" VerticalAlignment="Center" />
+              <Image x:Name="QrImage" RenderOptions.BitmapScalingMode="HighQuality" AutomationProperties.Name="QR Code para ligar o WhatsApp" />
+            </Grid>
+          </Border>
+          <StackPanel VerticalAlignment="Center">
+            <TextBlock Style="{StaticResource Body}" TextWrapping="Wrap" Text="1. Abra o WhatsApp no celular." />
+            <TextBlock Style="{StaticResource Body}" TextWrapping="Wrap" Margin="0,12,0,0" Text="2. No menu, toque em Aparelhos conectados." />
+            <TextBlock Style="{StaticResource Body}" TextWrapping="Wrap" Margin="0,12,0,0" Text="3. Toque em Conectar um aparelho e aponte para o código." />
+          </StackPanel>
+        </DockPanel>
+        <TextBlock Style="{StaticResource Subtle}" TextWrapping="Wrap" Margin="0,18,0,0"
+                   Text="O robô responde todo mundo que escrever para esse número, então use o da loja, não o seu pessoal. Ele não é oficial do WhatsApp, que pode bloquear o número." />
       </StackPanel>
 
-      <!-- 2. Código -->
-      <StackPanel x:Name="CodePanel" Visibility="Collapsed" c:Motion.Enter="0">
-        <TextBlock Text="Digite o código que chegou" Style="{StaticResource H2}" />
-        <TextBlock x:Name="CodeHint" Style="{StaticResource Subtle}" TextWrapping="Wrap" Margin="0,4,0,14" />
-        <TextBox x:Name="CodeBox" Style="{StaticResource Field}" Height="70" FontSize="32" MaxLength="7" Tag="000000" TextChanged="OnCodeChanged" />
-        <Button x:Name="ConfirmButton" Style="{StaticResource PrimaryButton}" Height="50" FontSize="15" Margin="0,16,0,0" Click="OnConfirm" Content="Ligar o WhatsApp" />
-        <Button Style="{StaticResource GhostButton}" Margin="0,8,0,0" HorizontalAlignment="Center" Click="OnBack" Content="Voltar e pedir outro" />
-      </StackPanel>
-
-      <!-- Número de outra conta da Meta -->
-      <StackPanel x:Name="ManualPanel" Visibility="Collapsed" c:Motion.Enter="0">
-        <TextBlock Text="Número que já está na Meta" Style="{StaticResource H2}" />
-        <TextBlock Style="{StaticResource Subtle}" TextWrapping="Wrap" Margin="0,4,0,0"
-                   Text="Os três dados ficam no painel da Meta, em WhatsApp, Configuração da API." />
-        <TextBlock Text="Identificação do número de telefone" Style="{StaticResource Label}" />
-        <TextBox x:Name="PhoneIdBox" Style="{StaticResource Field}" Tag="Só números" />
-        <TextBlock Text="Identificação da conta do WhatsApp Business" Style="{StaticResource Label}" />
-        <TextBox x:Name="WabaBox" Style="{StaticResource Field}" Tag="Só números" />
-        <TextBlock Text="Token de acesso permanente" Style="{StaticResource Label}" />
-        <PasswordBox x:Name="TokenBox" Style="{StaticResource PasswordField}" />
-        <Button x:Name="ConnectButton" Style="{StaticResource PrimaryButton}" Height="50" FontSize="15" Margin="0,16,0,0" Click="OnConnect" Content="Conectar" />
-        <Button Style="{StaticResource GhostButton}" Margin="0,8,0,0" HorizontalAlignment="Center" Click="OnBack" Content="Voltar" />
-      </StackPanel>
-
-      <!-- 3. Ligado -->
+      <!-- 2. Ligado -->
       <StackPanel x:Name="ReadyPanel" Visibility="Collapsed" c:Motion.Enter="0">
         <Border Padding="16" CornerRadius="14" Background="{DynamicResource SuccessSoft}">
           <DockPanel>
@@ -65,7 +43,7 @@
             <ui:SymbolIcon DockPanel.Dock="Left" Symbol="CheckmarkCircle24" FontSize="28" Foreground="{DynamicResource Success}" Margin="0,0,12,0" />
             <StackPanel VerticalAlignment="Center">
               <TextBlock x:Name="NumberText" Style="{StaticResource H2}" />
-              <TextBlock Text="Para testar, mande um oi de outro celular." Style="{StaticResource Subtle}" />
+              <TextBlock TextWrapping="Wrap" Text="Para testar, mande um oi de outro celular. O robô atende com o Vendaí aberto e para quando você responde pelo celular." Style="{StaticResource Subtle}" />
             </StackPanel>
           </DockPanel>
         </Border>
