@@ -130,6 +130,10 @@ export function responder(loja, estado, entrada, cliente = {}) {
     msgs.push(texto(`Oi! A ${loja.nome} está fechada agora e não está recebendo pedidos por aqui. Volte mais tarde 😉`));
     e = novo(); return fim();
   }
+  if (['atendente', 'humano', 'falar com atendente'].includes(palavra.replace(/[^a-z ]/g, '').trim())) {
+    msgs.push(texto(`Certo! Já chamei alguém da ${loja.nome}. É só esperar um pouquinho por aqui.`));
+    return { ...fim(), chamar: true };
+  }
   if (!produtos(loja.cardapio).length) {
     msgs.push(texto(`Oi! O cardápio da ${loja.nome} ainda não está disponível por aqui.`));
     e = novo(); return fim();
@@ -141,7 +145,7 @@ export function responder(loja, estado, entrada, cliente = {}) {
     const carrinho = e.etapa === 'inicio' ? [] : e.carrinho;
     e = { ...novo(), carrinho, pagina: 0 };
     const nome = (cliente.nome || '').split(' ')[0];
-    msgs.push(...telaCategorias(loja, e, `Oi${nome ? ', ' + nome : ''}! Aqui é a *${loja.nome}*. Vou anotar seu pedido.`));
+    msgs.push(...telaCategorias(loja, e, `Oi${nome ? ', ' + nome : ''}! Aqui é a *${loja.nome}*. Vou anotar seu pedido. Se preferir falar com uma pessoa, mande *atendente*.`));
     return fim();
   }
 

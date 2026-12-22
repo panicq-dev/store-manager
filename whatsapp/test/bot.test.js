@@ -102,6 +102,14 @@ test('loja fechada não anota pedido', () => {
   assert.match(r.msgs[0].text, /fechada/);
 });
 
+test('pedir atendente chama a loja e guarda o pedido no meio', () => {
+  const antes = conversa(['oi', t('Açaí')]);
+  const r = responder(loja, antes.estado, { type: 'text', text: 'Atendente!' });
+  assert.equal(r.chamar, true);
+  assert.equal(r.estado.etapa, antes.estado.etapa);
+  assert.ok(!conversa(['oi']).chamar);
+});
+
 test('cancelar a qualquer hora', () => {
   const r = conversa(['oi', t('Açaí'), 'cancelar']);
   assert.match(r.msgs[0].text, /cancelado/);

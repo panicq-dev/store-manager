@@ -56,10 +56,12 @@ O endereço `https://whatsapp-vendai.vercel.app` já está em `WhatsAppServer`, 
 - Colocar na sua conta números que são de **outras empresas** (seus clientes) é o caminho que a Meta reserva para **Tech Providers**: empresa verificada, análise do app e cada cliente com a conta e o pagamento dele. Sem isso, ela pode recusar o nome de exibição ou limitar a conta. Veja developers.facebook.com/documentation/business-messaging/whatsapp/solution-providers/get-started-for-tech-providers.
 - Se o número já estiver em outra conta da Meta ligada ao seu app, use **Usar um número que já está na Meta** na mesma tela, com a identificação do número, a da conta e o token.
 
+A loja pode assumir a conversa em **Pedidos > Conversas**: o robô para naquela conversa e volta sozinho 1 hora depois da última resposta da loja, ou quando ela tocar em **Devolver ao robô**. O cliente também chama alguém mandando "atendente". Fotos e áudios aparecem só como aviso, sem abrir.
+
 O Vendaí precisa estar aberto: fechado por mais de 2 minutos, o robô avisa o cliente que a loja não está recebendo pedidos. O cliente pode mandar "cancelar" (desiste) ou "menu" (começa de novo).
 
 ## Dados
 
-O servidor guarda só o necessário: pedidos por 30 dias e conversas por 2 dias, depois apaga. O preço é sempre recalculado pelo cardápio da loja.
+O servidor guarda só o necessário: pedidos por 30 dias e conversas (com as mensagens) por 2 dias, depois apaga. O preço é sempre recalculado pelo cardápio da loja.
 
 Testes da conversa: `npm test` nesta pasta.

@@ -28,6 +28,7 @@ public sealed partial class MainViewModel : ObservableObject
         Printer = new KitchenPrinter(store);
         WhatsApp = new WhatsAppService(store);
         WhatsApp.Pending.CollectionChanged += (_, _) => OnPropertyChanged(nameof(WhatsAppNotice));
+        WhatsApp.PropertyChanged += (_, e) => { if (e.PropertyName == nameof(WhatsAppService.WaitingChats)) OnPropertyChanged(nameof(WhatsAppNotice)); };
         WhatsApp.Start();
         Sell = new SellViewModel(store, session, this);
         Customers = new CustomersViewModel(store, session, this);
@@ -60,7 +61,12 @@ public sealed partial class MainViewModel : ObservableObject
     /// <summary>Faixa verde no topo quando há pedido do WhatsApp esperando resposta.</summary>
     public string? WhatsAppNotice => WhatsApp.Pending.Count switch
     {
-        0 => null,
+        0 => WhatsApp.WaitingChats switch
+        {
+            0 => null,
+            1 => "Um cliente espera sua resposta no WhatsApp",
+            var c => $"{c} clientes esperam sua resposta no WhatsApp"
+        },
         1 => $"Pedido novo pelo WhatsApp: #{WhatsApp.Pending[0].Numero} de {WhatsApp.Pending[0].CustomerLabel} ({WhatsApp.Pending[0].Total:C})",
         var n => $"{n} pedidos novos pelo WhatsApp esperando resposta"
     };
@@ -68,7 +74,7 @@ public sealed partial class MainViewModel : ObservableObject
     [RelayCommand]
     private void OpenWhatsAppOrder()
     {
-        if (WhatsApp.Pending.Count == 0) return;
+        if (WhatsApp.Pending.Count == 0) { OpenChats(); return; }
         var dialog = new Views.Dialogs.WhatsAppOrderDialog(WhatsApp, WhatsApp.Pending[0], Session.User?.Name);
         if (dialog.ShowDialog() == true && dialog.Sale is { } sale)
         {
@@ -80,6 +86,10 @@ public sealed partial class MainViewModel : ObservableObject
                 : $"O cliente já sabe. O pedido #{sale.Number:000} está em Pedidos, esperando o pagamento.");
         }
     }
+
+    [RelayCommand]
+    public void OpenChats() => new Views.Dialogs.WhatsAppChatsDialog(WhatsApp).ShowDialog();
+
     public SellViewModel Sell { get; }
     public CustomersViewModel Customers { get; }
     public CashViewModel Cash { get; }

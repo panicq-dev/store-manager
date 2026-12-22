@@ -10,6 +10,15 @@
         <Button DockPanel.Dock="Right" Style="{StaticResource PrimaryButton}" VerticalAlignment="Bottom" Command="{Binding NewOrderCommand}">
           <StackPanel Orientation="Horizontal"><ui:SymbolIcon Symbol="Add24" FontSize="18" Margin="0,0,8,0" /><TextBlock Text="Nova venda" VerticalAlignment="Center" /></StackPanel>
         </Button>
+        <Button DockPanel.Dock="Right" Margin="0,0,10,0" VerticalAlignment="Bottom" Style="{StaticResource BaseButton}" Command="{Binding Main.OpenChatsCommand}"
+                ToolTip="Conversas do WhatsApp" Visibility="{Binding HasWhatsApp, Converter={StaticResource Show}}">
+          <StackPanel Orientation="Horizontal">
+            <ui:SymbolIcon Symbol="ChatMultiple24" FontSize="18" Margin="0,0,8,0" /><TextBlock Text="Conversas" VerticalAlignment="Center" />
+            <Border Style="{StaticResource Pill}" Margin="8,0,0,0" Visibility="{Binding Main.WhatsApp.WaitingChats, Converter={StaticResource Show}}">
+              <TextBlock Text="{Binding Main.WhatsApp.WaitingChats}" FontSize="12" FontWeight="Bold" Foreground="{DynamicResource PrimaryText}" />
+            </Border>
+          </StackPanel>
+        </Button>
             <Grid DockPanel.Dock="Right" Width="220" Margin="0,0,10,0" VerticalAlignment="Bottom">
               <TextBox Style="{StaticResource Field}" Margin="0" Height="44" Padding="40,0,12,0" Tag="Abrir comanda nº"
                        Text="{Binding TabSearch, UpdateSourceTrigger=PropertyChanged}">

@@ -29,6 +29,13 @@ export async function tabelas() {
   await q`alter table wa_lojas add column if not exists licenca text`;
   await q`create table if not exists wa_codigos (
     id bigserial primary key, maquina text not null, phone_id text not null, tentativas int not null default 0, criado timestamptz not null default now())`;
+  // Conversas que a loja acompanha no Vendaí. humano = até quando o robô fica calado.
+  await q`alter table wa_conversas add column if not exists nome text`;
+  await q`alter table wa_conversas add column if not exists humano timestamptz`;
+  await q`alter table wa_conversas add column if not exists nao_lidas int not null default 0`;
+  await q`create table if not exists wa_falas (
+    id bigserial primary key, loja_id int not null, cliente text not null, de text not null, texto text not null, criado timestamptz not null default now())`;
+  await q`create index if not exists wa_falas_conversa on wa_falas (loja_id, cliente, id)`;
   pronto = true;
 }
 
@@ -37,6 +44,7 @@ export async function limpar() {
   const q = sql();
   await q`delete from wa_msgs where criado < now() - interval '2 days'`;
   await q`delete from wa_codigos where criado < now() - interval '2 days'`;
+  await q`delete from wa_falas where criado < now() - interval '2 days'`;
   await q`delete from wa_conversas where atualizado < now() - interval '2 days'`;
   await q`delete from wa_pedidos where criado < now() - interval '30 days'`;
 }

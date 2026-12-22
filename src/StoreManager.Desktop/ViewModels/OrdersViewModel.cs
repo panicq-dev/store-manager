@@ -74,11 +74,15 @@ public sealed partial class OrdersViewModel(StoreService store, Session session,
     public ObservableCollection<SaleCard> Today { get; } = [];
 
     public bool IsAdmin => session.IsAdmin;
+    public MainViewModel Main => main;
+    /// <summary>Só mostra o botão Conversas com o WhatsApp ligado.</summary>
+    [ObservableProperty] private bool _hasWhatsApp;
 
     [ObservableProperty] private decimal _todayTotal;
 
     public void Load()
     {
+        HasWhatsApp = main.WhatsApp.Connected;
         Open.Clear();
         Tabs.Clear();
         InProgress.Clear();

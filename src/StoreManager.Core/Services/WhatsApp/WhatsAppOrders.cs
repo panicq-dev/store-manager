@@ -23,8 +23,7 @@ public sealed record WaOrder(long Id, int Numero, string Cliente, string? Nome, 
 {
     public bool IsDelivery => Tipo == "entrega";
     public string CustomerLabel => string.IsNullOrWhiteSpace(Nome) ? "Cliente do WhatsApp" : Nome!;
-    public string PhoneLabel => Cliente.Length >= 12 && Cliente.StartsWith("55")
-        ? $"({Cliente[2..4]}) {Cliente[4..^4]}-{Cliente[^4..]}" : "+" + Cliente;
+    public string PhoneLabel => WhatsAppMenu.Phone(Cliente);
     public string PaymentLabel => (Pagamento switch { "pix" => "Pix", "cartao" => "Cartão", "dinheiro" => "Dinheiro", _ => "A combinar" })
                                   + (string.IsNullOrWhiteSpace(Troco) ? "" : $" (troco para {Troco})");
     public string WhereLabel => IsDelivery ? $"Entrega: {Endereco}" : "Retira no local";
@@ -32,7 +31,26 @@ public sealed record WaOrder(long Id, int Numero, string Cliente, string? Nome, 
 
 public sealed record WaShop(string Nome, string? Numero, bool Aberto);
 
-public sealed record WaPoll(WaShop Loja, List<WaOrder> Pedidos);
+/// <summary>Esperando = clientes que escreveram e esperam uma pessoa da loja, com o robô calado.</summary>
+public sealed record WaPoll(WaShop Loja, List<WaOrder> Pedidos, int Esperando = 0);
+
+/// <summary>Conversa com um cliente. Humano = alguém da loja assumiu e o robô está calado.</summary>
+public sealed record WaChat(string Cliente, string? Nome, DateTimeOffset Atualizado, int NaoLidas, bool Humano, string? Ultima)
+{
+    public string Name => string.IsNullOrWhiteSpace(Nome) ? PhoneLabel : Nome!;
+    public string PhoneLabel => WhatsAppMenu.Phone(Cliente);
+    public string Initial => Name.TrimStart('(', '+')[..1].ToUpperInvariant();
+    public string Time => Atualizado.ToLocalTime().ToString("HH:mm");
+}
+
+/// <summary>Uma mensagem da conversa. De = cliente, robo ou loja.</summary>
+public sealed record WaLine(long Id, string De, string Texto, DateTimeOffset Criado)
+{
+    public bool FromCustomer => De == "cliente";
+    public string Footer => (De switch { "robo" => "Robô · ", "loja" => "Loja · ", _ => "" }) + Criado.ToLocalTime().ToString("HH:mm");
+}
+
+public sealed record WaTalk(bool Humano, List<WaLine> Falas);
 
 /// <summary>Conversa com o servidor do robô (pasta whatsapp/ do repositório, publicado na Vercel).</summary>
 public sealed class WhatsAppClient(HttpClient http, string baseUrl, string key)
@@ -112,6 +130,22 @@ public sealed class WhatsAppClient(HttpClient http, string baseUrl, string key)
         return r.Deserialize<WaPoll>(Json) ?? throw new WhatsAppException("Resposta vazia do servidor.");
     }
 
+    public async Task<List<WaChat>> ChatsAsync(CancellationToken ct = default) =>
+        (await Send(Request(HttpMethod.Post, "?acao=conversas", new { }), ct)).GetProperty("conversas").Deserialize<List<WaChat>>(Json) ?? [];
+
+    /// <summary>As mensagens de um cliente. Marca a conversa como lida.</summary>
+    public async Task<WaTalk> TalkAsync(string customer, CancellationToken ct = default) =>
+        (await Send(Request(HttpMethod.Post, "?acao=conversa", new { cliente = customer }), ct)).Deserialize<WaTalk>(Json)
+        ?? throw new WhatsAppException("Resposta vazia do servidor.");
+
+    /// <summary>true = a loja atende e o robô se cala; false = devolve ao robô.</summary>
+    public Task TakeOverAsync(string customer, bool human, CancellationToken ct = default) =>
+        Send(Request(HttpMethod.Post, "?acao=assumir", new { cliente = customer, humano = human }), ct);
+
+    /// <summary>Responde como loja. Também assume a conversa.</summary>
+    public Task ReplyAsync(string customer, string text, CancellationToken ct = default) =>
+        Send(Request(HttpMethod.Post, "?acao=responder", new { cliente = customer, texto = text }), ct);
+
     /// <summary>aceito, recusado, pronto ou saiu. O cliente recebe a mensagem no WhatsApp. Devolve um aviso, se houver.</summary>
     public async Task<string?> SetStatusAsync(long id, string status, string? reason = null, CancellationToken ct = default)
     {
@@ -186,6 +220,10 @@ public static class WhatsAppMenu
         var d = new string(phone.Where(char.IsDigit).ToArray());
         return d.Length > 8 ? d[^8..] : d;
     }
+
+    /// <summary>"5511999990000" vira "(11) 99999-0000".</summary>
+    public static string Phone(string number) => number.Length >= 12 && number.StartsWith("55")
+        ? $"({number[2..4]}) {number[4..^4]}-{number[^4..]}" : "+" + number;
 
     public static string Money(decimal v) => v.ToString("C", CultureInfo.GetCultureInfo("pt-BR"));
 }

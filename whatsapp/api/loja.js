@@ -2,8 +2,9 @@
 // Cada loja tem uma chave própria, criada pelo app; aqui fica só o hash dela.
 import { hash, limpar, sql, tabelas } from '../lib/db.js';
 import { brl } from '../lib/cardapio.js';
+import { acaoConversa, mandar } from '../lib/conversa.js';
 import { lerLicenca } from '../lib/licenca.js';
-import { acharNumero, assinarContas, confirmarCodigo, conferirNumero, criarNumero, enviar, pedirCodigo, registrar, telefoneBr } from '../lib/wa.js';
+import { acharNumero, assinarContas, confirmarCodigo, conferirNumero, criarNumero, pedirCodigo, registrar, telefoneBr } from '../lib/wa.js';
 
 const json = (dados, status = 200) => Response.json(dados, { status });
 const erro = (msg, status = 400) => json({ erro: msg }, status);
@@ -30,7 +31,8 @@ export async function GET(request) {
   if (Math.random() < 0.02) await limpar();
   const pedidos = await q`select id, numero, cliente, nome, tipo, endereco, pagamento, troco, itens, taxa, total, status, criado
                           from wa_pedidos where loja_id = ${loja.id} and status = 'novo' order by id`;
-  return json({ loja: { nome: loja.nome, numero: loja.numero, aberto: loja.aberto }, pedidos });
+  const [{ esperando }] = await q`select count(*)::int as esperando from wa_conversas where loja_id = ${loja.id} and nao_lidas > 0 and humano > now()`;
+  return json({ loja: { nome: loja.nome, numero: loja.numero, aberto: loja.aberto }, pedidos, esperando });
 }
 
 /** Passo 1: cadastra o número e pede o código. Se ele já é desta loja, liga direto (ex.: trocou de computador). */
@@ -144,10 +146,12 @@ export async function POST(request) {
       pronto: `🛍️ Seu pedido *#${p.numero}* está pronto para retirar na ${loja.nome}.`,
       saiu: `🛵 Seu pedido *#${p.numero}* saiu para entrega!`
     }[status];
-    try { await enviar(loja, p.cliente, { kind: 'text', text: texto }); }
+    try { await mandar(loja, p.cliente, { kind: 'text', text: texto }); }
     catch (e) { return json({ ok: true, aviso: 'Pedido atualizado, mas a mensagem não foi: ' + e.message }); }
     return json({ ok: true });
   }
 
+  const r = await acaoConversa(acao, b, loja);
+  if (r) return r.erro ? erro(r.erro, r.status) : json(r);
   return erro('Ação desconhecida.');
 }

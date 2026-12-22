@@ -33,6 +33,9 @@ public sealed partial class WhatsAppService : ObservableObject
     /// <summary>Problema na última conversa com o servidor (vazio = tudo certo).</summary>
     [ObservableProperty] private string? _problem;
 
+    /// <summary>Clientes esperando uma pessoa da loja responder.</summary>
+    [ObservableProperty] private int _waitingChats;
+
     // ---------- Configuração (fica no banco da loja; a chave da loja vai cifrada) ----------
     public string ServerUrl { get => _store.GetSetting("wa.url") is { Length: > 0 } v ? v : AppInfo.WhatsAppServer; set => _store.SetSetting("wa.url", value.Trim().TrimEnd('/')); }
     public string Number { get => _store.GetSetting("wa.number"); set => _store.SetSetting("wa.number", value); }
@@ -52,7 +55,7 @@ public sealed partial class WhatsAppService : ObservableObject
 
     public bool Connected => ServerUrl.Length > 0 && Key.Length > 0 && Number.Length > 0;
 
-    private WhatsAppClient Client() => new(PaymentGateway.Http, ServerUrl, Key);
+    public WhatsAppClient Client() => new(PaymentGateway.Http, ServerUrl, Key);
 
     /// <summary>Número esperando o código do SMS. Fica aqui para a janela poder ser fechada e aberta no meio.</summary>
     public (string Url, string PhoneId, string Phone)? Waiting { get; private set; }
@@ -114,6 +117,7 @@ public sealed partial class WhatsAppService : ObservableObject
         Key = string.Empty;
         Number = string.Empty;
         Pending.Clear();
+        WaitingChats = 0;
         Problem = null;
     }
 
@@ -158,8 +162,10 @@ public sealed partial class WhatsAppService : ObservableObject
             foreach (var gone in Pending.Where(x => poll.Pedidos.All(p => p.Id != x.Id)).ToList()) Pending.Remove(gone);
             foreach (var p in arrived) Pending.Add(p);
             Problem = null;
+            var called = poll.Esperando > WaitingChats;
+            WaitingChats = poll.Esperando;
             // Toca quando chega e, enquanto ninguém responder, de novo a cada ~30 s.
-            if (arrived.Count > 0 || (Pending.Count > 0 && ++_ticks % 4 == 0)) Ring();
+            if (arrived.Count > 0 || called || (Pending.Count + WaitingChats > 0 && ++_ticks % 4 == 0)) Ring();
         }
         catch (Exception ex)
         {

@@ -3,7 +3,8 @@ import { createHmac, timingSafeEqual } from 'node:crypto';
 import { sql, tabelas } from '../lib/db.js';
 import { responder } from '../lib/bot.js';
 import { brl } from '../lib/cardapio.js';
-import { enviar, entrada } from '../lib/wa.js';
+import { falar, legenda, mandar } from '../lib/conversa.js';
+import { entrada } from '../lib/wa.js';
 
 // Verificação do endereço, feita uma vez no painel da Meta.
 export function GET(request) {
@@ -52,11 +53,18 @@ async function tratar(v) {
     const ent = entrada(msg);
     if (!ent) continue;
     const cliente = msg.from;
-    const [conv] = await q`select estado from wa_conversas where loja_id = ${loja.id} and cliente = ${cliente}`;
-    const r = responder({ ...loja, aberto, taxa: Number(loja.taxa) }, conv?.estado, ent, { nome: nomes[cliente] });
-    await q`insert into wa_conversas (loja_id, cliente, estado, atualizado) values (${loja.id}, ${cliente}, ${JSON.stringify(r.estado)}, now())
-            on conflict (loja_id, cliente) do update set estado = excluded.estado, atualizado = now()`;
-    for (const m of r.msgs) await enviar(loja, cliente, m);
+    const [conv] = await q`insert into wa_conversas (loja_id, cliente, nome, atualizado) values (${loja.id}, ${cliente}, ${nomes[cliente] || null}, now())
+      on conflict (loja_id, cliente) do update set nome = coalesce(excluded.nome, wa_conversas.nome), atualizado = now(),
+        nao_lidas = case when wa_conversas.humano > now() then wa_conversas.nao_lidas + 1 else 0 end
+      returning estado, coalesce(humano > now(), false) as humano`;
+    await falar(loja.id, cliente, 'cliente', legenda(msg));
+    // Alguém da loja está atendendo. Com o Vendaí fechado não tem ninguém: o robô volta e avisa.
+    if (conv.humano && ligado) continue;
+    const r = responder({ ...loja, aberto, taxa: Number(loja.taxa) }, conv.estado, ent, { nome: nomes[cliente] });
+    await q`update wa_conversas set estado = ${JSON.stringify(r.estado)} where loja_id = ${loja.id} and cliente = ${cliente}`;
+    // O cliente pediu uma pessoa: o robô se cala e o Vendaí avisa a loja.
+    if (r.chamar) await q`update wa_conversas set humano = now() + interval '1 hour', nao_lidas = 1 where loja_id = ${loja.id} and cliente = ${cliente}`;
+    for (const m of r.msgs) await mandar(loja, cliente, m);
     if (r.pedido) {
       const p = r.pedido;
       const [{ numero }] = await q`select coalesce(max(numero), 0) + 1 as numero from wa_pedidos where loja_id = ${loja.id}
@@ -64,7 +72,7 @@ async function tratar(v) {
       await q`insert into wa_pedidos (loja_id, numero, cliente, nome, tipo, endereco, pagamento, troco, itens, taxa, total)
               values (${loja.id}, ${numero}, ${cliente}, ${p.nome}, ${p.tipo}, ${p.endereco}, ${p.pagamento}, ${p.troco},
                       ${JSON.stringify(p.itens)}, ${p.taxa}, ${p.total})`;
-      await enviar(loja, cliente, { kind: 'text',
+      await mandar(loja, cliente, { kind: 'text',
         text: `Pedido *#${numero}* enviado para a ${loja.nome} (${brl(p.total)}). Assim que a loja aceitar, eu te aviso aqui. 🙌` });
     }
   }
