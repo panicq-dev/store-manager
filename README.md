@@ -79,7 +79,7 @@ A loja lê um QR Code com o celular e pronto. O cliente manda "oi", escolhe pelo
 | Robô | Node.js, com a biblioteca Baileys |
 | Pagamentos | Pix e maquininha pelo Mercado Pago, Pix pelo PagBank |
 | Instalador | Inno Setup |
-| Testes | xUnit no programa, `node:test` no robô e GitHub Actions a cada envio para a `main` |
+| Testes | xUnit no programa, conferido pelo GitHub Actions a cada envio para a `main`, e `node:test` no robô |
 
 ```mermaid
 flowchart LR
