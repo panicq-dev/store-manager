@@ -1,58 +1,127 @@
+<div align="center">
+
+<img src="src/StoreManager.Desktop/Assets/logo.png" alt="Logo do Vendaí" width="110" />
+
 # Vendaí
 
-Sistema simples para lojas de comida (açaiteria, pastelaria, lanchonete), que roda **só no computador da loja**, no Windows 10 ou 11. Não precisa de servidor. A internet só é usada se você ligar o Pix na tela ou a maquininha integrada.
+**O caixa, os pedidos e o cardápio da loja num lugar só. E um robô que anota pedidos no WhatsApp. 💜**
 
-## O que ele faz
+[![CI](https://github.com/panicq-dev/vendai/actions/workflows/ci.yml/badge.svg)](https://github.com/panicq-dev/vendai/actions/workflows/ci.yml)
+![C#](https://img.shields.io/badge/C%23-.NET%2010-512BD4)
+![WPF](https://img.shields.io/badge/WPF-Windows%2010%20e%2011-0078D4)
+![SQLite](https://img.shields.io/badge/SQLite-EF%20Core-003B57)
+![Node.js](https://img.shields.io/badge/Node.js-26-5FA04E)
 
-- **Vender**: escolha Balcão, Mesa, Delivery ou Retirada, toque nos produtos (com foto) e receba em dinheiro (com troco), cartão ou Pix. Dá para **salvar o pedido para depois** e escrever uma **observação** em cada item (ex.: sem cebola).
-- **Montar produto** (açaí, pastel...): no cadastro do produto, em "Montagem", crie grupos como Tamanho (escolhe 1), Complementos grátis (até 3) e Adicionais pagos, cada um com seu preço. Tem modelos prontos de açaí e pastel. Na venda, o produto mostra "Monte o seu": toque nas opções e o preço muda na hora.
-- **Comandas**: na venda, "Lançar na comanda" pede o número e soma os itens na comanda. Em Pedidos aparecem as comandas abertas com o número grande, há quanto tempo estão abertas e o total. Digite o número e Enter para abrir e receber.
-- **Clientes**: cadastro com telefone, endereço e observações. Na venda, digite o nome e escolha o cliente: a venda entra no **histórico** dele (quanto já gastou, o que mais pede).
-- **Caixa**: abra com o troco da gaveta, anote quando colocar ou tirar dinheiro e feche contando a gaveta. O app mostra se bateu, sobrou ou faltou, e guarda os fechamentos anteriores.
-- **Pedidos**: comandas abertas, pedidos guardados e as vendas do dia.
-- **Produtos**: cadastre nome, foto, preço, descrição e categoria. Marque como "Popular" ou tire de venda.
-- **Resumo**: quanto vendeu, ticket médio, mais vendidos, formas de pagamento e **gráficos** comparando com o período anterior (por hora ou por dia) e com os últimos 6 meses. Em **Comparar datas** dá para escolher quaisquer dois períodos e um horário (ex.: só a noite). Anote **despesas** para ver quanto sobrou.
-- **Configurações** (engrenagem embaixo do menu, só para o administrador): nome da loja, **maquininha e Pix**, usuários (administrador ou funcionário) e cópia de segurança.
+<img src="docs/prints/vender.webp" alt="Tela de venda, com os produtos à esquerda e o pedido à direita" width="900" />
 
-## Licença (mensalidade)
+</div>
 
-O sistema só abre com um código de ativação válido para aquele computador. Quando a mensalidade vence, ele **trava por completo** (só mostra a tela de ativação) até colar um código novo. Os dados da loja nunca são apagados, e a tela de ativação deixa salvar uma cópia deles.
+## Oi! 👋
 
-- Na tela de ativação aparece o **código do computador** (ex.: `K7QM-2XPA-94HD`). O cliente manda esse código para você.
-- Você gera o código de ativação no seu computador com a ferramenta `tools/StoreManager.Licenca`:
-  - `dotnet run --project tools/StoreManager.Licenca -- chaves` (uma vez só): cria a chave privada em `%AppData%\StoreManagerLicenca`. Guarde uma cópia dela num lugar seguro e **nunca** coloque no GitHub. A chave pública vai em `src/StoreManager.Desktop/Services/LicenseKey.cs`.
-  - `dotnet run --project tools/StoreManager.Licenca -- gerar "Nome da loja" CODIGO-DO-PC +1` gera um código que vale 1 mês (ou use uma data, ex.: `2027-01-31`).
-- **Pelo celular:** o gerador é um arquivo só, `gerador/index.html`. Suba ele na Vercel (ou qualquer hospedagem de site) e abra no celular. Na primeira vez em cada aparelho: escolha a `chave-privada.pem` e cole o endereço do Neon. Os dois ficam só no aparelho; o arquivo não tem senha nenhuma dentro. A lista de lojas (loja, código do PC, vencimento e códigos enviados) fica no Neon, e as tabelas são criadas sozinhas. Sem internet, o código é gerado mesmo assim e vai para o banco depois.
-- 5 dias antes de vencer aparece um aviso no topo. O cliente pode colar o código novo antes, em Configurações > Licença do sistema.
-- Se alguém atrasar o relógio do Windows para enganar o vencimento, o sistema percebe e trava.
+O Vendaí nasceu para a loja pequena: a açaiteria, a pastelaria, a lanchonete do bairro. Aquela em que a mesma pessoa atende, cobra e ainda responde o WhatsApp.
 
-## Pedidos pelo WhatsApp
+Ele roda **direto no computador da loja**, sem servidor e sem depender da internet para vender. É instalar, colocar o cardápio e começar.
 
-Robô que roda junto com o Vendaí: a loja lê um QR Code com o celular, o cliente pede pela conversa e o pedido aparece com som, para aceitar ou recusar. Não usa a API da Meta nem servidor. Detalhes e riscos em [whatsapp/LEIA-ME.md](whatsapp/LEIA-ME.md).
+## O que dá para fazer
 
-## Maquininha e Pix
+| | |
+|---|---|
+| 🛒 **Vender** | Balcão, mesa, delivery ou retirada. Dinheiro com troco, cartão ou Pix. |
+| 🍧 **Montar o produto** | Tamanho, complementos grátis e adicionais pagos, com o preço mudando na hora. |
+| 🧾 **Cuidar dos pedidos** | Fila da cozinha, comandas abertas e impressão. |
+| 💰 **Fechar o caixa** | Conte a gaveta e o Vendaí diz se bateu, sobrou ou faltou. |
+| 💜 **Conhecer os clientes** | Histórico de compras, quanto já gastou e o pedido favorito. |
+| 📊 **Entender a loja** | Vendas, despesas e gráficos comparando períodos. |
+| 🤖 **Atender no WhatsApp** | O robô anota o pedido e a loja só aceita. |
 
-Na **engrenagem → Maquininha e Pix**:
-- **Pix com QR Code na tela** pelo **Mercado Pago** ou pelo **PagBank**. O app gera o QR Code com o valor certo e confirma sozinho quando o cliente paga.
-- **Cartão na maquininha** pelo **Mercado Pago Point** (Point Smart, Point Pro). O valor vai sozinho para a maquininha, que precisa estar no **modo PDV**. Quando aprova, a venda fecha sozinha.
-- O PagBank não libera a cobrança de cartão pelo computador para sistemas novos, então com PagBank o cartão continua sendo digitado na maquininha.
+## Um passeio pelas telas
 
-As chaves de acesso ficam só neste computador, cifradas pelo Windows.
+<table>
+  <tr>
+    <td width="50%"><img src="docs/prints/pedidos.webp" alt="Fila da cozinha, comandas abertas e vendas do dia" /><br /><b>Pedidos</b>: o que está na cozinha e as comandas abertas.</td>
+    <td width="50%"><img src="docs/prints/caixa.webp" alt="Caixa aberto, com o dinheiro na gaveta e as formas de pagamento" /><br /><b>Caixa</b>: quanto tem na gaveta, sem sustos no fim do dia.</td>
+  </tr>
+  <tr>
+    <td><img src="docs/prints/resumo.webp" alt="Resumo do mês, com gráficos de vendas e despesas" /><br /><b>Resumo</b>: como a loja está indo, em números e gráficos.</td>
+    <td><img src="docs/prints/clientes.webp" alt="Cadastro de um cliente com o histórico de compras" /><br /><b>Clientes</b>: quem compra, quanto gasta e do que mais gosta.</td>
+  </tr>
+  <tr>
+    <td><img src="docs/prints/montar.webp" alt="Montagem de um açaí com tamanho e complementos" /><br /><b>Montagem</b>: o açaí do jeito que o cliente quer.</td>
+    <td><img src="docs/prints/escuro.webp" alt="Tela de venda no tema escuro" /><br /><b>Tema escuro</b>: para quem trabalha à noite. 🌙</td>
+  </tr>
+</table>
 
-Na primeira vez que abrir, o app pede o nome da loja e cria o administrador. Dá para começar com um cardápio de exemplo.
+<sub>As imagens usam uma loja de exemplo. Nomes, telefones e valores são inventados.</sub>
 
-## Onde ficam os dados
+## O robô do WhatsApp 🤖
 
-Tudo fica em `%LocalAppData%\StoreManager`:
-- `loja.db`: o banco (SQLite) com produtos, vendas, despesas e usuários.
-- `fotos\`: as fotos dos produtos.
+A loja lê um QR Code com o celular e pronto. O cliente manda "oi", escolhe pelos números e confirma. O pedido aparece no Vendaí com som, para aceitar ou recusar.
 
-Para fazer backup, use **engrenagem → Fazer cópia de segurança** ou copie essa pasta.
+<table>
+  <tr>
+    <td width="58%"><img src="docs/prints/conversa.webp" alt="Conversa do robô com um cliente, com o botão para assumir" /></td>
+    <td width="42%"><img src="docs/prints/pedido.webp" alt="Pedido novo do WhatsApp, com os botões Aceitar e Recusar" /></td>
+  </tr>
+</table>
 
-## Para desenvolvedores
+- **Uma pessoa assume quando quiser.** Basta responder, e o robô fica quieto.
+- **Sempre em dia com a loja.** Mudou o preço no meio do pedido? O cliente vê antes de confirmar.
+- **Sem servidor e sem mensalidade de API.** Roda no mesmo computador, junto com o programa.
 
-- .NET 10. `src/StoreManager.Core`: banco (EF Core + SQLite) e regras. `src/StoreManager.Desktop`: app WPF (MVVM).
-- Rodar: `dotnet run --project src/StoreManager.Desktop` (Windows).
-- Testes: `dotnet test --project tests/StoreManager.Tests`.
-- Nova migração: `dotnet ef migrations add Nome --project src/StoreManager.Core --output-dir Data/Migrations`.
-- Instalador: com o [Inno Setup 6](https://jrsoftware.org/isinfo.php) instalado, rode `build/publish-desktop.ps1 -Version 0.2.0`. Sai em `releases/Instalar-Vendai-0.2.0.exe`. As telas estão em `instalador/vendai.iss` e os termos em `instalador/termos.txt`.
+> Essa ligação não é oficial do WhatsApp, e o número pode ser bloqueado. Os cuidados estão em [whatsapp/LEIA-ME.md](whatsapp/LEIA-ME.md).
+
+## Por dentro 🔧
+
+| Parte | Feita com |
+|---|---|
+| Programa | C#, .NET 10, WPF, MVVM (CommunityToolkit) e WPF-UI |
+| Dados | SQLite com EF Core e migrações |
+| Robô | Node.js, com a biblioteca Baileys |
+| Pagamentos | Pix e maquininha pelo Mercado Pago, Pix pelo PagBank |
+| Instalador | Inno Setup |
+| Testes | xUnit no programa, `node:test` no robô e GitHub Actions a cada envio para a `main` |
+
+```mermaid
+flowchart LR
+    cliente([Cliente]) <-->|WhatsApp| robo[Robô em Node.js]
+    robo <-->|mensagens JSON| app[Vendaí em WPF]
+    app <--> regras[Regras da loja em C#]
+    regras <--> banco[(SQLite)]
+```
+
+Algumas decisões de que eu gosto:
+
+- **O robô é um processo separado e preso.** Ele só acessa a própria pasta e a internet. Se cair, a loja continua vendendo.
+- **As conversas ficam cifradas** com AES-256-GCM, e a chave é protegida pelo Windows.
+- **O preço nunca vem da conversa.** O robô sempre recalcula a partir do cardápio.
+- **O mesmo pedido não entra duas vezes**, mesmo se a internet ou o programa cair no meio.
+
+## Rodar no seu computador
+
+Você precisa do Windows 10 ou 11, do [.NET 10](https://dotnet.microsoft.com/download) e, para o robô, do [Node.js 26](https://nodejs.org).
+
+```powershell
+git clone https://github.com/panicq-dev/vendai.git
+cd vendai
+npm --prefix whatsapp ci --ignore-scripts
+npm --prefix whatsapp run build
+dotnet run --project src/StoreManager.Desktop
+```
+
+Na primeira vez, o programa pede um código de ativação, porque ele é vendido por licença. Para rodar os testes, não precisa:
+
+```powershell
+dotnet test --project tests/StoreManager.Tests
+npm --prefix whatsapp test
+```
+
+## Quer saber mais?
+
+- 📖 [Guia completo](docs/guia.md): como usar cada parte, a licença, o Pix e onde ficam os dados.
+- 🤖 [Robô do WhatsApp](whatsapp/LEIA-ME.md): como ligar, limites e riscos.
+- 📄 [Termos de uso](instalador/termos.txt).
+
+<div align="center">
+<br />
+Feito com 💜 por <a href="https://github.com/panicq-dev">panicq-dev</a> para quem abre a loja todo dia.
+</div>
