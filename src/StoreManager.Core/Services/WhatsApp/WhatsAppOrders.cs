@@ -230,7 +230,7 @@ public static class WhatsAppMenu
         var phone = order.PhoneLabel;
         var digits = new string(order.Cliente.Where(char.IsDigit).ToArray());
         var known = store.GetCustomers().Select(c => c.Customer)
-            .FirstOrDefault(c => c.Phone is { } p && Tail(p) == Tail(digits));
+            .FirstOrDefault(c => c.Phone is { } p && SamePhone(p, digits));
         var name = order.CustomerLabel;
         var customer = known is null
             ? store.SaveCustomer(null, name.Length >= 2 ? name : "Cliente do WhatsApp", phone, order.Endereco, null)
@@ -241,16 +241,23 @@ public static class WhatsAppMenu
         var lines = order.Itens.Select(i => new SaleLine(i.Pid is { } id && store.GetProducts(true).Any(p => p.Id == id) ? id : null,
             i.Nome, i.Preco, Math.Max(1, i.Qtd), i.Opcoes)).ToList();
         if (order.Taxa > 0) lines.Add(new SaleLine(null, "Taxa de entrega", order.Taxa, 1));
-        var label = $"{customer.Name} · WhatsApp #{order.Numero} · {order.PaymentLabel}" + (order.IsDelivery ? $" · {order.Endereco}" : "");
+        // O nome é o de quem pediu agora: o telefone pode estar no cadastro com outro nome.
+        var label = $"{(string.IsNullOrWhiteSpace(order.Nome) ? customer.Name : order.Nome.Trim())} · WhatsApp #{order.Numero} · {order.PaymentLabel}" + (order.IsDelivery ? $" · {order.Endereco}" : "");
         return store.SaveSale(null, order.IsDelivery ? OrderType.Delivery : OrderType.Retirada, label, lines, 0, userName, customerId: customer.Id,
             onceKey: AckKey(order.Id));
     }
 
-    /// <summary>Últimos 8 dígitos: casa "(11) 99999-0000" com "5511999990000".</summary>
-    private static string Tail(string phone)
+    /// <summary>Casa "(11) 99999-0000" com "5511999990000", com ou sem o 9. O DDD só fica de fora se o cadastro não tiver.</summary>
+    private static bool SamePhone(string saved, string whats)
     {
-        var d = new string(phone.Where(char.IsDigit).ToArray());
-        return d.Length > 8 ? d[^8..] : d;
+        static (string Ddd, string End) Split(string phone)
+        {
+            var d = new string(phone.Where(char.IsDigit).ToArray()).TrimStart('0');
+            if (d.Length >= 12 && d.StartsWith("55")) d = d[2..];
+            return (d.Length >= 10 ? d[..2] : "", d.Length > 8 ? d[^8..] : d);
+        }
+        var (a, b) = (Split(saved), Split(whats));
+        return a.End == b.End && (a.Ddd == "" || b.Ddd == "" || a.Ddd == b.Ddd);
     }
 
     /// <summary>"5511999990000" vira "(11) 99999-0000".</summary>

@@ -72,6 +72,19 @@ public sealed class WhatsAppTests : IDisposable
         Assert.Single(_store.GetOpenSales());
     }
 
+    [Fact]
+    public void Order_shows_the_name_of_who_ordered()
+    {
+        var saved = _store.SaveCustomer(null, "Ana Souza", "(11) 99999-1234", null, null);
+        WaOrder Order(long id, string phone, string? name) => new(id, (int)id, phone, name, "retirada", null, "pix", null, [new WaItem(null, "Pastel", null, 10, 1)], 0, 10, "novo");
+        var sale = WhatsAppMenu.Accept(_store, Order(1, "5511999991234", "Gabriel"), "caixa");
+        Assert.StartsWith("Gabriel · ", sale.CustomerName);
+        Assert.Equal(saved.Id, sale.CustomerId);
+        Assert.Equal("Ana Souza", _store.GetCustomers().Single().Customer.Name); // o cadastro é da loja, não muda sozinho
+        Assert.StartsWith("Ana Souza · ", WhatsAppMenu.Accept(_store, Order(2, "551199991234", null), "caixa").CustomerName); // sem nome no WhatsApp
+        Assert.NotEqual(saved.Id, WhatsAppMenu.Accept(_store, Order(3, "5521999991234", "Bia"), "caixa").CustomerId); // mesmo final, outro DDD
+    }
+
     /// <summary>Com o robô montado (npm run build em whatsapp/), abre ele de verdade e conversa, sem ligar ao WhatsApp.</summary>
     [Fact]
     public async Task Talks_to_the_bot_process()
