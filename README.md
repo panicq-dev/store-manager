@@ -55,4 +55,4 @@ Para fazer backup, use **engrenagem → Fazer cópia de segurança** ou copie es
 - Rodar: `dotnet run --project src/StoreManager.Desktop` (Windows).
 - Testes: `dotnet test --project tests/StoreManager.Tests`.
 - Nova migração: `dotnet ef migrations add Nome --project src/StoreManager.Core --output-dir Data/Migrations`.
-- Instalador: crie uma tag `v0.2.0` e o GitHub Actions gera o instalador (Velopack), ou rode `build/publish-desktop.ps1 -Version 0.2.0`.
+- Instalador: com o [Inno Setup 6](https://jrsoftware.org/isinfo.php) instalado, rode `build/publish-desktop.ps1 -Version 0.2.0`. Sai em `releases/Instalar-Vendai-0.2.0.exe`. As telas estão em `instalador/vendai.iss` e os termos em `instalador/termos.txt`.

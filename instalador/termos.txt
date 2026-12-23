@@ -1,0 +1,72 @@
+﻿TERMOS DE USO DO VENDAÍ
+
+Leia antes de instalar. Ao marcar "Eu aceito" e instalar, você concorda com o que está escrito aqui, em seu nome ou em nome da loja que representa. "Fornecedor" é quem vendeu ou entregou o Vendaí a você.
+
+
+1. O QUE É O VENDAÍ
+
+O Vendaí é um programa para computador que ajuda lojas pequenas a registrar vendas, pedidos, caixa, produtos e clientes. Ele roda no seu computador.
+
+O Vendaí não emite nota fiscal nem cupom fiscal e não substitui o seu contador. Cumprir as obrigações fiscais da loja é responsabilidade da loja.
+
+
+2. LICENÇA DE USO
+
+Você recebe o direito de usar o Vendaí no computador para o qual o código de ativação foi gerado, enquanto a licença estiver em dia. O programa continua sendo do fornecedor: você não pode revender, alugar, copiar para terceiros nem tentar burlar a ativação, salvo quando a lei permitir.
+
+Quando a licença vence, o programa fica bloqueado até receber um código novo. Os dados da loja não são apagados, e a tela de ativação permite salvar uma cópia deles.
+
+Preço, forma de pagamento, suporte e cancelamento são os combinados entre você e o fornecedor.
+
+
+3. SEUS DADOS
+
+Vendas, produtos, clientes, usuários e configurações ficam guardados neste computador, na sua conta do Windows. O programa não envia esses dados ao fornecedor.
+
+Os dados só saem do computador quando você liga um recurso que precisa da internet:
+- Pix na tela e maquininha integrada: os dados da cobrança vão para a empresa de pagamento que você escolher.
+- Pedidos pelo WhatsApp: as mensagens passam pelo WhatsApp.
+
+A loja é responsável pelos dados pessoais dos clientes que cadastra e deve tratá-los conforme a Lei Geral de Proteção de Dados (Lei 13.709/2018).
+
+
+4. CÓPIA DE SEGURANÇA
+
+Faça cópias de segurança com frequência, em Configurações, e guarde em outro lugar, como um pendrive. Defeito no computador, vírus, roubo ou formatação podem apagar os dados, e o fornecedor não tem cópia deles.
+
+Use uma senha no Windows. Quem entra na sua conta do Windows consegue chegar aos dados da loja.
+
+
+5. PEDIDOS PELO WHATSAPP
+
+Este recurso é opcional e vem desligado. Ele não é oficial, não é feito nem aprovado pelo WhatsApp ou pela Meta, e se conecta como um aparelho ligado à sua conta.
+
+Ao ligar este recurso, você entende que:
+- o WhatsApp pode limitar ou bloquear o número, e o fornecedor não tem como impedir nem desfazer isso;
+- o recurso pode parar de funcionar se o WhatsApp mudar;
+- o robô responde a quem escrever para o número, enquanto o Vendaí estiver aberto;
+- o número não deve ser usado para enviar propaganda em massa.
+
+
+6. RESPONSABILIDADES
+
+O fornecedor se compromete a entregar o programa funcionando como descrito e a corrigir defeitos conforme o suporte combinado. Nenhum programa é livre de falhas: confira os valores antes de receber e o caixa ao fechar.
+
+O fornecedor não responde por falhas de internet, de energia, do computador, das empresas de pagamento ou do WhatsApp, nem pelo uso do programa de forma diferente da descrita aqui.
+
+Nada nestes termos retira direitos que a lei garante a você, inclusive os do Código de Defesa do Consumidor, quando ele se aplicar.
+
+
+7. PROGRAMAS DE TERCEIROS
+
+O Vendaí usa componentes de código aberto, cada um com a sua própria licença. A lista está no arquivo whatsapp\LICENCAS.txt, na pasta do programa.
+
+
+8. REMOVER O PROGRAMA
+
+Você pode remover o Vendaí quando quiser, em Configurações do Windows > Aplicativos. Os dados da loja continuam no computador, na pasta %LocalAppData%\StoreManager. Para apagá-los, exclua essa pasta depois de salvar uma cópia do que precisar.
+
+
+9. MUDANÇAS E LEI APLICÁVEL
+
+Uma versão nova do programa pode trazer termos atualizados, que aparecem na instalação. Estes termos seguem as leis do Brasil.

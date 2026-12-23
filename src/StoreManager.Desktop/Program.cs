@@ -1,5 +1,3 @@
-using Velopack;
-
 namespace StoreManager.Desktop;
 
 public static class Program
@@ -7,8 +5,8 @@ public static class Program
     [STAThread]
     public static void Main(string[] args)
     {
-        // Precisa rodar antes de tudo: trata instalação, atualização e desinstalação pelo Velopack.
-        VelopackApp.Build().Run();
+        // O instalador procura este nome para pedir que o Vendaí seja fechado antes de atualizar ou remover.
+        using var open = new Mutex(false, "VendaiAberto");
 
         var app = new App();
         app.InitializeComponent();
