@@ -242,12 +242,12 @@ export function responder(loja, estado, entrada, cliente = {}) {
       else msgs.push(...telaTipo(loja, e, ops));
       break;
     case 'endereco':
-      if (txt.length >= 8) { e.endereco = txt.slice(0, 300); msgs.push(...telaPagamento(loja, e)); }
+      if (txt.length >= 8) { e.endereco = txt.slice(0, 300); msgs.push(...telaPagamento(loja, e, 'Endereço anotado! ')); }
       else msgs.push(texto('Não consegui entender o endereço. 😅 Me manda a rua, o número e o bairro numa mensagem só?'));
       break;
     case 'pag':
       if (['pix', 'cartao'].includes(id)) { e.pagamento = id; e.troco = null; msgs.push(...telaConfirmar(loja, e)); }
-      else if (id === 'dinheiro') { e.pagamento = id; e.etapa = 'troco'; msgs.push(texto('Combinado! Vai precisar de troco? Me diz para quanto (por exemplo: 50). Se não precisar, é só responder "não".')); }
+      else if (id === 'dinheiro') { e.pagamento = id; e.etapa = 'troco'; msgs.push(texto('Certo! Vai precisar de troco? Me diz para quanto (por exemplo: 50). Se não precisar, é só responder "não".')); }
       else msgs.push(...telaPagamento(loja, e, ops));
       break;
     case 'troco': {
