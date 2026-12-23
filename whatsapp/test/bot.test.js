@@ -31,7 +31,7 @@ function conversa(passos, l = loja) {
     // Todo número mostrado ao cliente leva à opção certa.
     for (const m of r.msgs) {
       const { texto, opcoes } = emTexto(m);
-      opcoes.forEach((o, i) => { assert.ok(texto.includes(`*${i + 1}.* ${o.title}`)); assert.equal(escolha(String(i + 1), opcoes).id, o.id); });
+      opcoes.forEach((o, i) => { assert.ok(texto.includes(`${i + 1}. ${o.title}`)); assert.equal(escolha(String(i + 1), opcoes).id, o.id); });
     }
   }
   return r;
@@ -60,7 +60,7 @@ test('paginação mostra todos os itens, sem pular nenhum', () => {
     }
     assert.equal(vistos.size, 50);
   }
-  // complementos (com "Pronto" no topo de toda página)
+  // complementos (com "Pronto" no fim de toda página)
   let r = conversa(['oi', t('Açaí'), t('Açaí no copo'), t('300 ml')]);
   const vistos = new Set();
   for (let i = 0; i < 5; i++) {
@@ -152,4 +152,35 @@ test('cardápio que muda no meio do pedido', () => {
   assert.equal(caro.pedido, null); assert.match(caro.msgs.at(-1).body, /26,00/);
   assert.equal(confirma(v('b', p => { p.grupos[1].itens.splice(3, 1); })).pedido, null);
   assert.equal(confirma(v('b', (p, l) => { l.cardapio.categorias.shift(); })).pedido, null);
+});
+
+test('mensagens no modelo, com os dados de cada loja', () => {
+  const l = { nome: 'Pet da Lu', aberto: true, cardapio: { categorias: [
+    { nome: 'Rações', produtos: [{ id: 1, nome: 'Ração 1 kg', preco: 15, descricao: 'Para filhotes', grupos: [] }, { id: 2, nome: 'Ração 3 kg', preco: 40, grupos: [] }] },
+    { nome: 'Brinquedos', produtos: [{ id: 3, nome: 'Bola', preco: 9, grupos: [] }] }] } };
+  const ver = (...p) => emTexto(conversa(p, l).msgs[0]).texto.replaceAll('\u00a0', ' ');
+  assert.equal(ver('oi'), `Oi, Maria! Tudo bem? Aqui é da *Pet da Lu* 💜 Que bom ter você por aqui!
+Vou te ajudar a montar seu pedido rapidinho. Mas, se preferir conversar com alguém da nossa equipe, é só digitar *atendente* a qualquer momento, combinado?
+O que bateu vontade de pedir hoje? É só me mandar o número da opção:
+
+1. Rações
+2. Brinquedos`);
+  assert.equal(ver('oi', t('Rações')), `Beleza! Você escolheu *Rações*. Agora, escolha um produto.
+
+1. Ração 1 kg · R$ 15,00 · Para filhotes
+2. Ração 3 kg · R$ 40,00
+3. Quero mudar a categoria!
+
+Responda com o número.`);
+  assert.match(ver('oi', t('Rações'), t('Quero mudar')), /^O que bateu vontade/);
+  l.cardapio.categorias.pop();
+  assert.match(ver('oi'), /combinado\?\nO que bateu vontade[^\n]*:\n\n1\. Ração 1 kg/);
+  assert.match(responder(l, null, { type: 'text', text: 'oi' }, { nome: '🌸' }).msgs[0].body, /^Oi! Tudo bem/);
+});
+
+test('depois de três respostas sem entender, chama uma pessoa', () => {
+  assert.match(conversa(['oi', 'quanto custa?']).msgs[0].body, /^Não entendi/);
+  assert.ok(!conversa(['oi', 'a?', 'b?', t('Açaí'), 'c?']).chamar);
+  const r = conversa(['oi', 'a?', 'b?', 'c?']);
+  assert.equal(r.chamar, true); assert.equal(r.msgs.length, 1); assert.equal(r.estado.etapa, 'cat');
 });

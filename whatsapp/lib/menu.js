@@ -3,8 +3,9 @@
 export function emTexto(m) {
   if (m.kind === 'text') return { texto: m.text, opcoes: [] };
   const linhas = m.rows || m.buttons;
+  const pedeNumero = /número[^\n]*:$/.test(m.body); // o texto já disse para mandar o número
   return {
-    texto: `${m.body}\n\n${linhas.map((l, i) => `*${i + 1}.* ${l.title}${l.desc ? ` · ${l.desc}` : ''}`).join('\n')}\n\n_Responda com o número._`,
+    texto: `${m.body}\n\n${linhas.map((l, i) => `${i + 1}. ${l.title}${l.desc ? ` · ${l.desc}` : ''}`).join('\n')}${pedeNumero ? '' : '\n\nResponda com o número.'}`,
     opcoes: linhas.map(l => ({ id: l.id, title: l.title }))
   };
 }

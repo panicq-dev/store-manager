@@ -4,6 +4,7 @@
 import { mkdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { createInterface } from 'node:readline';
+import { setTimeout as dormir } from 'node:timers/promises';
 import makeWASocket, { DisconnectReason, extractMessageContent, generateMessageIDV2, isLidUser, isPnUser, jidDecode, jidNormalizedUser } from 'baileys';
 import { Atendimento } from './lib/atendimento.js';
 import { Cofre } from './lib/cofre.js';
@@ -24,8 +25,20 @@ const mudou = () => dizer('{"mudou":true}\n');
 const passar = novo => { estado = novo; mudou(); };
 const enviadas = new Map(); // id → texto: separa o que o robô mandou do que a loja mandou pelo celular
 
-async function enviar(jid, texto) {
-  if (estado.situacao !== 'ligado') throw new Error('O WhatsApp está sem conexão.');
+const INTERVALO = 1000; // entre duas mensagens do número, para qualquer cliente: nada sai em rajada, nem os avisos guardados numa queda
+let livre = 0;
+async function enviar(jid, texto, digitando) {
+  const ligado = () => { if (estado.situacao !== 'ligado') throw new Error('O WhatsApp está sem conexão.'); };
+  ligado();
+  const hora = Math.max(Date.now(), livre);
+  livre = hora + INTERVALO;
+  await dormir(hora - Date.now());
+  ligado();
+  if (digitando) {
+    await sock.sendPresenceUpdate('composing', jid).catch(() => {});
+    await dormir(Math.min(3000, 1000 + texto.length * 5));
+    ligado();
+  }
   const messageId = generateMessageIDV2(sock.user?.id);
   enviadas.set(messageId, texto);
   if (enviadas.size > 1000) enviadas.delete(enviadas.keys().next().value);

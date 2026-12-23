@@ -19,6 +19,7 @@ Teste mandando "oi" de outro celular.
 - **Assumir a conversa:** responda pelo celular ou por **Pedidos > Conversas**. O robô fica calado com aquele cliente por 1 hora, ou até alguém devolver a conversa.
 - As conversas ficam em `%LOCALAPPDATA%\StoreManager\whatsapp` e são apagadas depois de 30 dias. Sessão, nomes, mensagens e pedidos ficam cifrados (AES-256), com a chave presa ao usuário do Windows. O telefone do cliente não é cifrado. Trocou de PC ou de usuário? Leia o QR Code de novo.
 - O robô roda preso: só acessa a pasta dele e a internet. Ele para em 40 respostas por cliente a cada 10 minutos e aceita até 3 pedidos esperando por cliente.
+- **Para reduzir o risco de bloqueio:** uma resposta para cada mensagem, no máximo uma mensagem por segundo no número todo, "digitando" antes de responder, silêncio para quem mandar *parar* (volta com *menu*) e uma pessoa chamada depois de 3 respostas que ele não entendeu. Nada disso garante que o número não seja bloqueado.
 - Sem internet, os avisos ao cliente ficam guardados por até 6 horas e saem quando ela volta.
 - Se a loja muda preço ou produto no meio de um pedido, o cliente vê a mudança antes de confirmar.
 - Quando o WhatsApp muda algo, o robô pode parar até sair uma versão nova da biblioteca.
